@@ -8,6 +8,9 @@
 
     <ItemGroup>
       <PackageReference Include="JC.Communication" Version="7.1.0" />
+      <!-- Migrations live alongside the context, and their model snapshot emits Pomelo's
+           provider-specific annotations as typed values, so this project needs the provider. -->
+      <PackageReference Include="JC.MySql" Version="7.1.0" />
     </ItemGroup>
 
 </Project>

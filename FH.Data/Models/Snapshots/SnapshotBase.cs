@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using FH.Data.Abstractions;
 using JC.Core.Models.Auditing;
+#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
 
 namespace FH.Data.Models.Snapshots;
 
-public class SnapshotBase : AuditModel
+public class SnapshotBase : AuditModel, IOwnership
 {
     [Range(2010, 3000)]
     public ushort SnapshotYear { get; private set; }
@@ -17,6 +19,12 @@ public class SnapshotBase : AuditModel
     public string AccountId { get; set; }
     [ForeignKey(nameof(AccountId))]
     public FinanceAccount Account { get; set; }
+    
+    [Required]
+    [MaxLength(255)]
+    public string OwnerId { get; set; }
+    
+    public ICollection<SnapshotNote> Notes { get; set; }
 
     public void SetDate(ushort year, ushort month)
     {

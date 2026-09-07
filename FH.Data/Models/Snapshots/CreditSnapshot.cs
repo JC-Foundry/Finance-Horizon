@@ -6,5 +6,6 @@ namespace FH.Data.Models.Snapshots;
 public class CreditSnapshot : SnapshotBase
 {
     /// <summary>The amount owed/paid to pay off the credit card</summary>
+    [Precision(18, 2)]
     public decimal ClearingAmount { get; set; }
 }

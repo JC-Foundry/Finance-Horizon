@@ -1,0 +1,163 @@
+@page
+@model IndexModel
+@using Finance_Horizon.Services
+@inject AccountLinkService AccountLinks
+@{
+    ViewData["Title"] = "Know where you stand";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+
+@section Head {
+    <meta name="description" content="Finance Horizon tracks your balances, debts and subscriptions month by month, then turns that history into summaries, charts and projections. No transaction tracking required." />
+}
+
+<section class="hero-section reveal reveal-rise">
+    <p class="hero-section__eyebrow">Personal finance, without the paperwork</p>
+
+    <h1 class="hero-section__title">
+        Know where you stand,
+        <span class="text-gradient">month after month</span>
+    </h1>
+
+    <p class="hero-section__lead">
+        Finance Horizon exists to answer one question: are you doing okay? It follows the shape of your
+        finances over time, what you hold, what you owe and what leaves your account each month, then
+        turns that into a picture clear enough to act on.
+    </p>
+
+    <div class="hero-section__actions">
+        @if (signedIn)
+        {
+            <a href="@AccountLinks.Dashboard" class="btn-hero">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                Go to my account
+            </a>
+        }
+        else
+        {
+            <a href="@AccountLinks.Register" class="btn-hero">
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                Create your account
+            </a>
+            <a href="@AccountLinks.SignIn" class="btn btn-outline">
+                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                Sign in
+            </a>
+        }
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading center reveal">
+        <p class="section-heading__eyebrow">What it does</p>
+        <h2>Built around the things that actually move the needle</h2>
+        <p class="section-heading__lead">
+            Most money apps ask you to account for every purchase. This one does not. What matters over a
+            year is the balance you end each month on, the debt you are carrying, and the payments that
+            repeat whether you notice them or not.
+        </p>
+    </div>
+
+    <div class="feature-grid reveal-stagger">
+        <article class="feature reveal tone-primary" style="--i: 0">
+            <span class="feature__icon">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+            </span>
+            <h3 class="feature__title">Subscriptions you can actually see</h3>
+            <p class="feature__text">
+                Recurring payments are easy to sign up for and easy to forget, and they grow quietly.
+                Keep every one in a single list, with what it costs today and what it cost before, so
+                nothing renews at a price you never agreed to and nothing keeps billing you for something
+                you stopped using months ago.
+            </p>
+        </article>
+
+        <article class="feature reveal tone-info" style="--i: 1">
+            <span class="feature__icon">
+                <i class="bi bi-calendar-check" aria-hidden="true"></i>
+            </span>
+            <h3 class="feature__title">One snapshot a month</h3>
+            <p class="feature__text">
+                Once a month, record your account balances and what it would take to clear your credit
+                cards. That is the only routine the app asks of you. There is nothing to import, no
+                receipts to file, and no transactions to sort into categories.
+            </p>
+        </article>
+
+        <article class="feature reveal tone-tertiary" style="--i: 2">
+            <span class="feature__icon">
+                <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+            </span>
+            <h3 class="feature__title">A view of where it is heading</h3>
+            <p class="feature__text">
+                Every snapshot adds to your history, and the history is where the value is. Summaries,
+                charts and projections show whether your position is improving, holding steady or
+                slipping, well before that becomes obvious from a single balance.
+            </p>
+        </article>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading center reveal">
+        <p class="section-heading__eyebrow">How it works</p>
+        <h2>Set up once, then a few minutes a month</h2>
+    </div>
+
+    <div class="grid-auto reveal-stagger" style="--col-min: 17rem">
+        <div class="card reveal" style="--i: 0">
+            <span class="badge-hero tone-primary">Step one</span>
+            <h3>Add your accounts and subscriptions</h3>
+            <p>
+                List the accounts you want to follow and the payments that repeat. You do this once,
+                then adjust it whenever something changes.
+            </p>
+        </div>
+
+        <div class="card reveal" style="--i: 1">
+            <span class="badge-hero tone-info">Step two</span>
+            <h3>Take a snapshot each month</h3>
+            <p>
+                Enter your balances and card payments. It takes a couple of minutes, and it is the
+                only thing you need to remember to do.
+            </p>
+        </div>
+
+        <div class="card reveal" style="--i: 2">
+            <span class="badge-hero tone-tertiary">Step three</span>
+            <h3>Watch the picture build</h3>
+            <p>
+                After a few months the trends appear on their own, and the reports start answering the
+                question you actually care about.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="section reveal">
+    <div class="cta tone-primary">
+        @* Unclassed wrapper: .cta is space-between, so the copy has to count as one flex item
+           against the button. .cta__text already carries its own spacing under the title. *@
+        <div>
+            <h2 class="cta__title">Start with this month</h2>
+            <p class="cta__text">
+                Add what you have, take your first snapshot, and let the history do the rest.
+            </p>
+        </div>
+
+        @if (signedIn)
+        {
+            <a href="@AccountLinks.Dashboard" class="btn btn-light">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                Go to my account
+            </a>
+        }
+        else
+        {
+            <a href="@AccountLinks.Register" class="btn btn-light">
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                Create your account
+            </a>
+        }
+    </div>
+</section>

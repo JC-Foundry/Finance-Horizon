@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @* jc-tailwind-ui is a dark design system, so the browser is told before first paint. *@
+    <meta name="color-scheme" content="dark" />
+    <title>@ViewData["Title"] · Finance Horizon</title>
+
+    @* Flicker-free reveal. Browsers with native scroll-driven animation need nothing, so the class
+       is set only where the JS path will run. reveal.js sets it too, but not until it has loaded,
+       by which point the un-hidden elements have already painted. Pairs with wwwroot/js/reveal.js. *@
+    <script>
+        if (window.CSS && CSS.supports && !CSS.supports('animation-timeline', 'view()') &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches)
+            document.documentElement.classList.add('js-reveal');
+    </script>
+
+    @* Per-page head content — description, canonical, OG tags. *@
+    @await RenderSectionAsync("Head", required: false)
+
+    @* The Tailwind build: jc-tailwind-ui, its interactive layer, JC.Web's safelist and the
+       Finance Horizon theme, compiled from Styles/app.css. *@
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+
+    @* Hand-written styles, static rather than part of the Tailwind build. Loaded after the bundle
+       so it can read the design tokens, and unlayered so it outranks the bundle's own layers. *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    @* Bootstrap Icons — the icon set registered with AddWebDefaults. *@
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <partial name="_Nav" />
+
+    @* No .section here: hero-section and each page section bring their own vertical rhythm, and
+       stacking the two padded up to 224px above the first heading. A page of bare content should
+       wrap it in <section class="section"> rather than the padding being reinstated here. *@
+    <main class="container-page">
+        @RenderBody()
+    </main>
+
+    @* Syncfusion's own script block. Renders nothing until a component on the page needs it. *@
+    <ejs-scripts></ejs-scripts>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

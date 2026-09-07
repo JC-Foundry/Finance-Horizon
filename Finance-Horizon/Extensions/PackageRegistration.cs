@@ -18,7 +18,8 @@ public static class PackageRegistration
     {
         services.AddCore<FinanceHorizonDbContext>();
 
-        services.AddMySqlDatabase<FinanceHorizonDbContext>(config, migrationsAssembly: "Finance-Horizon");
+        // Migrations live in FH.Data alongside the context, matching the convention in Portfolio.
+        services.AddMySqlDatabase<FinanceHorizonDbContext>(config, migrationsAssembly: "FH.Data");
         
         // Binds CapOptions from the SSO section, registers the session cookie as the
         // default scheme, the OpenIddict client for CAP and the shared identity runtime.
@@ -62,7 +63,7 @@ public static class PackageRegistration
         return services;
     }
 
-    public static WebApplication UseJCPackages(this WebApplication app)
+    public static async Task<WebApplication> UseJCPackages(this WebApplication app)
     {
         // First, so the headers cover every response — including those a later
         // middleware short-circuits.
@@ -78,6 +79,8 @@ public static class PackageRegistration
 
         // Sign-in, both CAP callbacks, sign-out, and the three re-check endpoints.
         app.MapCap();
+
+        await app.Services.MigrateDatabaseAsync<FinanceHorizonDbContext>();
 
         return app;
     }

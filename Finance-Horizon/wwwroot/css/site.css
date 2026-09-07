@@ -1,0 +1,55 @@
+/* =====================================================================
+   Finance Horizon: hand-written styles.
+
+   Static, and deliberately not part of the Tailwind build. It is served as
+   its own file and loaded after app.css, so it can read the design tokens
+   the bundle emits without needing to be compiled alongside them.
+
+   Everything jc-tailwind-ui ships sits inside @layer components or
+   @layer utilities. Rules here are unlayered, and unlayered rules outrank
+   layered ones whatever their specificity, so overrides below need no
+   specificity tricks and no !important.
+   ===================================================================== */
+
+/* ---- Nav link with a growing bar --------------------------------------
+   Pairs with .nav-link, which keeps its padding, colour and transitions.
+   The bar is drawn from the current tone, so a tone-* in scope colours it
+   and it falls back to the app accent on its own.
+   ----------------------------------------------------------------------- */
+.nav-link-bar {
+    position: relative;
+}
+
+.nav-link-bar::after {
+    content: "";
+    position: absolute;
+    /* Matches .nav-link's horizontal padding, so the bar tracks the text. */
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 0.35rem;
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--t);
+    /* Scaled rather than resized: transform stays on the compositor, so the
+       animation costs no layout work per frame. */
+    transform: scaleX(0.35);
+    transform-origin: left;
+    transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.nav-link-bar:hover::after,
+.nav-link-bar:focus-visible::after {
+    transform: scaleX(1);
+}
+
+/* The bar is the hover affordance, so the surface fill .nav-link would
+   otherwise apply is suppressed rather than showing both at once. */
+.nav-link-bar:hover {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-link-bar::after {
+        transition: none;
+    }
+}

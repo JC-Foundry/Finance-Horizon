@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Finance-Horizon", "Finance-Horizon\Finance-Horizon.csproj", "{0E1E4EC3-0CDA-42CD-AA27-674D98F40545}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FH.Data", "FH.Data\FH.Data.csproj", "{3FE608B2-7788-4AE8-9958-674A68E690E7}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0E1E4EC3-0CDA-42CD-AA27-674D98F40545}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0E1E4EC3-0CDA-42CD-AA27-674D98F40545}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0E1E4EC3-0CDA-42CD-AA27-674D98F40545}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0E1E4EC3-0CDA-42CD-AA27-674D98F40545}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3FE608B2-7788-4AE8-9958-674A68E690E7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3FE608B2-7788-4AE8-9958-674A68E690E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3FE608B2-7788-4AE8-9958-674A68E690E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3FE608B2-7788-4AE8-9958-674A68E690E7}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

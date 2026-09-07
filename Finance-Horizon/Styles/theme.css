@@ -1,0 +1,86 @@
+/* =====================================================================
+   FINANCE HORIZON — THEME
+   ---------------------------------------------------------------------
+   This is the file to edit. It holds every colour the application uses
+   and nothing else; app.css handles the plumbing and should rarely change.
+
+   The token names below are jc-tailwind-ui's API, so they keep the US
+   spelling ("--color-"). Every colour is a set of four:
+
+       --color-x         the colour itself
+       --color-x-light   hover / raised states
+       --color-x-dark    pressed / deep states
+       --color-x-fg      text drawn ON that colour (contrast matters here)
+
+   Declaring a colour automatically gives you bg-, text-, border- and ring-
+   utilities for it, plus every component treatment (btn-x, alert-x, card-x).
+
+   Values not listed here fall back to jc-tailwind-ui's own defaults in
+   src/core/tokens.css. Only override what you actually want to change.
+   ===================================================================== */
+
+@theme {
+    /* -- Surfaces ------------------------------------------------------
+       jc-tailwind-ui is a dark design system by default. These four set the
+       page's ground; change them together or the contrast falls apart. */
+    --color-canvas: #0b0f19;      /* page background              */
+    --color-surface: #111827;     /* cards, panels, table rows    */
+    --color-surface-2: #1b2333;   /* raised and hover surfaces    */
+    --color-edge: #2a3446;        /* borders and dividers         */
+
+    /* -- Text ---------------------------------------------------------- */
+    --color-fg: #e6eaf2;          /* primary text                 */
+    --color-fg-muted: #9aa6bd;    /* secondary text, labels       */
+    --color-fg-subtle: #6b7890;   /* placeholders, disabled       */
+
+    /* -- Brand ---------------------------------------------------------
+       Primary drives buttons, links and the focus ring. Secondary is a
+       muted partner; tertiary and info are the neighbouring accents. */
+    --color-primary: #14b8a6;   --color-primary-light: #2dd4bf;   --color-primary-dark: #0f766e;   --color-primary-fg: #04211d;
+    --color-secondary: #5b6b8c; --color-secondary-light: #7d8caa; --color-secondary-dark: #414e68; --color-secondary-fg: #ffffff;
+    --color-tertiary: #6366f1;  --color-tertiary-light: #818cf8;  --color-tertiary-dark: #4338ca;  --color-tertiary-fg: #ffffff;
+    --color-info: #0891b2;      --color-info-light: #22bcd8;      --color-info-dark: #0b6b82;      --color-info-fg: #04252e;
+
+    /* -- Semantic ------------------------------------------------------
+       These carry real meaning in a finance application: success reads as
+       money in or a balance improving, danger as money out or a balance
+       worsening. Keep them clearly distinguishable from the brand colours
+       above, or a healthy figure will read as a branded one. */
+    --color-success: #10b981;   --color-success-light: #34d399;   --color-success-dark: #047857;   --color-success-fg: #052e21;
+    --color-warning: #f59e0b;   --color-warning-light: #fbbf24;   --color-warning-dark: #b45309;   --color-warning-fg: #2b1a02;
+    --color-danger: #ef4444;    --color-danger-light: #f87171;    --color-danger-dark: #b91c1c;    --color-danger-fg: #ffffff;
+    --color-light: #e2e8f0;     --color-light-light: #f1f5f9;     --color-light-dark: #cbd5e1;     --color-light-fg: #0f172a;
+
+    /* -- Your own colours ----------------------------------------------
+       Add a new one here and it gets the full set of utilities for free.
+       To unlock the component treatments too (btn-, alert-, card-), add a
+       matching .tone- rule at the bottom of this file.
+
+       --color-forecast: #a855f7; --color-forecast-light: #c084fc; --color-forecast-dark: #7e22ce; --color-forecast-fg: #ffffff;
+    */
+}
+
+/* -- Accent -------------------------------------------------------------
+   The colour every untoned component falls back to: plain buttons, the
+   focus ring, toasts. Point it at whichever brand colour should lead.
+
+   It is a plain custom property rather than a theme token, so it can also
+   be set per request on the body element to re-skin a page:
+       <body style="--accent: var(--color-tertiary); --accent-fg: var(--color-tertiary-fg)">
+   ----------------------------------------------------------------------- */
+:root {
+    --accent: var(--color-primary);
+    --accent-fg: var(--color-primary-fg);
+}
+
+/* -- Custom tones -------------------------------------------------------
+   One rule per custom colour unlocks every treatment for it. Uncomment
+   alongside the --color-forecast example above.
+
+.tone-forecast {
+    --t:    var(--color-forecast);
+    --t-l:  var(--color-forecast-light);
+    --t-d:  var(--color-forecast-dark);
+    --t-fg: var(--color-forecast-fg);
+}
+   ----------------------------------------------------------------------- */

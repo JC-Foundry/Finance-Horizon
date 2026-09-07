@@ -1,0 +1,18 @@
+{
+  "name": "finance-horizon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tailwind CSS build for Finance Horizon, built on the jc-tailwind-ui design system.",
+  "scripts": {
+    "build:css": "tailwindcss -i ./Finance-Horizon/Styles/app.css -o ./Finance-Horizon/wwwroot/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./Finance-Horizon/Styles/app.css -o ./Finance-Horizon/wwwroot/css/app.css --watch"
+  },
+  "dependencies": {
+    "jc-tailwind-ui": "git+https://github.com/JC-Foundry/Tailwind-UI.git#c1ccb45"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

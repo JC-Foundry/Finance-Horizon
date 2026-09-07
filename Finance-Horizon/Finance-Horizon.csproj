@@ -1,11 +1,16 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
         <TargetFramework>net9.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <RootNamespace>Finance_Horizon</RootNamespace>
-    </PropertyGroup>
+
+        <!-- package.json and node_modules live at the repository root, one level up,
+             so the front-end build is declared once for the whole solution. -->
+        <RepoRoot>$(MSBuildProjectDirectory)/..</RepoRoot>
+      <UserSecretsId>04d042c9-d753-4e12-bbac-ea7f24c1f339</UserSecretsId>
+  </PropertyGroup>
 
     <ItemGroup>
       <PackageReference Include="JC.CAP" Version="7.1.4" />
@@ -17,5 +22,33 @@
     <ItemGroup>
       <ProjectReference Include="..\FH.Data\FH.Data.csproj" />
     </ItemGroup>
+
+    <!-- ==================================================================
+         Front-end build. Runs as part of `dotnet build` so a fresh clone
+         needs no separate step: npm restores jc-tailwind-ui from GitHub,
+         Tailwind compiles Styles/app.css, and the design system's
+         behavioural scripts are copied into wwwroot/js.
+         ================================================================== -->
+
+    <!-- Restores node_modules only when package.json actually changes. -->
+    <Target Name="EnsureNpmPackages" BeforeTargets="BuildTailwindCss" Inputs="$(RepoRoot)/package.json" Outputs="$(RepoRoot)/node_modules/.npm-stamp">
+        <Exec Command="npm install" WorkingDirectory="$(RepoRoot)" />
+        <Touch Files="$(RepoRoot)/node_modules/.npm-stamp" AlwaysCreate="true" />
+    </Target>
+
+    <Target Name="BuildTailwindCss" BeforeTargets="Build">
+        <Exec Command="npm run build:css" WorkingDirectory="$(RepoRoot)" />
+    </Target>
+
+    <!-- Kept in the build graph rather than run by hand, so the copies in
+         wwwroot cannot silently fall behind the installed package. -->
+    <Target Name="CopyUiScripts" AfterTargets="BuildTailwindCss">
+        <ItemGroup>
+            <JcUiScript Include="$(RepoRoot)/node_modules/jc-tailwind-ui/dist/jc-tailwind-ui.ui.js" TargetName="ui.js" />
+            <JcUiScript Include="$(RepoRoot)/node_modules/jc-tailwind-ui/dist/jc-tailwind-ui.reveal.js" TargetName="reveal.js" />
+            <JcUiScript Include="$(RepoRoot)/node_modules/jc-tailwind-ui/dist/jc-tailwind-ui.scrollytell.js" TargetName="scrollytell.js" />
+        </ItemGroup>
+        <Copy SourceFiles="@(JcUiScript)" DestinationFiles="@(JcUiScript-&gt;'$(MSBuildProjectDirectory)/wwwroot/js/%(TargetName)')" SkipUnchangedFiles="true" />
+    </Target>
 
 </Project>

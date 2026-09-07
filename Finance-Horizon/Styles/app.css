@@ -1,0 +1,31 @@
+/* =====================================================================
+   FINANCE HORIZON — Tailwind entry point
+   ---------------------------------------------------------------------
+   Plumbing only. Brand colours live in theme.css — edit that, not this.
+
+   Compiles to wwwroot/css/app.css. The build runs automatically as part
+   of `dotnet build`; to iterate on styles without rebuilding, run
+   `npm run watch:css` from the repository root.
+   ===================================================================== */
+
+/* 1 · The design system — Tailwind, tokens, components and motion. */
+@import "jc-tailwind-ui";
+
+/* 2 · The interactive layer — modals, toasts, offcanvas, switches, and the
+       pagination styling JC.Web's <pagination> tag helper depends on. */
+@import "jc-tailwind-ui/interactive";
+
+/* 3 · JC.Web's safelist. Its tag helpers' class names live in a compiled
+       assembly Tailwind never scans, so they must be declared or they
+       render with valid class names and no CSS behind them. */
+@import "./jc-web.tailwind.css";
+
+/* 4 · The application's own colours. Imported last so it wins. */
+@import "./theme.css";
+
+/* 5 · The markup Tailwind scans to decide which utilities to generate.
+       A path that does not exist yet is harmless — it simply matches
+       nothing until the folder appears. */
+@source "../Pages/**/*.cshtml";
+@source "../Views/**/*.cshtml";
+@source "../Areas/**/*.cshtml";

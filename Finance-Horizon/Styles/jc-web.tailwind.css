@@ -1,0 +1,35 @@
+/* =====================================================================
+   JC.Web — Tailwind safelist (local copy)
+   ---------------------------------------------------------------------
+   Copied from JC.Web 7.1.0:
+       <nuget-root>/jc.web/7.1.0/contentFiles/any/any/jc-web.tailwind.css
+
+   Copied rather than imported from the package because the package path
+   carries the version number, so every upgrade would break the import.
+   The trade-off is that this file does not update itself: RE-COPY IT WHEN
+   JC.Web IS UPGRADED, and re-trim as below.
+
+   Trimmed to the CustomJCTailwind block only, since the application
+   registers UIFramework.CustomJCTailwind. The upstream file also carries a
+   UIFramework.Tailwind block, which is deliberately not reproduced here —
+   take it from the package if the framework choice ever changes.
+
+   Why any of this is needed: JC.Web's class names live in a compiled
+   assembly Tailwind never scans, so @source over our own markup does not
+   reach them. Undeclared, they render as valid class names with no CSS
+   behind them.
+   ===================================================================== */
+
+
+/* =====================================================================
+   UIFramework.CustomJCTailwind — CustomJCTailwindDictionary
+
+   jc-tailwind-ui's own component classes (btn, card, alert, form-control,
+   tone-*, page-link …) are authored CSS rules in its bundle and need no
+   declaring. Everything below is a generated utility, which does.
+   ===================================================================== */
+
+@source inline("hidden flex justify-between font-semibold mb-2 py-1 px-2 text-sm print:hidden");
+
+/* The tone's light shade, read straight from the custom property. */
+@source inline("text-[var(--t-l)]");

@@ -4,4 +4,10 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 
-.idea
+# npm / Tailwind build
+node_modules/
+.npm-stamp
+.idea/
+
+# ASP.NET Core Data Protection key ring (development)
+.keys/

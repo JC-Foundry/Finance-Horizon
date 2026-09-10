@@ -1,14 +1,18 @@
 @page
 @model IndexModel
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
 @using Finance_Horizon.Services
 @inject AccountLinkService AccountLinks
 @{
-    ViewData["Title"] = "Know where you stand";
-    var signedIn = User.Identity?.IsAuthenticated == true;
-}
+    ViewData.SetTitle("Know where you stand");
+    ViewData.SetDescription("Financial Horizon tracks your balances, debts and subscriptions month by month, then turns that history into summaries, charts and projections. No transaction tracking required.");
 
-@section Head {
-    <meta name="description" content="Finance Horizon tracks your balances, debts and subscriptions month by month, then turns that history into summaries, charts and projections. No transaction tracking required." />
+    // Marketing chrome rather than the app shell, signed in or not: this page is the front door,
+    // and it goes on being the front door for someone who already has an account.
+    ViewData.SetSection(ViewSection.Public);
+
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
 
 <section class="hero-section reveal reveal-rise">
@@ -20,7 +24,7 @@
     </h1>
 
     <p class="hero-section__lead">
-        Finance Horizon exists to answer one question: are you doing okay? It follows the shape of your
+        Financial Horizon exists to answer one question: are you doing okay? It follows the shape of your
         finances over time, what you hold, what you owe and what leaves your account each month, then
         turns that into a picture clear enough to act on.
     </p>

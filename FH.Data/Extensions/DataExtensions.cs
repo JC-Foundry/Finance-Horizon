@@ -11,7 +11,7 @@ namespace FH.Data.Extensions;
 public static class DataExtensions
 {
     private static readonly PropertyInfo CurrentUserIdProperty =
-        typeof(FinanceHorizonDbContext).GetProperty(nameof(FinanceHorizonDbContext.CurrentUserId))!;
+        typeof(FinancialHorizonDbContext).GetProperty(nameof(FinancialHorizonDbContext.CurrentUserId))!;
 
     /// <summary>
     /// Installs global query filters scoping every <see cref="IOwnership"/> entity in the model to the
@@ -33,7 +33,7 @@ public static class DataExtensions
     /// job, an administrator view — has to opt out with <c>IgnoreQueryFilters()</c>.
     /// </para>
     /// </remarks>
-    public static ModelBuilder ApplyOwnershipFilters(this ModelBuilder modelBuilder, FinanceHorizonDbContext context)
+    public static ModelBuilder ApplyOwnershipFilters(this ModelBuilder modelBuilder, FinancialHorizonDbContext context)
     {
         var candidates = modelBuilder.Model.GetEntityTypes()
             .Where(e => typeof(IOwnership).IsAssignableFrom(e.ClrType))
@@ -60,7 +60,7 @@ public static class DataExtensions
         return modelBuilder;
     }
 
-    private static LambdaExpression BuildOwnershipFilter(Type entityType, FinanceHorizonDbContext context)
+    private static LambdaExpression BuildOwnershipFilter(Type entityType, FinancialHorizonDbContext context)
     {
         // Build: e => e.OwnerId == context.CurrentUserId
         var parameter = Expression.Parameter(entityType, "e");

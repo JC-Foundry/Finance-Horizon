@@ -1,4 +1,6 @@
-namespace FH.Data.Models.ViewModels;
+using FH.Data.Models;
+
+namespace Finance_Horizon.Models.ViewModels;
 
 public class RPRateViewModel
 {
@@ -8,10 +10,14 @@ public class RPRateViewModel
     public decimal Amount { get; }
     
     public DateTime EffectiveFrom { get; }
-    public string EffectiveFromDisplay => EffectiveFrom.ToLocalTime().ToString("d");
+    public string EffectiveFromDisplay => EffectiveFrom.ToString("d");
     
     public DateTime? EffectiveTo { get; }
-    public string? EffectiveToDisplay => EffectiveTo?.ToLocalTime().ToString("d");
+    public string EffectiveToDisplay => EffectiveTo?.ToString("d") ?? "Forever";
+    
+    public bool IsCurrent => EffectiveFrom.Date <= DateTime.UtcNow.Date && (EffectiveTo == null || EffectiveTo.Value.Date >= DateTime.UtcNow.Date);
+    
+    public bool IsHistorical => EffectiveTo.HasValue && EffectiveTo.Value.Date < DateTime.UtcNow.Date;
 
     public RPRateViewModel(RecurringPaymentRate rpRate)
     {

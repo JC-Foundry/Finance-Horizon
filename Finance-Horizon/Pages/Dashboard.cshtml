@@ -1,5 +1,20 @@
 @page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
 @model DashboardModel
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData.SetTitle("Dashboard");
+    ViewData.SetDescription("Where you stand, month after month.");
+
+    // No rail: the dashboard is the overview and needs no drill-down. Reports is where that lives.
+    ViewData.SetSection(ViewSection.Dashboard);
 }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Dashboard</h1>
+        <p class="page-header__subtitle">Are you doing okay?</p>
+    </div>
+</div>
+
+<p>Not built yet.</p>

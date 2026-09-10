@@ -1,0 +1,21 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Snapshots.RecordModel
+@{
+    ViewData.SetTitle("Record Snapshot");
+    ViewData.SetDescription("Record this month's balances and card figures.");
+
+    // Belongs to no section: it is an action, reached from the top bar and from the prompt that
+    // appears on a section's index page when a snapshot is due. So the app shell, but no rail.
+    ViewData.SetSection(ViewSection.Other);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Record Snapshot</h1>
+        <p class="page-header__subtitle">Where you stand this month.</p>
+    </div>
+</div>
+
+<p>Not built yet. This has its own design document still to be written.</p>

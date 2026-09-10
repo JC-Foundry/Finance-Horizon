@@ -1,4 +1,4 @@
-// Finance Horizon — application entry script.
+// Financial Horizon — application entry script.
 //
 // Deliberately a classic script rather than a module, so ordinary page behaviour added here runs
 // in document order instead of being deferred. The jc-tailwind-ui layers are ES modules with named
@@ -14,8 +14,64 @@
         import(path)
             .then(initialise)
             .catch(function (error) {
-                console.error("[Finance Horizon] " + label + " failed to load.", error);
+                console.error("[Financial Horizon] " + label + " failed to load.", error);
             });
+    }
+
+    // Delete confirmation. Nothing in this application can be restored once deleted, so any form
+    // carrying data-confirm is held here until the dialog in the layout has been answered.
+    //
+    // The dialog is opened directly rather than through the design system's data-modal-open, because
+    // that opens on click and this has to open on submit, after the form has been intercepted.
+    function initConfirm() {
+        var modal = document.getElementById("confirmModal");
+        if (!modal) return;
+
+        var titleEl = modal.querySelector("[data-confirm-title]");
+        var bodyEl = modal.querySelector("[data-confirm-body]");
+        var okBtn = modal.querySelector("[data-confirm-ok]");
+        var defaultTitle = titleEl ? titleEl.textContent : "";
+        var pending = null;
+
+        // Capture phase, so the submit is stopped before anything else can act on it.
+        document.addEventListener("submit", function (event) {
+            var form = event.target;
+            if (!form || typeof form.getAttribute !== "function") return;
+
+            var message = form.getAttribute("data-confirm");
+            if (!message || form.dataset.confirmed === "true") return;
+
+            event.preventDefault();
+            pending = form;
+
+            if (bodyEl) bodyEl.textContent = message;
+            if (titleEl) titleEl.textContent = form.getAttribute("data-confirm-title") || defaultTitle;
+
+            modal.classList.add("open");
+        }, true);
+
+        if (okBtn) {
+            okBtn.addEventListener("click", function () {
+                if (!pending) return;
+
+                var form = pending;
+                pending = null;
+                modal.classList.remove("open");
+
+                // Flagged before resubmitting, so the listener above lets it through this time.
+                form.dataset.confirmed = "true";
+                if (form.requestSubmit) form.requestSubmit();
+                else form.submit();
+            });
+        }
+
+        // ui.js already closes the dialog on Cancel and on a backdrop click. Both mean the answer
+        // was no, so the form being held is released rather than left waiting for the next Confirm.
+        modal.addEventListener("click", function (event) {
+            var target = event.target;
+            if (target === modal || (target.closest && target.closest("[data-modal-close]")))
+                pending = null;
+        });
     }
 
     function start() {
@@ -25,6 +81,8 @@
         // Scroll reveal. A no-op in browsers with native scroll-driven animation, which is why the
         // head script only sets js-reveal where the JS path is actually needed.
         load("/js/reveal.js", function (reveal) { reveal.initReveal(); }, "Scroll reveal");
+
+        initConfirm();
     }
 
     // Both initialisers read the DOM, so wait for it if this ever moves out of the end of <body>.

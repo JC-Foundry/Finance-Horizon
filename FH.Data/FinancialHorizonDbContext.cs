@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FH.Data;
 
-public class FinanceHorizonDbContext : DataDbContext, IEmailDbContext, INotificationDbContext
+public class FinancialHorizonDbContext : DataDbContext, IEmailDbContext, INotificationDbContext
 {
     private readonly IUserInfo _userInfo;
 
@@ -24,18 +24,19 @@ public class FinanceHorizonDbContext : DataDbContext, IEmailDbContext, INotifica
     /// </remarks>
     public string CurrentUserId => _userInfo.UserId;
 
-    public FinanceHorizonDbContext(DbContextOptions options, IUserInfo userInfo) : base(options)
+    public FinancialHorizonDbContext(DbContextOptions options, IUserInfo userInfo) : base(options)
     {
         _userInfo = userInfo;
     }
 
-    //Finance Horizon DB Tables
+    //Financial Horizon DB Tables
     public DbSet<FinanceAccount> FinanceAccounts { get; set; }
     public DbSet<RecurringPayment> RecurringPayments { get; set; }
     public DbSet<RecurringPaymentRate> RecurringPaymentRates { get; set; }
     public DbSet<AccountSnapshot> AccountSnapshots { get; set; }
     public DbSet<CreditSnapshot> CreditSnapshots { get; set; }
     public DbSet<SnapshotNote> SnapshotNotes { get; set; }
+    public DbSet<ApplicationSettings> ApplicationSettings { get; set; }
 
     //JC.Communication Email DB Tables
     public DbSet<EmailLog> EmailLogs { get; set; }

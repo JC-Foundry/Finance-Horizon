@@ -14,8 +14,15 @@ builder.Services.AddJCPackages(builder.Configuration, builder.Environment.IsDeve
 
 builder.Services.AddRazorPages();
 
-// The account URLs the navigation bar and the landing page both render.
-builder.Services.AddScoped<AccountLinkService>();
+// Generated URLs are lowercase. This only changes how links are written — matching is already
+// case-insensitive — so it cannot break an address someone has bookmarked.
+// Query strings are deliberately left alone: their values carry ids and return URLs that are
+// case-sensitive, and lowercasing those would corrupt them.
+// Lowercasing cannot introduce a word break, so a multi-word page declares its own hyphenated
+// route beside @page rather than being served as one run-on word.
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
+
+builder.Services.AddServices();
 
 // Authenticated by default. A fallback policy applies only where an endpoint carries no
 // authorisation metadata of its own, so [AllowAnonymous] is the escape hatch — including on

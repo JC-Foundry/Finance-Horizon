@@ -1,0 +1,26 @@
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Helpers
+@using Finance_Horizon.Models
+@using Finance_Horizon.Services
+@inject AccountLinkService AccountLinks
+@model ViewSection
+@{
+    var rail = NavHelper.RailFor(Model);
+
+    // Account management lives at CAP, so its URL comes from the link service rather than NavHelper.
+    // Rendered here because Settings is where people look for it, alongside the avatar menu that
+    // offers the same destination under the same name.
+    List<NavLink> accountLinks = [new("Account Settings", "bi bi-person-gear", null, AccountLinks.Manage)];
+}
+
+<aside class="app-rail">
+    <nav class="app-rail__nav" aria-label="@Model section">
+        <partial name="_NavList" model="rail"/>
+
+        @if (Model is ViewSection.Settings)
+        {
+            <hr class="app-rail__divider"/>
+            <partial name="_NavList" model="accountLinks"/>
+        }
+    </nav>
+</aside>

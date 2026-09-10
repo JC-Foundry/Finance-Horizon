@@ -1,0 +1,94 @@
+@* No id creates, an id edits. A route parameter rather than a query string, so the address reads
+   as the thing being edited. *@
+@page "{id?}"
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Settings.RecurringPayments.EditModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle(Model.Adding ? "New Recurring Payment" : "Edit Recurring Payment");
+    ViewData.SetDescription(Model.Adding
+        ? "Add a payment that repeats, and what it costs today."
+        : "Change the details of a payment that repeats.");
+    ViewData.SetSection(ViewSection.Settings);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">@(Model.Adding ? "New recurring payment" : "Edit recurring payment")</h1>
+        <p class="page-header__subtitle">
+            @(Model.Adding
+                ? "Tell us what repeats and what it costs today."
+                : "Update the details of this payment.")
+        </p>
+    </div>
+</div>
+
+@if (Model.Adding)
+{
+    <alert type="Info" dismissible="false"
+           message="The amount you enter starts this payment's price history. Prices are never edited afterwards: when the cost changes you end the current one and start a new one, so the history stays true."/>
+}
+
+<div class="card">
+    @* Posts back to this same URL, so the route's id travels with it and the handler knows whether
+       it is creating or updating. *@
+    <form method="post">
+        @* Model-level errors only. Anything tied to a field is rendered beside that field. *@
+        <div asp-validation-summary="ModelOnly"></div>
+
+        <div class="grid gap-4 md:grid-cols-2">
+            <div>
+                <label asp-for="Input.Name" class="form-label"></label>
+                <input asp-for="Input.Name" class="form-control" maxlength="100" autofocus/>
+                <span asp-validation-for="Input.Name"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.Occurrence" class="form-label"></label>
+                <select asp-for="Input.Occurrence" asp-items="Model.Occurrences" class="form-select"></select>
+                <span class="form-text">How often this payment is taken.</span>
+                <span asp-validation-for="Input.Occurrence"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.AccountId" class="form-label"></label>
+                <select asp-for="Input.AccountId" asp-items="Model.Accounts" class="form-select">
+                    <option value="">No linked account</option>
+                </select>
+                <span class="form-text">Link this to the account it leaves from, if you want to.</span>
+                <span asp-validation-for="Input.AccountId"></span>
+            </div>
+
+            @* Only when adding. The first rate is created alongside the payment, and after that a
+               price change is a new rate rather than an edit to this field. *@
+            @if (Model.Adding)
+            {
+                <div>
+                    <label asp-for="Input.Amount" class="form-label"></label>
+                    <input asp-for="Input.Amount" class="form-control" type="number" step="0.01" min="0.01"
+                           inputmode="decimal" placeholder="0.00"/>
+                    <span class="form-text">What it costs each time it is taken.</span>
+                    <span asp-validation-for="Input.Amount"></span>
+                </div>
+            }
+
+            <div class="md:col-span-2">
+                <label asp-for="Input.Description" class="form-label"></label>
+                <textarea asp-for="Input.Description" class="form-control" rows="4" maxlength="10240"></textarea>
+                <span asp-validation-for="Input.Description"></span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-6">
+            <button type="submit" class="btn btn-solid">
+                <i class="bi bi-check-lg" aria-hidden="true"></i>
+                @(Model.Adding ? "Create payment" : "Save changes")
+            </button>
+
+            @* A link to the list rather than going back, so it lands somewhere known however the
+               page was reached. *@
+            <a class="btn btn-soft" asp-page="./Index">Cancel</a>
+        </div>
+    </form>
+</div>

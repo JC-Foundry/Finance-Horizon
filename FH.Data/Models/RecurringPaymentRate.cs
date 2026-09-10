@@ -22,14 +22,22 @@ public class RecurringPaymentRate : AuditModel
     public decimal Amount { get; set; }
     
     [Required]
-    public DateTime EffectiveFrom { get; private set; } = DateTime.UtcNow;
+    public DateTime EffectiveFrom { get; private set; } = 
+        new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 
+            0, 0, 0, 0, DateTimeKind.Utc);
     public DateTime? EffectiveTo { get; private set; }
+
+    public void StartRate(DateTime? effectiveFrom = null)
+    {
+        var date = effectiveFrom ?? DateTime.UtcNow;
+        EffectiveFrom = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, 0, date.Kind);
+    }
     
-    public void StartRate()
-        => EffectiveFrom = DateTime.UtcNow;
-    
-    public void EndRate()
-        => EffectiveTo = DateTime.UtcNow;
+    public void EndRate(DateTime? effectiveTo = null)
+    {
+        var date = effectiveTo ?? DateTime.UtcNow;
+        EffectiveTo = new DateTime(date.Year, date.Month, date.Day, 23, 59, 59, 0, date.Kind);
+    }
 
     public RecurringPaymentRate()
     {

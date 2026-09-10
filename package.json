@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Tailwind CSS build for Finance Horizon, built on the jc-tailwind-ui design system.",
+  "description": "Tailwind CSS build for Financial Horizon, built on the jc-tailwind-ui design system.",
   "scripts": {
     "build:css": "tailwindcss -i ./Finance-Horizon/Styles/app.css -o ./Finance-Horizon/wwwroot/css/app.css --minify",
     "watch:css": "tailwindcss -i ./Finance-Horizon/Styles/app.css -o ./Finance-Horizon/wwwroot/css/app.css --watch"

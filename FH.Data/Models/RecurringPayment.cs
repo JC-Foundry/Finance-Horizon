@@ -32,4 +32,13 @@ public class RecurringPayment : AuditModel, IOwnership
     [Required]
     [MaxLength(255)]
     public string OwnerId { get; set; }
+
+    public RecurringPayment()
+    {
+    }
+
+    public RecurringPayment(string ownerId)
+    {
+        OwnerId = ownerId;
+    }
 }

@@ -1,0 +1,120 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Settings.PreferencesModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("Preferences");
+    ViewData.SetDescription("How the app behaves and when it reminds you.");
+    ViewData.SetSection(ViewSection.Settings);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Preferences</h1>
+        <p class="page-header__subtitle">When you are asked for a snapshot, and how you are told.</p>
+    </div>
+</div>
+
+@* Suppresses itself when there is nothing to say, so no empty box appears on a plain visit.
+   Not dismissible: JC.Web emits Bootstrap's dismiss attribute under every framework and nothing
+   in jc-tailwind-ui reads it, so the close button would render and do nothing. The message is
+   transient anyway, and gone on the next navigation. *@
+<alert type="Success" message="@Model.StatusMessage" dismissible="false"/>
+
+@* Each setting is its own form posting to its own handler, matching the service, where every
+   setting has its own update method. Nothing here saves anything but itself.
+
+   Grid items stretch, so the cards in a row are already equal height. flex-1 on the form and
+   mt-auto on the actions drop each Save to the bottom so they line up across the row however
+   long the descriptions run. *@
+<div class="grid-auto" style="--col-min: 22rem">
+
+    <div class="card flex flex-col">
+        <form method="post" asp-page-handler="SnapshotDay" class="flex flex-col flex-1 gap-4">
+            <div>
+                <h2 class="m-0 text-lg">Snapshot day</h2>
+                <p class="mt-1 mb-0 text-sm text-fg-muted">
+                    The day of the month we will ask you for your snapshot. If that day does not exist
+                    in a shorter month, we will ask you on the last day of that month instead.
+                </p>
+            </div>
+
+            <div>
+                <label class="form-label" asp-for="SnapshotDay">Day of the month</label>
+                <input class="form-control" asp-for="SnapshotDay" type="number" min="1" max="31" inputmode="numeric"/>
+                <span asp-validation-for="SnapshotDay"></span>
+            </div>
+
+            <div class="mt-auto">
+                <button type="submit" class="btn btn-solid">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card flex flex-col">
+        <form method="post" asp-page-handler="OffsetSnapshotMonth" class="flex flex-col flex-1 gap-4">
+            <div>
+                <h2 class="m-0 text-lg">Which month it counts as</h2>
+                <p class="mt-1 mb-0 text-sm text-fg-muted">
+                    A snapshot counts as the month your snapshot day falls in, however late you get
+                    round to filling it in. Turn this on to count it as the month before instead, which
+                    suits a snapshot day near the start of the month.
+                </p>
+            </div>
+
+            <div class="form-check form-switch">
+                <input class="form-check-input" asp-for="OffsetSnapshotMonth"/>
+                <label class="form-check-label" asp-for="OffsetSnapshotMonth">Count it as the previous month</label>
+            </div>
+
+            <div class="mt-auto">
+                <button type="submit" class="btn btn-solid">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card flex flex-col">
+        <form method="post" asp-page-handler="RecordAfterPayDay" class="flex flex-col flex-1 gap-4">
+            <div>
+                <h2 class="m-0 text-lg">When you take your figures</h2>
+                <p class="mt-1 mb-0 text-sm text-fg-muted">
+                    Choose whether you record your figures after payday or before. Sticking to the same
+                    choice each month is what makes your months worth comparing, so we will remind you
+                    which one you picked whenever you record.
+                </p>
+            </div>
+
+            <div class="form-check form-switch">
+                <input class="form-check-input" asp-for="RecordAfterPayDay"/>
+                <label class="form-check-label" asp-for="RecordAfterPayDay">I record after being paid</label>
+            </div>
+
+            <div class="mt-auto">
+                <button type="submit" class="btn btn-solid">Save</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card flex flex-col">
+        <form method="post" asp-page-handler="EmailNotifications" class="flex flex-col flex-1 gap-4">
+            <div>
+                <h2 class="m-0 text-lg">Email reminders</h2>
+                <p class="mt-1 mb-0 text-sm text-fg-muted">
+                    Get an email when your snapshot is due. You will still see a reminder in the app,
+                    so turning this off only makes it quieter.
+                </p>
+            </div>
+
+            <div class="form-check form-switch">
+                <input class="form-check-input" asp-for="EmailNotificationsEnabled"/>
+                <label class="form-check-label" asp-for="EmailNotificationsEnabled">Email me when a snapshot is due</label>
+            </div>
+
+            <div class="mt-auto">
+                <button type="submit" class="btn btn-solid">Save</button>
+            </div>
+        </form>
+    </div>
+
+</div>

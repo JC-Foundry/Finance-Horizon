@@ -30,6 +30,11 @@
       <ProjectReference Include="..\FH.Data\FH.Data.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Pages\Settings\Accounts\" />
+      <Folder Include="Pages\Settings\Recurring-Payments\Rates\" />
+    </ItemGroup>
+
     <!-- ==================================================================
          Front-end build. Runs as part of `dotnet build` so a fresh clone
          needs no separate step: npm restores jc-tailwind-ui from GitHub,

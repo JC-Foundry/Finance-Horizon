@@ -1,0 +1,223 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Settings.RecurringPayments.IndexModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("Recurring Payments");
+    ViewData.SetDescription("Your subscriptions and what they cost over time.");
+    ViewData.SetSection(ViewSection.Settings);
+
+    // Built from the page's own route so it survives a rename, with the placeholder escaped through
+    // interpolation for the tag helper to fill in.
+    var pageHref = $"{Url.Page("./Index")}?pageNumber={{0}}";
+
+    // Long enough to tell two payments apart at a glance, short enough not to stretch the row.
+    const int DescriptionPreviewLength = 60;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Recurring Payments</h1>
+        <p class="page-header__subtitle">What repeats each month, and what it costs you now.</p>
+    </div>
+
+    <a class="btn btn-solid" asp-page="./Edit">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        New payment
+    </a>
+</div>
+
+<alert type="Success" message="@Model.StatusMessage" dismissible="false"/>
+<alert type="Error" message="@Model.ErrorMessage" dismissible="false"/>
+
+@if (Model.Payments.TotalCount == 0)
+{
+    <div class="card text-center">
+        <h2 class="m-0 text-lg">Nothing here yet</h2>
+        <p class="mt-1 mb-4 text-sm text-fg-muted">
+            Add the payments that repeat, and we will keep track of what each one costs and how that
+            has changed.
+        </p>
+        <a class="btn btn-solid" asp-page="./Edit">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            Add your first payment
+        </a>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Account</th>
+                <th>Occurrence</th>
+                <th>Current rate</th>
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var payment in Model.Payments)
+            {
+                var modalId = $"rates-{payment.Id}";
+                var current = payment.Rates.FirstOrDefault(r => r.IsCurrent);
+
+                @* Every cell but the last opens the rate history, which makes the row clickable
+                   without the action buttons inheriting it: ui.js opens a modal by walking up from
+                   whatever was clicked to the nearest [data-modal-open], so a button sitting inside
+                   a row that carried the attribute would open the modal as well as doing its own job. *@
+                <tr>
+                    <td data-modal-open="@modalId" class="cursor-pointer font-medium">@payment.Name</td>
+
+                    @* Shortened here and shown in full in the modal, so a long description cannot
+                       stretch the row out of shape. *@
+                    <td data-modal-open="@modalId" class="cursor-pointer text-fg-muted">
+                        @if (string.IsNullOrWhiteSpace(payment.Description))
+                        {
+                            <span class="text-fg-subtle">No description</span>
+                        }
+                        else
+                        {
+                            @payment.Description.Truncate(DescriptionPreviewLength)
+                        }
+                    </td>
+
+                    <td data-modal-open="@modalId" class="cursor-pointer text-fg-muted">@payment.AccountName</td>
+                    <td data-modal-open="@modalId" class="cursor-pointer">@payment.OccurrenceDisplay</td>
+                    <td data-modal-open="@modalId" class="cursor-pointer">
+                        @if (current is not null)
+                        {
+                            @current.Amount.ToString("C")
+                        }
+                        else
+                        {
+                            <span class="text-fg-subtle">No current rate</span>
+                        }
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            <a class="icon-btn" asp-page="./Rates/New" asp-route-recurringPaymentId="@payment.Id"
+                               title="New rate" aria-label="New rate for @payment.Name">
+                                <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                            </a>
+
+                            <a class="icon-btn" asp-page="./Edit" asp-route-id="@payment.Id"
+                               title="Edit" aria-label="Edit @payment.Name">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+
+                            <form method="post" asp-page-handler="Delete"
+                                  data-confirm="Delete @payment.Name? Its price history goes with it, and this cannot be undone."
+                                  data-confirm-title="Delete this payment?">
+                                <input type="hidden" name="id" value="@payment.Id"/>
+                                <input type="hidden" name="pageNumber" value="@Model.PageNumber"/>
+                                <button type="submit" class="icon-btn" title="Delete" aria-label="Delete @payment.Name">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <pagination model="Model.Payments" href-format="@pageHref"/>
+
+    @* Outside the table, so the markup stays valid. The backdrop is fixed, so where it sits in the
+       document makes no difference to where it appears. *@
+    @foreach (var payment in Model.Payments)
+    {
+        var modalId = $"rates-{payment.Id}";
+
+        <div class="modal-backdrop" id="@modalId" role="dialog" aria-modal="true" aria-label="Rates for @payment.Name">
+            <div class="modal modal--lg">
+                <h3 class="modal__title">@payment.Name</h3>
+                <p class="modal__body">@payment.OccurrenceDisplay · @payment.AccountName</p>
+
+                @* The full text, where the table only had room for the opening of it. *@
+                @if (!string.IsNullOrWhiteSpace(payment.Description))
+                {
+                    <p class="mb-4 text-sm text-fg-muted whitespace-pre-line">@payment.Description</p>
+                }
+
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <a class="btn btn-sm btn-solid" asp-page="./Rates/New" asp-route-recurringPaymentId="@payment.Id">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        New rate
+                    </a>
+                    <a class="btn btn-sm btn-outline" asp-page="./Rates/Historical" asp-route-recurringPaymentId="@payment.Id">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
+                        Add historical
+                    </a>
+                </div>
+
+                @if (payment.Rates.Count == 0)
+                {
+                    <p class="text-sm text-fg-muted">No rates recorded for this payment yet.</p>
+                }
+                else
+                {
+                    @* Newest first: the rate in force is what someone opening this is looking for,
+                       and the history reads backwards from there. *@
+                    <div class="max-h-80 overflow-auto">
+                        <table class="table table-sm">
+                            <thead>
+                            <tr>
+                                <th>Amount</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th><span class="sr-only">Actions</span></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var rate in payment.Rates.OrderByDescending(r => r.EffectiveFrom))
+                            {
+                                <tr>
+                                    <td>
+                                        @rate.Amount.ToString("C")
+                                        @if (rate.IsCurrent)
+                                        {
+                                            <span class="badge badge-soft ml-2">Current</span>
+                                        }
+                                    </td>
+                                    <td>@rate.EffectiveFromDisplay</td>
+                                    <td>@rate.EffectiveToDisplay</td>
+                                    <td>
+                                        @* Only a rate that has already ended can be removed. A current
+                                           or future one is refused by the service, so offering it here
+                                           would only produce an error. *@
+                                        @if (rate.IsHistorical)
+                                        {
+                                            var rateLabel = rate.Amount.ToString("C");
+
+                                            <form method="post" asp-page-handler="DeleteRate"
+                                                  data-confirm="Delete the @rateLabel rate that ran from @rate.EffectiveFromDisplay? This cannot be undone."
+                                                  data-confirm-title="Delete this rate?">
+                                                <input type="hidden" name="recurringPaymentId" value="@payment.Id"/>
+                                                <input type="hidden" name="rateId" value="@rate.Id"/>
+                                                <input type="hidden" name="pageNumber" value="@Model.PageNumber"/>
+                                                <button type="submit" class="icon-btn" title="Delete rate" aria-label="Delete rate">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                <div class="modal__actions">
+                    <button type="button" class="btn btn-soft" data-modal-close>Close</button>
+                </div>
+            </div>
+        </div>
+    }
+}

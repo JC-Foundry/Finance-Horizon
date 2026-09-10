@@ -26,6 +26,16 @@ public class SnapshotBase : AuditModel, IOwnership
     
     public ICollection<SnapshotNote> Notes { get; set; }
 
+    public SnapshotBase()
+    {
+    }
+
+    public SnapshotBase(string ownerId)
+    {
+        OwnerId = ownerId;
+    }
+    
+
     public void SetDate(ushort year, ushort month)
     {
         if(year is < 2010 or > 3000)

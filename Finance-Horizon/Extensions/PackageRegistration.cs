@@ -16,10 +16,10 @@ public static class PackageRegistration
 {
     public static IServiceCollection AddJCPackages(this IServiceCollection services, IConfiguration config, bool isDevelopment)
     {
-        services.AddCore<FinanceHorizonDbContext>();
+        services.AddCore<FinancialHorizonDbContext>();
 
         // Migrations live in FH.Data alongside the context, matching the convention in Portfolio.
-        services.AddMySqlDatabase<FinanceHorizonDbContext>(config, migrationsAssembly: "FH.Data");
+        services.AddMySqlDatabase<FinancialHorizonDbContext>(config, migrationsAssembly: "FH.Data");
         
         // Binds CapOptions from the SSO section, registers the session cookie as the
         // default scheme, the OpenIddict client for CAP and the shared identity runtime.
@@ -28,7 +28,7 @@ public static class PackageRegistration
         services.AddCap(config);
 
         // Generic overload: the non-generic one throws unless LoggingMode is None.
-        services.AddEmail<FinanceHorizonDbContext>(config, opt =>
+        services.AddEmail<FinancialHorizonDbContext>(config, opt =>
         {
             opt.LoggingMode = isDevelopment
                 ? EmailLoggingMode.FullLog
@@ -38,7 +38,7 @@ public static class PackageRegistration
                 : EmailProvider.Microsoft;
         });
 
-        services.AddNotifications<FinanceHorizonDbContext>(opt =>
+        services.AddNotifications<FinancialHorizonDbContext>(opt =>
         {
             opt.LoggingMode = NotificationLoggingMode.All;
             opt.CacheDurationHours = 24;
@@ -80,7 +80,7 @@ public static class PackageRegistration
         // Sign-in, both CAP callbacks, sign-out, and the three re-check endpoints.
         app.MapCap();
 
-        await app.Services.MigrateDatabaseAsync<FinanceHorizonDbContext>();
+        await app.Services.MigrateDatabaseAsync<FinancialHorizonDbContext>();
 
         return app;
     }

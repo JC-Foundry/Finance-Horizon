@@ -1,0 +1,19 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Settings.IndexModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("Settings");
+    ViewData.SetDescription("Manage your accounts, recurring payments and preferences.");
+    ViewData.SetSection(ViewSection.Settings);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Settings</h1>
+        <p class="page-header__subtitle">What the application tracks, and how it behaves.</p>
+    </div>
+</div>
+
+<p>Choose an area from the navigation.</p>

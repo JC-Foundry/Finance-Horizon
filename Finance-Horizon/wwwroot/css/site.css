@@ -1,5 +1,5 @@
 /* =====================================================================
-   Finance Horizon: hand-written styles.
+   Financial Horizon: hand-written styles.
 
    Static, and deliberately not part of the Tailwind build. It is served as
    its own file and loaded after app.css, so it can read the design tokens
@@ -51,5 +51,241 @@
 @media (prefers-reduced-motion: reduce) {
     .nav-link-bar::after {
         transition: none;
+    }
+}
+
+/* ---- Alerts -----------------------------------------------------------
+   JC.Web's <alert> renders the design system's .alert, which carries no outer
+   spacing of its own. Every page that shows one needs the same gap beneath it,
+   so it is defined once here rather than as a wrapper repeated on each page.
+   ----------------------------------------------------------------------- */
+.alert {
+    margin-bottom: 1.25rem;
+}
+
+/* =====================================================================
+   THE APP SHELL
+
+   The signed-in chrome: a top bar carrying the sections, and a contextual
+   left rail belonging to whichever section you are standing in. The design
+   system ships the navbar, the nav links and the offcanvas used on mobile;
+   what it has no opinion about is the two-column page frame, which is all
+   this block adds.
+
+   The rail is deliberately absent on the Dashboard. The reflow between a
+   railed section and a bare one is the point, not an inconsistency: it is
+   the shell saying you have left the workshop.
+   ===================================================================== */
+
+:root {
+    --app-rail-width: 15rem;
+    --app-topbar-height: 3.5rem;
+}
+
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
+/* ---- Top bar ---------------------------------------------------------- */
+
+/* Sticky rather than fixed, so it participates in layout and the rail below
+   can measure its own height against the viewport without a magic offset. */
+.app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    gap: 0.75rem;
+}
+
+.app-topbar__burger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-fg);
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.app-topbar__burger:hover {
+    background: var(--color-surface-2);
+}
+
+/* The brand claims the free space to its right, so everything after it sits at
+   the trailing edge as one group. Anchoring it here rather than on the sections
+   means the alignment holds when the sections are absent — signed out — or
+   hidden, on mobile, where a hidden element takes its auto margin with it. */
+.app-topbar .navbar-brand {
+    margin-right: auto;
+}
+
+.app-topbar__sections {
+    gap: 0.15rem;
+}
+
+.app-topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* ---- Avatar ----------------------------------------------------------- */
+
+/* .avatar is drawn for a static portrait, so as a button it needs to say so:
+   a pointer, a hover lift and a focus ring. The ring is a box-shadow rather
+   than a border so nothing reflows when it appears. */
+.app-topbar .avatar {
+    border: 0;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard),
+                box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.app-topbar .avatar:hover {
+    background: var(--color-edge);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.app-topbar .avatar:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* ---- Body: rail + main ------------------------------------------------ */
+
+.app-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.app-main {
+    /* min-width guards the grid track: without it a wide child (a table, a
+       chart) stretches the column instead of scrolling inside it. */
+    min-width: 0;
+    padding: 1.75rem 1.5rem 3rem;
+}
+
+/* A page with no rail has nothing holding its content off the left edge, so it
+   is capped and centred instead. The top bar stays full width — it is the
+   shell's own furniture and spans whatever the viewport is. */
+.app-main--centred {
+    width: 100%;
+    max-width: var(--container-xl);
+    margin-inline: auto;
+}
+
+.app-rail {
+    display: none;
+}
+
+.app-rail__nav,
+.app-nav__group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.app-rail__divider {
+    border: 0;
+    border-top: 1px solid var(--color-edge);
+    margin-block: 0.75rem;
+}
+
+.app-nav__heading {
+    margin: 0 0 0.5rem;
+    padding-inline: 0.85rem;
+    color: var(--color-fg-subtle);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* A rail row is a full-width block rather than the inline pill .nav-link
+   draws in a bar, so the icons form a column and the hit area spans the rail. */
+.app-nav__link {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.55rem 0.85rem;
+    border-radius: var(--radius-md);
+}
+
+.app-nav__link.active {
+    color: var(--color-fg);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* Trails the label, so the row still reads left to right and the marker
+   sits at the edge where the eye finishes. */
+.app-nav__external {
+    margin-left: auto;
+    font-size: 0.75rem;
+    opacity: 0.6;
+}
+
+/* ---- Desktop ---------------------------------------------------------- */
+
+@media (min-width: 64rem) {
+    /* Both levels of navigation are on screen, so the panel is unreachable
+       and its trigger is meaningless. */
+    .app-topbar__burger {
+        display: none;
+    }
+
+    .app-body--railed {
+        display: grid;
+        grid-template-columns: var(--app-rail-width) minmax(0, 1fr);
+    }
+
+    .app-rail {
+        display: block;
+        border-right: 1px solid var(--color-edge);
+        background: var(--color-surface);
+        padding: 1.25rem 0.75rem;
+
+        /* Pinned below the top bar and drawn the full remaining height, so the
+           rail and its border reach the bottom of the viewport whether it holds
+           two entries or twenty, and a short page leaves no stub of a column.
+           A fixed height rather than a maximum, with its own scroll, so a long
+           rail never drags the page and never scrolls out of reach. */
+        position: sticky;
+        top: var(--app-topbar-height);
+        align-self: start;
+        height: calc(100dvh - var(--app-topbar-height));
+        overflow-y: auto;
+    }
+
+    .app-main {
+        padding-inline: 2rem;
+    }
+}
+
+/* ---- Mobile ----------------------------------------------------------- */
+
+@media (max-width: 63.999rem) {
+    /* The sections move into the panel, where they sit above the current
+       section's rail — one list to open, not two menus to find. */
+    .app-topbar__sections {
+        display: none;
+    }
+
+    /* The icon and the accessible name carry the action once the bar is tight. */
+    .app-topbar__record-text {
+        display: none;
+    }
+}
+
+@media (max-width: 26rem) {
+    .app-topbar__brand-text {
+        display: none;
     }
 }

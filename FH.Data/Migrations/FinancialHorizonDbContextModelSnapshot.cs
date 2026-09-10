@@ -10,8 +10,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FH.Data.Migrations
 {
-    [DbContext(typeof(FinanceHorizonDbContext))]
-    partial class FinanceHorizonDbContextModelSnapshot : ModelSnapshot
+    [DbContext(typeof(FinancialHorizonDbContext))]
+    partial class FinancialHorizonDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -21,6 +21,56 @@ namespace FH.Data.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+
+            modelBuilder.Entity("FH.Data.Models.ApplicationSettings", b =>
+                {
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("DeletedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("EmailNotificationsEnabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("LastModifiedById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("LastModifiedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("OffsetSnapshotMonth")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("RecordAfterPayDay")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("RestoredById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("RestoredUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<ushort>("SnapshotDay")
+                        .HasColumnType("smallint unsigned");
+
+                    b.HasKey("OwnerId");
+
+                    b.ToTable("ApplicationSettings");
+                });
 
             modelBuilder.Entity("FH.Data.Models.FinanceAccount", b =>
                 {

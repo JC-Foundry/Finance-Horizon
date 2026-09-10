@@ -1,0 +1,51 @@
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Helpers
+@using Finance_Horizon.Models
+@using Finance_Horizon.Services
+@inject AccountLinkService AccountLinks
+@model ViewSection
+@{
+    var rail = NavHelper.RailFor(Model);
+    var currentSection = NavHelper.Sections.FirstOrDefault(s => NavHelper.IsSectionActive(Model, s));
+
+    List<NavLink> accountLinks = [new("Account Settings", "bi bi-person-gear", null, AccountLinks.Manage)];
+}
+
+@* Both levels of navigation in one panel: the sections that live in the top bar on desktop, then the
+   rail belonging to whichever section you are in. Nothing here is a second menu to go and find.
+   The offcanvas itself, its backdrop and its open/close behaviour all come from the design system. *@
+<div class="offcanvas offcanvas-start" id="appNav" aria-label="Navigation">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title">
+            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+            Financial Horizon
+        </h2>
+        <button type="button" class="btn-close" data-offcanvas-close aria-label="Close navigation"></button>
+    </div>
+
+    <div class="offcanvas-body">
+        <nav class="app-nav__group" aria-label="Sections">
+            <partial name="_NavList" model="NavHelper.Sections"/>
+        </nav>
+
+        @if (rail.Count > 0)
+        {
+            <hr class="app-rail__divider"/>
+
+            @if (currentSection is not null)
+            {
+                <p class="app-nav__heading">@currentSection.Label</p>
+            }
+
+            <nav class="app-nav__group" aria-label="@Model section">
+                <partial name="_NavList" model="rail"/>
+
+                @if (Model is ViewSection.Settings)
+                {
+                    <hr class="app-rail__divider"/>
+                    <partial name="_NavList" model="accountLinks"/>
+                }
+            </nav>
+        }
+    </div>
+</div>

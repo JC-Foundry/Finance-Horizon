@@ -1,3 +1,14 @@
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@{
+    // Declared by the page alongside Title and Description. The page executes before either layout,
+    // so everything below — and every partial it renders — sees whatever the page set.
+    var section = ViewData.GetSection();
+    var hasRail = section.HasLeftSidebar();
+
+    var title = ViewData.GetTitle();
+    var description = ViewData.GetDescription();
+}
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
@@ -5,7 +16,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     @* jc-tailwind-ui is a dark design system, so the browser is told before first paint. *@
     <meta name="color-scheme" content="dark" />
-    <title>@ViewData["Title"] · Finance Horizon</title>
+    <title>@(string.IsNullOrWhiteSpace(title) ? "Financial Horizon" : $"{title} · Financial Horizon")</title>
+
+    @if (!string.IsNullOrWhiteSpace(description))
+    {
+        <meta name="description" content="@description" />
+    }
 
     @* Flicker-free reveal. Browsers with native scroll-driven animation need nothing, so the class
        is set only where the JS path will run. reveal.js sets it too, but not until it has loaded,
@@ -16,11 +32,11 @@
             document.documentElement.classList.add('js-reveal');
     </script>
 
-    @* Per-page head content — description, canonical, OG tags. *@
+    @* Per-page head content beyond the description — canonical, OG tags. *@
     @await RenderSectionAsync("Head", required: false)
 
     @* The Tailwind build: jc-tailwind-ui, its interactive layer, JC.Web's safelist and the
-       Finance Horizon theme, compiled from Styles/app.css. *@
+       Financial Horizon theme, compiled from Styles/app.css. *@
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
 
     @* Hand-written styles, static rather than part of the Tailwind build. Loaded after the bundle
@@ -33,20 +49,63 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-    <partial name="_Nav" />
+<div class="app-shell">
+    @* Every page carries the same top bar. It adapts to whether anyone is signed in; it does not
+       get swapped out for a second navigation. *@
+    <partial name="_TopBar" model="section" />
 
-    @* No .section here: hero-section and each page section bring their own vertical rhythm, and
-       stacking the two padded up to 224px above the first heading. A page of bare content should
-       wrap it in <section class="section"> rather than the padding being reinstated here. *@
-    <main class="container-page">
-        @RenderBody()
-    </main>
+    <div class="app-body @(hasRail ? "app-body--railed" : null)">
+        @if (hasRail)
+        {
+            @* _SidebarLayout supplies both the rail and the main element, so the two-column
+               grid has exactly the children it expects. *@
+            @RenderBody()
+        }
+        else if (section is ViewSection.Public)
+        {
+            @* No .section here: hero-section and each page section bring their own vertical rhythm,
+               and stacking the two padded up to 224px above the first heading. A page of bare
+               content should wrap it in <section class="section"> rather than the padding being
+               reinstated here. *@
+            <main class="container-page">
+                @RenderBody()
+            </main>
+        }
+        else
+        {
+            <main class="app-main app-main--centred">
+                @RenderBody()
+            </main>
+        }
+    </div>
+</div>
 
-    @* Syncfusion's own script block. Renders nothing until a component on the page needs it. *@
-    <ejs-scripts></ejs-scripts>
+@* A direct child of body so its fixed positioning is viewport-relative and never clipped.
+   Only ever holds navigation for a signed-in user, so there is nothing to open otherwise. *@
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <partial name="_MobileNav" model="section" />
+}
 
-    <script src="~/js/site.js" asp-append-version="true"></script>
+@* Global delete confirmation. Nothing in this application can be restored once deleted, so a
+   destructive form declares data-confirm with the question to ask, and site.js holds the submit
+   until this dialog is answered. One dialog for the whole application rather than one per row. *@
+<div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal">
+        <h3 class="modal__title" id="confirmModalTitle" data-confirm-title>Are you sure?</h3>
+        <p class="modal__body" data-confirm-body></p>
+        <div class="modal__actions">
+            <button type="button" class="btn btn-soft" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-solid tone-danger" data-confirm-ok>Delete</button>
+        </div>
+    </div>
+</div>
 
-    @await RenderSectionAsync("Scripts", required: false)
+@* Syncfusion's own script block. Renders nothing until a component on the page needs it. *@
+<ejs-scripts></ejs-scripts>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

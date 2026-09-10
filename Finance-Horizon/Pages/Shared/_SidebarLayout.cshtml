@@ -1,0 +1,29 @@
+@using Finance_Horizon.Extensions
+@{
+    Layout = "_Layout";
+
+    // The section the page declared. Which rail is rendered, and everything about how it looks,
+    // follows from this one value. There is no per-section layout.
+    var section = ViewData.GetSection();
+}
+
+@* A section belongs to the layout directly above the page, so the ones _Layout renders have to be
+   passed up from here or the page is told they were defined and never rendered. Each is declared
+   for _Layout and filled with whatever the page defined, or nothing where it defined none. *@
+@section Head {
+    @await RenderSectionAsync("Head", required: false)
+}
+
+@section Styles {
+    @await RenderSectionAsync("Styles", required: false)
+}
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
+
+<partial name="_SideNav" model="section"/>
+
+<main class="app-main">
+    @RenderBody()
+</main>

@@ -1,0 +1,32 @@
+@using Finance_Horizon.Models
+@model IReadOnlyList<NavLink>
+@{
+    // Active state from the route's page path rather than the request URL: a page knows its own
+    // identity, whereas a URL match has to guess about trailing segments and query strings.
+    var currentPage = ViewContext.RouteData.Values["page"] as string;
+}
+
+@foreach (var link in Model)
+{
+    var active = link.Page is not null
+                 && string.Equals(link.Page, currentPage, StringComparison.OrdinalIgnoreCase);
+
+    if (link.Page is not null)
+    {
+        <a class="nav-link app-nav__link @(active ? "active" : null)"
+           asp-page="@link.Page"
+           aria-current="@(active ? "page" : null)">
+            <i class="@link.Icon" aria-hidden="true"></i>
+            <span>@link.Label</span>
+        </a>
+    }
+    else
+    {
+        @* Leaves the application, so a plain href and no active state. *@
+        <a class="nav-link app-nav__link" href="@link.Href">
+            <i class="@link.Icon" aria-hidden="true"></i>
+            <span>@link.Label</span>
+            <i class="bi bi-box-arrow-up-right app-nav__external" aria-hidden="true"></i>
+        </a>
+    }
+}

@@ -25,4 +25,13 @@ public class FinanceAccount : AuditModel, IOwnership
     [Required]
     [MaxLength(255)]
     public string OwnerId { get; set; }
+
+    public FinanceAccount()
+    {
+    }
+
+    public FinanceAccount(string ownerId)
+    {
+        OwnerId = ownerId;
+    }
 }

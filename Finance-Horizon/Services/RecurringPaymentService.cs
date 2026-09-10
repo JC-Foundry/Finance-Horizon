@@ -1,6 +1,6 @@
 using FH.Data.Models;
-using FH.Data.Models.ViewModels;
 using Finance_Horizon.Helpers;
+using Finance_Horizon.Models.ViewModels;
 using JC.Core.Enums;
 using JC.Core.Extensions;
 using JC.Core.Models;
@@ -48,14 +48,15 @@ public class RecurringPaymentService
     }
 
     private IQueryable<RecurringPaymentRate> QueryRecurringPaymentRates(bool asNoTracking, 
-        bool includeHistory, params string[] recurringPaymentIds)
+        bool includeNonActive, params string[] recurringPaymentIds)
     {
         var query = _repos.GetRepository<RecurringPaymentRate>()
             .AsQueryable().FilterDeleted(DeletedQueryType.OnlyActive)
             .Where(r => recurringPaymentIds.Contains(r.RecurringPaymentId));
         
-        if(!includeHistory)
-            query = query.Where(r => r.EffectiveTo == null);
+        if(!includeNonActive)
+            query = query.Where(r => r.EffectiveFrom.Date <= DateTime.UtcNow.Date 
+                                     && (!r.EffectiveTo.HasValue || r.EffectiveTo.Value.Date >= DateTime.UtcNow.Date));
         
         if (asNoTracking)
             query = query.AsNoTracking();
@@ -94,12 +95,27 @@ public class RecurringPaymentService
             .ToListAsync();
         return new RecurringPaymentViewModel(recurringPayment, rpRates);
     }
+    
+    public async Task<RecurringPayment?> GetRecurringPaymentEntity(string recurringPaymentId)
+        => await QueryRecurringPayments(null, false)
+            .FirstOrDefaultAsync(rp => rp.Id == recurringPaymentId);
+
+    public async Task<RecurringPaymentRate?> GetCurrentRecurringPaymentRateEntity(string recurringPaymentId)
+    {
+        var rp = await GetRecurringPaymentEntity(recurringPaymentId);
+        if (rp == null)
+            return null;
+        
+        return await QueryRecurringPaymentRates(false, false, rp.Id)
+            .OrderByDescending(r => r.EffectiveFrom)
+            .FirstOrDefaultAsync();
+    }
 
     #endregion
 
 
 
-    #region CRUD
+    #region Recurring Payment CRUD
 
     private async Task ValidateRecurringPayment(RecurringPayment recurringPayment, ModelStateWrapper modelState)
     {
@@ -137,7 +153,7 @@ public class RecurringPaymentService
         {
             Amount = rateAmount
         };
-        //Start the rate immediately
+        //Start the rate immediately (no dateTime passed in)
         rpRate.StartRate();
 
         await _repos.BeginTransactionAsync();
@@ -173,8 +189,7 @@ public class RecurringPaymentService
 
     public async Task<bool> TryDeleteRecurringPayment(string recurringPaymentId)
     {
-        var rp = await QueryRecurringPayments(null, false)
-            .FirstOrDefaultAsync(r => r.Id == recurringPaymentId);
+        var rp = await GetRecurringPaymentEntity(recurringPaymentId);
         return rp != null && await TryDeleteRecurringPayment(rp);
     }
 
@@ -204,6 +219,203 @@ public class RecurringPaymentService
             _logger.LogError(ex, "Unable to soft delete recurring payment {Id} and it's rates.", recurringPayment.Id);
             return false;
         }
+    }
+
+    #endregion
+
+
+
+    #region Rates CRUD
+
+    public async Task ValidateRate(RecurringPaymentRate recurringPaymentRate, ModelStateWrapper modelState, bool validatingNewRate = true)
+    {
+        //ValidatingNewRate when true populates modelState with all errors.
+        //When false, only the date errors are populated;
+        //since the rate was already validated and only the effective to date was changed.
+        if (validatingNewRate)
+        {
+            //Recheck recurring payment in-case it became invalid since last check
+            var valid = await _repos.GetRepository<RecurringPayment>()
+                .AsQueryable().FilterDeleted(DeletedQueryType.OnlyActive)
+                .AnyAsync(rp => rp.Id == recurringPaymentRate.RecurringPaymentId);
+            if(!valid)
+                modelState.AddModelError(nameof(recurringPaymentRate.RecurringPaymentId), "The selected recurring payment is invalid.");
+            
+            if(recurringPaymentRate.Amount <= 0)
+                //Cannot have a negative rate (monthly income/payments would be new feature, modelled separately)
+                modelState.AddModelError(nameof(recurringPaymentRate.Amount), "The amount must be greater than zero.");
+        }
+        
+        if(recurringPaymentRate.EffectiveFrom > recurringPaymentRate.EffectiveTo && validatingNewRate)
+            modelState.AddModelError(nameof(recurringPaymentRate.EffectiveTo), "The effective to date must be after the effective from date.");
+        else if (recurringPaymentRate.EffectiveFrom > recurringPaymentRate.EffectiveTo)
+            //Add model error -- this happens when the new rate starts on the same day the current rate started
+            //E.g., start=08/09/2026 for both, current's end=07/09/2026 - which is invalid, start must be after end
+            modelState.AddModelError(string.Empty, "Unable to create a new recurring payment rate while the current rate has just started.");
+        
+    }
+
+    public async Task<bool> TryCreateNewRate(string recurringPaymentId, RecurringPaymentRate recurringPaymentRate, ModelStateWrapper modelState)
+    {
+        //method grabs recurring payment entity to check it exists
+        var currentRate = await GetCurrentRecurringPaymentRateEntity(recurringPaymentId);
+        if(currentRate == null)
+        {
+            modelState.AddModelError(nameof(recurringPaymentRate.RecurringPaymentId), "The selected recurring payment is invalid.");
+            return false;
+        }
+
+        if (currentRate.EffectiveTo.HasValue)
+        {
+            //The current rate has already had end set. Check there are no conflicting future rates:
+            var future = await QueryRecurringPaymentRates(true, true, recurringPaymentId)
+                .Where(r => r.EffectiveFrom > currentRate.EffectiveTo.Value)
+                .ToListAsync();
+            if (future.Count != 0)
+            {
+                modelState.AddModelError(nameof(recurringPaymentRate.EffectiveFrom), 
+                    "There is a future rate that conflicts with this rate. You must wait until this rate becomes active before creating a new one");
+                return false;
+            }
+            
+            //Otherwise continue, state of current is invalid (should not have end set when no future rates)
+            //so, it will correctly fix the end date below by pinning it to this new rate's from/start.
+        }
+        
+        if(currentRate.EffectiveFrom.Date >= recurringPaymentRate.EffectiveFrom.Date)
+        {
+            modelState.AddModelError(nameof(recurringPaymentRate.EffectiveFrom), 
+                "The new rate cannot start before the current rate");
+            return false;
+        }
+        
+        //End the current rate to the day before the new rate starts
+        currentRate.EndRate(recurringPaymentRate.EffectiveFrom.AddDays(-1));
+        
+        //Revalidate the current rate -- unable to start a new rate when the current rate has just started
+        await ValidateRate(currentRate, modelState, false);
+        if (!modelState.IsValid)
+            return false;
+        
+        //Bind the new rate to the recurring payment (already validated as existing from fetching current rate)
+        recurringPaymentRate.RecurringPaymentId = recurringPaymentId;
+        await ValidateRate(recurringPaymentRate, modelState);
+        if(!modelState.IsValid)
+            return false;
+        
+        await _repos.BeginTransactionAsync();
+        try
+        {
+            await _repos.GetRepository<RecurringPaymentRate>()
+                .UpdateAsync(currentRate, saveNow: false);
+            
+            await _repos.GetRepository<RecurringPaymentRate>()
+                .AddAsync(recurringPaymentRate, saveNow: false);
+            
+            await _repos.CommitTransactionAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _repos.RollbackTransactionAsync();
+            _logger.LogError(ex, "Unable to create new recurring payment rate.");
+            return false;
+        }
+    }
+
+    public async Task<bool> TryCreateAndStartNewRate(string recurringPaymentId, RecurringPaymentRate recurringPaymentRate, ModelStateWrapper modelState)
+    {
+        recurringPaymentRate.StartRate();
+        return await TryCreateNewRate(recurringPaymentId, recurringPaymentRate, modelState);
+    }
+
+    /// <summary>
+    /// Records a rate over a past period that currently has none, closing a gap in the history.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="TryCreateNewRate"/> this never re-ends a neighbouring rate. The period has to
+    /// already be free, so the insert cannot rewrite a period the user has previously recorded.
+    /// </remarks>
+    public async Task<bool> TryCreateHistoricalRate(string recurringPaymentId, RecurringPaymentRate recurringPaymentRate, ModelStateWrapper modelState)
+    {
+        //Resolved through the payment so ownership is enforced -- rates carry no query filter of their own
+        var rp = await GetRecurringPaymentEntity(recurringPaymentId);
+        if (rp == null)
+        {
+            modelState.AddModelError(nameof(recurringPaymentRate.RecurringPaymentId), "The selected recurring payment is invalid.");
+            return false;
+        }
+
+        recurringPaymentRate.RecurringPaymentId = rp.Id;
+
+        //A past rate is a closed period. Left open it would compete with the active rate, and the
+        //overlap check below cannot compare a period with no end.
+        if (!recurringPaymentRate.EffectiveTo.HasValue)
+        {
+            modelState.AddModelError(nameof(recurringPaymentRate.EffectiveTo),
+                "An end date is required when recording a rate for a past period.");
+            return false;
+        }
+
+        //Anything still running belongs to TryCreateNewRate, which ends the rate it replaces
+        if (recurringPaymentRate.EffectiveTo.Value.Date >= DateTime.UtcNow.Date)
+        {
+            modelState.AddModelError(nameof(recurringPaymentRate.EffectiveTo),
+                "A past rate must have ended before today.");
+            return false;
+        }
+
+        await ValidateRate(recurringPaymentRate, modelState);
+        if (!modelState.IsValid)
+            return false;
+
+        var from = recurringPaymentRate.EffectiveFrom.Date;
+        var to = recurringPaymentRate.EffectiveTo.Value.Date;
+
+        //Two periods overlap when each starts on or before the other ends; an open rate never ends, so
+        //only its start is compared. Every rate is checked rather than only the closed ones, since a
+        //backdated period can run into the active rate just as easily as into a historical one.
+        var overlaps = await QueryRecurringPaymentRates(true, true, rp.Id)
+            .AnyAsync(r => r.EffectiveFrom.Date <= to
+                           && (!r.EffectiveTo.HasValue || from <= r.EffectiveTo.Value.Date));
+        if (overlaps)
+        {
+            modelState.AddModelError(nameof(recurringPaymentRate.EffectiveFrom),
+                "This period overlaps a rate that already exists. A past rate can only be recorded where the history has a gap.");
+            return false;
+        }
+
+        //A single insert, so no transaction: nothing else changes.
+        await _repos.GetRepository<RecurringPaymentRate>()
+            .AddAsync(recurringPaymentRate);
+        return true;
+    }
+
+    public async Task<bool> TryDeleteHistoricalRate(string recurringPaymentId, string rateId)
+    {
+        var rp = await GetRecurringPaymentEntity(recurringPaymentId);
+        if(rp == null) return false;
+        
+        var rate = await QueryRecurringPaymentRates(false, true, rp.Id)
+            //Can only delete a historical rate that has already ended; never the current active rate
+            .FirstOrDefaultAsync(r => r.Id == rateId 
+                                      && r.EffectiveTo.HasValue 
+                                      && r.EffectiveTo.Value.Date < DateTime.UtcNow.Date);
+        return rate != null && await TryDeleteHistoricalRate(rp, rate);
+    }
+
+    public async Task<bool> TryDeleteHistoricalRate(RecurringPayment recurringPayment, RecurringPaymentRate recurringPaymentRate)
+    {
+        //Check rp is owned by current user, and that rate belongs to this rp and is not active/already ended:
+        recurringPayment.ValidateOwnership(_userInfo);
+        if(recurringPaymentRate.RecurringPaymentId != recurringPayment.Id 
+           || !recurringPaymentRate.EffectiveTo.HasValue 
+           || recurringPaymentRate.EffectiveTo.Value.Date >= DateTime.UtcNow.Date)
+            return false;
+
+        await _repos.GetRepository<RecurringPaymentRate>()
+            .SoftDeleteAsync(recurringPaymentRate);
+        return true;   
     }
 
     #endregion

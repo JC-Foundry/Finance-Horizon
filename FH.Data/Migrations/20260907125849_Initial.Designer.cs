@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FH.Data.Migrations
 {
-    [DbContext(typeof(FinanceHorizonDbContext))]
+    [DbContext(typeof(FinancialHorizonDbContext))]
     [Migration("20260907125849_Initial")]
     partial class Initial
     {

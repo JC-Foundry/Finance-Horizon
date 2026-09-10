@@ -1,0 +1,111 @@
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Helpers
+@using Finance_Horizon.Services
+@using JC.Core.Models
+@inject AccountLinkService AccountLinks
+@inject IUserInfo UserInfo
+@model ViewSection
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+
+    // CAP does not always release a display name, and whitespace rather than null would otherwise
+    // greet someone by nothing at all.
+    var greetingName = string.IsNullOrWhiteSpace(UserInfo.DisplayName)
+        ? UserInfo.Username
+        : UserInfo.DisplayName;
+}
+
+<header class="navbar app-topbar">
+    @if (signedIn)
+    {
+        @* Opens the mobile panel. Hidden from the desktop layout, where the sections and the rail
+           are both already on screen, and absent entirely when there is nothing to navigate. *@
+        <button type="button" class="app-topbar__burger" data-offcanvas-open="appNav"
+                aria-label="Open navigation" aria-controls="appNav">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+    }
+
+    <a class="navbar-brand" asp-page="/Index">
+        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+        <span class="app-topbar__brand-text">Financial Horizon</span>
+    </a>
+
+    @if (signedIn)
+    {
+        <nav class="navbar-nav app-topbar__sections" aria-label="Sections">
+            @foreach (var section in NavHelper.Sections)
+            {
+                var active = NavHelper.IsSectionActive(Model, section);
+                <a class="nav-link @(active ? "active" : null)"
+                   asp-page="@(section.Page)"
+                   aria-current="@(active ? "page" : null)">
+                    <i class="@(section.Icon)" aria-hidden="true"></i>
+                    <span>@(section.Label)</span>
+                </a>
+            }
+        </nav>
+    }
+
+    <div class="app-topbar__actions">
+        @if (signedIn)
+        {
+            @* A button rather than a fifth section: it is the one thing the application asks you to
+               do, and it should not read as another place to go. The label collapses on narrow
+               screens; the icon and the accessible name carry it from there. *@
+            <a class="btn btn-solid app-topbar__record" asp-page="@NavHelper.RecordSnapshotPage">
+                <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                <span class="app-topbar__record-text">Record Snapshot</span>
+            </a>
+
+            <div class="dropdown">
+                @* data-dropdown-toggle rather than the .dropdown-toggle class: that class draws a
+                   caret through ::after, which sits badly on a circular avatar. initUI wires both. *@
+                <button type="button" class="avatar" data-dropdown-toggle aria-label="Account menu" aria-haspopup="true">
+                    <i class="bi bi-person-fill" aria-hidden="true"></i>
+                </button>
+
+                <div class="dropdown-menu dropdown-menu-end">
+                    @* Who you are signed in as. Built from utilities rather than .dropdown-header,
+                       which is styled as a small uppercase section label and reads oddly as a greeting. *@
+                    <div class="px-3 py-2">
+                        <p class="m-0 text-xs text-fg-subtle">Hello,</p>
+                        <p class="m-0 text-sm font-medium truncate">@greetingName</p>
+                    </div>
+
+                    <div class="dropdown-divider"></div>
+
+                    @* Same destination and same label as the Settings rail's last entry. *@
+                    <a class="dropdown-item" href="@AccountLinks.Manage">
+                        <i class="bi bi-person-gear" aria-hidden="true"></i>
+                        Account Settings
+                    </a>
+
+                    <div class="dropdown-divider"></div>
+
+                    @* Sign-out is mapped POST-only and validates an antiforgery token, so it cannot
+                       be a link. asp-antiforgery is set explicitly because the form carries a literal
+                       action rather than asp-page routing. *@
+                    <form method="post" action="@AccountLinks.SignOut" asp-antiforgery="true">
+                        <button type="submit" class="dropdown-item danger">
+                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                            Sign Out
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            @* A quiet text link rather than a second button, so the primary action is the only
+               thing competing for attention. .nav-link-bar lives in site.css. *@
+            <a href="@AccountLinks.SignIn" class="nav-link nav-link-bar">
+                Sign in
+            </a>
+            <a href="@AccountLinks.Register" class="btn-hero">
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                Register
+            </a>
+        }
+    </div>
+</header>

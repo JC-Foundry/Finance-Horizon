@@ -1,0 +1,115 @@
+@* The payment is named in the address, as it is on the edit page. *@
+@page "{recurringPaymentId}"
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Settings.RecurringPayments.Rates.NewModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("New Rate");
+    ViewData.SetDescription("Record a change to what a recurring payment costs.");
+    ViewData.SetSection(ViewSection.Settings);
+
+    var current = Model.Payment?.Rates.FirstOrDefault(r => r.IsCurrent);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">New rate</h1>
+        <p class="page-header__subtitle">A new price for @Model.Payment?.Name</p>
+    </div>
+</div>
+
+<div class="grid gap-4 md:grid-cols-3">
+
+    <div class="md:col-span-2">
+        <div class="card">
+            <form method="post">
+                @* Everything, field errors included, so a refusal from the service that is not tied
+                   to a field still reaches the user. *@
+                <div asp-validation-summary="All"></div>
+
+                <div class="grid gap-4">
+                    <div>
+                        <label asp-for="Input.Amount" class="form-label"></label>
+                        <input asp-for="Input.Amount" class="form-control" type="number" step="0.01" min="0.01"
+                               inputmode="decimal" placeholder="0.00" autofocus/>
+                        <span class="form-text">What this payment will cost from now on.</span>
+                        <span asp-validation-for="Input.Amount"></span>
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" asp-for="Input.StartToday"/>
+                        <label class="form-check-label" asp-for="Input.StartToday">Start today</label>
+                    </div>
+
+                    <div>
+                        <label asp-for="Input.EffectiveFrom" class="form-label"></label>
+                        <input asp-for="Input.EffectiveFrom" class="form-control"/>
+                        <span class="form-text">The first day the new price applies.</span>
+                        <span asp-validation-for="Input.EffectiveFrom"></span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 mt-6">
+                    <button type="submit" class="btn btn-solid">
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        Save rate
+                    </button>
+                    <a class="btn btn-soft" asp-page="../Index">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <aside>
+        <div class="card">
+            <h2 class="m-0 text-lg">Before you save</h2>
+
+            @if (current is not null)
+            {
+                <p class="mt-1 mb-0 text-sm text-fg-muted">
+                    This payment currently costs <strong class="text-fg">@current.Amount.ToString("C")</strong>,
+                    from @current.EffectiveFromDisplay.
+                </p>
+            }
+
+            <p class="mt-3 mb-0 text-sm text-fg-muted">
+                A rate is never edited once saved. When the price changes you add a new one, and the
+                rate before it ends the day before the new one starts, so the history stays true to
+                what you actually paid.
+            </p>
+
+            <p class="mt-3 mb-0 text-sm text-fg-muted">
+                Choose a date in the future and the new price waits until then. While it is waiting
+                you will not be able to add another, so the schedule cannot get tangled.
+            </p>
+
+            <p class="mt-3 mb-0 text-sm text-fg-muted">
+                Filling in a price for a period you never recorded is a different job. Use
+                <a asp-page="./Historical" asp-route-recurringPaymentId="@Model.Payment?.Id">Add historical</a>
+                for that.
+            </p>
+        </div>
+    </aside>
+
+</div>
+
+@section Scripts {
+    <script>
+        // The date is only meaningful when the rate is not starting today. Disabling it means it
+        // posts nothing, so the server sees no date rather than one it has to know to ignore.
+        (function () {
+            var startToday = document.getElementById("Input_StartToday");
+            var effectiveFrom = document.getElementById("Input_EffectiveFrom");
+            if (!startToday || !effectiveFrom) return;
+
+            function sync() {
+                effectiveFrom.disabled = startToday.checked;
+                if (startToday.checked) effectiveFrom.value = "";
+            }
+
+            startToday.addEventListener("change", sync);
+            sync();
+        })();
+    </script>
+}

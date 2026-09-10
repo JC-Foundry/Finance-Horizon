@@ -7,7 +7,7 @@ namespace Finance_Horizon.Authentication;
 /// </summary>
 public class AppRoles : SystemRoles
 {
-    // Deliberately empty. Every record in Finance Horizon is scoped to the user who
+    // Deliberately empty. Every record in Financial Horizon is scoped to the user who
     // owns it, so authorisation needs no role until something has to cross between
     // users — an administrator surface, or shared access to another user's figures.
     //

@@ -1,14 +1,15 @@
 using FH.Data.Enums;
+using FH.Data.Models;
 using JC.Core.Extensions;
 
-namespace FH.Data.Models.ViewModels;
+namespace Finance_Horizon.Models.ViewModels;
 
 public class RecurringPaymentViewModel
 {
     public string Id { get; }
     public string OwnerId { get; }
     public string? AccountId { get; }
-    public string? AccountName { get; }
+    public string AccountName { get; }
     
     public string Name { get; }
     public string? Description { get; }
@@ -22,7 +23,7 @@ public class RecurringPaymentViewModel
         Id = rp.Id;
         OwnerId = rp.OwnerId;
         AccountId = rp.AccountId;
-        AccountName = rp.Account?.Name;
+        AccountName = rp.Account?.Name ?? "No Linked Account";
         
         Name = rp.Name;
         Description = rp.Description;

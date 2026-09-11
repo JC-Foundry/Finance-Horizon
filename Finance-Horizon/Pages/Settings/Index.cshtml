@@ -1,19 +1,89 @@
 @page
 @using Finance_Horizon.Enums
 @using Finance_Horizon.Extensions
+@using Finance_Horizon.Helpers
+@using Finance_Horizon.Services
+@inject AccountLinkService AccountLinks
 @model Finance_Horizon.Pages.Settings.IndexModel
 @{
     Layout = "_SidebarLayout";
     ViewData.SetTitle("Settings");
     ViewData.SetDescription("Manage your accounts, recurring payments and preferences.");
     ViewData.SetSection(ViewSection.Settings);
+
+    // One card per rail entry, in rail order, with the rail's own label and icon so a card and its link
+    // read as the same place. The tone colours the icon and the button together. As in the rail, an entry
+    // with no Page leaves the application for Href instead.
+    (string Title, string Blurb, string Icon, string Tone, string Cta, string? Page, string? Href)[] cards =
+    [
+        ("Accounts",
+            "The current accounts, savings and credit cards you want to follow. Add each one once, and every month your snapshot asks where it stands.",
+            "bi-wallet2", "tone-tertiary", "Manage accounts", NavHelper.AccountsPage, null),
+
+        ("Recurring Payments",
+            "Subscriptions, bills and anything else that leaves on a schedule. Keep track of what each one costs, and how that has changed over time.",
+            "bi-arrow-repeat", "tone-primary", "Manage recurring payments", NavHelper.RecurringPaymentsPage, null),
+
+        ("Preferences",
+            "Choose the day you are asked for your snapshot, which month it counts towards, whether you record before or after payday, and whether you get email reminders.",
+            "bi-sliders", "tone-secondary", "Change preferences", NavHelper.PreferencesPage, null),
+
+        ("Account Settings",
+            "Change your password, email address or two-factor sign-in. This takes you to the account you sign in with.",
+            "bi-person-gear", "tone-info", "Open account settings", null, AccountLinks.Manage)
+    ];
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-header__title">Settings</h1>
-        <p class="page-header__subtitle">What the application tracks, and how it behaves.</p>
+@* Capped so the two columns keep their proportions, rather than leaving a wide empty icon panel on a
+   large screen, and centred in the space beside the rail. The header shares the cap so its left edge
+   lines up with the cards. *@
+<div class="mx-auto max-w-4xl">
+    <div class="page-header">
+        <div>
+            <h1 class="page-header__title">Settings</h1>
+            <p class="page-header__subtitle">What the application tracks, and how it behaves.</p>
+        </div>
+    </div>
+
+    <div class="grid gap-4">
+        @for (var i = 0; i < cards.Length; i++)
+        {
+            var card = cards[i];
+
+            // Every other card puts its icon on the right. Only from md, where the columns sit side by side;
+            // below that the icon stacks above the text on every card.
+            var iconOrder = i % 2 == 1 ? "md:order-last" : null;
+
+            @* No padding on the card itself, so the icon panel runs to its edges. overflow-hidden keeps the
+               panel's background inside the rounded corners. *@
+            <article class="card @card.Tone grid overflow-hidden p-0 md:grid-cols-3">
+                @* Half the page colour laid over the card's surface: darker than the card, lighter than the page. *@
+                <div class="flex items-center justify-center bg-canvas/50 py-6 md:py-10 @iconOrder">
+                    <i class="bi @card.Icon text-5xl md:text-6xl text-(--t-l)" aria-hidden="true"></i>
+                </div>
+
+                <div class="flex flex-col items-start gap-3 p-6 md:col-span-2">
+                    <h2 class="m-0 text-lg">@card.Title</h2>
+                    <p class="m-0 text-sm text-fg-muted">@card.Blurb</p>
+
+                    @if (card.Page is not null)
+                    {
+                        <a class="btn btn-solid mt-auto" asp-page="@card.Page">
+                            @card.Cta
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    }
+                    else
+                    {
+                        @* Leaves the application, so a plain href in a new tab, with the same marker the rail uses. *@
+                        <a class="btn btn-solid mt-auto" href="@card.Href" target="_blank" rel="noopener">
+                            @card.Cta
+                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                            <span class="sr-only">(opens in a new tab)</span>
+                        </a>
+                    }
+                </div>
+            </article>
+        }
     </div>
 </div>
-
-<p>Choose an area from the navigation.</p>

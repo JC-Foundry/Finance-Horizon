@@ -27,4 +27,28 @@ public class SnapshotNote : AuditModel
     [Required]
     [MaxLength(10240)]
     public string Note { get; set; }
+
+    public SnapshotNote()
+    {
+    }
+
+    public SnapshotNote(string accountId, ushort year, ushort month, string text)
+    {
+        if(string.IsNullOrWhiteSpace(accountId))
+            throw new ArgumentException("AccountId cannot be null or whitespace", nameof(accountId));
+        
+        if(year is < 2010 or > 3000)
+            throw new ArgumentOutOfRangeException(nameof(year), "Year must be between 2010 and 3000");
+        
+        if(month is < 1 or > 12)
+            throw new ArgumentOutOfRangeException(nameof(month), "Month must be between 1 and 12");
+        
+        if(string.IsNullOrWhiteSpace(text))
+            throw new ArgumentException("Note cannot be null or whitespace", nameof(text));
+        
+        AccountId = accountId;
+        SnapshotYear = year;
+        SnapshotMonth = month;
+        Note = text;
+    }
 }

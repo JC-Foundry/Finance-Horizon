@@ -1,8 +1,8 @@
 using FH.Data.Enums;
 using FH.Data.Models;
-using FH.Data.Models.Snapshots;
 using Finance_Horizon.Helpers;
 using Finance_Horizon.Models.ViewModels;
+using Finance_Horizon.Services.Snapshots;
 using JC.Core.Enums;
 using JC.Core.Extensions;
 using JC.Core.Models;
@@ -81,10 +81,33 @@ public class AccountsService
         return account == null ? null : new AccountViewModel(account);
     }
     
+    public async Task<List<FinanceAccount>> GetFinanceAccountEntities()
+        => await QueryAccounts(null, false, null)
+            .ToListAsync();
+    
     public async Task<FinanceAccount?> GetFinanceAccountEntity(string accountId, bool asNoTracking = false)
         => await QueryAccounts(null, asNoTracking, null)
             .FirstOrDefaultAsync(a => a.Id == accountId);
-    
+
+    /// <summary>
+    /// The accounts open for at least part of a month: every open account, and any closed on or after the day
+    /// the month began. In the same order as every other account list.
+    /// </summary>
+    /// <remarks>
+    /// Accounts added after the month still appear. The date an account was added here is not when it was
+    /// opened, since accounts are often added precisely to fill in the months before.
+    /// </remarks>
+    public async Task<List<FinanceAccount>> GetFinanceAccountEntitiesOpenDuring(ushort year, ushort month)
+    {
+        var monthStart = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+        return await _repos.GetRepository<FinanceAccount>()
+            .AsQueryable().AsNoTracking()
+            .Where(a => !a.IsDeleted || a.DeletedUtc >= monthStart)
+            .OrderBy(a => a.AccountType)
+            .ThenBy(a => a.Name)
+            .ToListAsync();
+    }
+
     #endregion
 
 
@@ -150,19 +173,9 @@ public class AccountsService
             rp.AccountId = null;
         }
 
-        //Get all account snapshots that are NOT soft deleted and linked to this account
-        //This is so all of them can be soft deleted. Not set to NULL because it is a required FK
-        var accountSnapshotsToDelete = await _repos.GetRepository<AccountSnapshot>()
-            .AsQueryable().FilterDeleted(DeletedQueryType.OnlyActive)
-            .Where(s => s.AccountId == account.Id)
-            .ToListAsync();
-        
-        //Get all credit snapshots that are NOT soft deleted and linked to this account
-        //This is so all of them can be soft deleted. Not set to NULL because it is a required FK
-        var creditSnapshotsToDelete = await _repos.GetRepository<CreditSnapshot>()
-            .AsQueryable().FilterDeleted(DeletedQueryType.OnlyActive)
-            .Where(cs => cs.AccountId == account.Id)
-            .ToListAsync();
+        //Note: snapshots (account and credit) do not get soft deleted.
+        //Decision was made to keep snapshots visible and live, even when an account has been deleted.
+        //Deleting an account is classed as "closing an account" and it cannot be reversed (without manual SQL/DB access)
 
         await _repos.BeginTransactionAsync();
         try
@@ -170,14 +183,6 @@ public class AccountsService
             if(recurringPaymentsToNull.Count != 0)
                 await _repos.GetRepository<RecurringPayment>()
                     .UpdateRangeAsync(recurringPaymentsToNull, saveNow: false);
-            
-            if(accountSnapshotsToDelete.Count != 0)
-                await _repos.GetRepository<AccountSnapshot>()
-                    .SoftDeleteRangeAsync(accountSnapshotsToDelete, saveNow: false);
-            
-            if(creditSnapshotsToDelete.Count != 0)
-                await _repos.GetRepository<CreditSnapshot>()
-                    .SoftDeleteRangeAsync(creditSnapshotsToDelete, saveNow: false);
             
             await _repos.GetRepository<FinanceAccount>()
                 .SoftDeleteAsync(account, saveNow: false);
@@ -188,9 +193,8 @@ public class AccountsService
         catch (Exception ex)
         {
             await _repos.RollbackTransactionAsync();
-            _logger.LogError(ex, "Unable to delete account {Id} with {RecurringPaymentsCount} linked recurring payments, " +
-                                 "{AccountCount} account snapshots, and {CreditCount} credit snapshots.", 
-                account.Id, recurringPaymentsToNull.Count, accountSnapshotsToDelete.Count, creditSnapshotsToDelete.Count);
+            _logger.LogError(ex, "Unable to delete account {Id} with {RecurringPaymentsCount} linked recurring payments.",
+                account.Id, recurringPaymentsToNull.Count);
             return false;
         }
     }

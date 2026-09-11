@@ -394,7 +394,7 @@ public class RecurringPaymentService
     public async Task<bool> TryDeleteHistoricalRate(string recurringPaymentId, string rateId)
     {
         var rp = await GetRecurringPaymentEntity(recurringPaymentId);
-        if(rp == null) return false;
+        if (rp == null) return false;
         
         var rate = await QueryRecurringPaymentRates(false, true, rp.Id)
             //Can only delete a historical rate that has already ended; never the current active rate
@@ -416,6 +416,67 @@ public class RecurringPaymentService
         await _repos.GetRepository<RecurringPaymentRate>()
             .SoftDeleteAsync(recurringPaymentRate);
         return true;   
+    }
+
+    public async Task<bool> TryDeleteFutureRate(string recurringPaymentId, string rateId)
+    {
+        var rp = await GetRecurringPaymentEntity(recurringPaymentId);
+        if (rp == null) return false;
+
+        //Query to get the current active rate, and the requested future rate to delete
+        var today = DateTime.UtcNow.Date;
+        var rates = await QueryRecurringPaymentRates(false, true, rp.Id)
+            .Where(r => (r.Id == rateId && r.EffectiveFrom.Date > today)
+                        || (r.EffectiveFrom.Date <= today && r.EffectiveTo.HasValue && r.EffectiveTo.Value.Date >= today))
+            .ToListAsync();
+        var current = rates.FirstOrDefault(r => r.EffectiveFrom.Date <= today
+                                                && r.EffectiveTo.HasValue 
+                                                && r.EffectiveTo.Value.Date >= today);
+        var future = rates.FirstOrDefault(r => r.Id == rateId && r.EffectiveFrom.Date > today);
+        if (current == null || future == null)
+            return false;
+        
+        return await TryDeleteFutureRate(rp, future, current);
+    }
+
+    public async Task<bool> TryDeleteFutureRate(RecurringPayment recurringPayment, RecurringPaymentRate recurringPaymentRate, RecurringPaymentRate closingCurrentRate)
+    {
+        recurringPayment.ValidateOwnership(_userInfo);
+        
+        //Block delete when:
+        //- the rates do not belong to this recurring payment
+        //- the rate to re-open (currently closing when new future rate becomes active) is not the current rate
+        //- the rate to delete is not in the future
+        if (closingCurrentRate.RecurringPaymentId != recurringPayment.Id
+            || recurringPaymentRate.RecurringPaymentId != recurringPayment.Id
+            || closingCurrentRate.EffectiveFrom.Date > DateTime.UtcNow.Date 
+            || !closingCurrentRate.EffectiveTo.HasValue 
+            || closingCurrentRate.EffectiveTo.Value.Date < DateTime.UtcNow.Date
+            || recurringPaymentRate.EffectiveFrom.Date <= DateTime.UtcNow.Date)
+            return false;
+
+        //re-open the current closing rate:
+        closingCurrentRate.ReOpen();
+        
+        await _repos.BeginTransactionAsync();
+        try
+        {
+            await _repos.GetRepository<RecurringPaymentRate>()
+                .UpdateAsync(closingCurrentRate, saveNow: false);
+            
+            await _repos.GetRepository<RecurringPaymentRate>()
+                .SoftDeleteAsync(recurringPaymentRate, saveNow: false);
+            
+            await _repos.CommitTransactionAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _repos.RollbackTransactionAsync();
+            _logger.LogError(ex, "Unable to delete future rate {FutureId} and re-open the current rate {CloseId}",
+                recurringPaymentRate.Id, closingCurrentRate.Id);
+            return false;
+        }
     }
 
     #endregion

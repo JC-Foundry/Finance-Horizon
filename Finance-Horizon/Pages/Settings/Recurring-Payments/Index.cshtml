@@ -188,9 +188,10 @@ else
                                     <td>@rate.EffectiveFromDisplay</td>
                                     <td>@rate.EffectiveToDisplay</td>
                                     <td>
-                                        @* Only a rate that has already ended can be removed. A current
-                                           or future one is refused by the service, so offering it here
-                                           would only produce an error. *@
+                                        @* A rate that has ended is simply removed. A future one has its own
+                                           handler, because the current rate it would have replaced carries
+                                           on instead. The current rate is never offered: the service refuses
+                                           it, so a button would only produce an error. *@
                                         @if (rate.IsHistorical)
                                         {
                                             var rateLabel = rate.Amount.ToString("C");
@@ -202,6 +203,21 @@ else
                                                 <input type="hidden" name="rateId" value="@rate.Id"/>
                                                 <input type="hidden" name="pageNumber" value="@Model.PageNumber"/>
                                                 <button type="submit" class="icon-btn" title="Delete rate" aria-label="Delete rate">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        else if (rate.IsFuture)
+                                        {
+                                            var rateLabel = rate.Amount.ToString("C");
+
+                                            <form method="post" asp-page-handler="DeleteFutureRate"
+                                                  data-confirm="Delete the @rateLabel rate due to start on @rate.EffectiveFromDisplay? The current price will carry on instead. This cannot be undone."
+                                                  data-confirm-title="Delete this scheduled rate?">
+                                                <input type="hidden" name="recurringPaymentId" value="@payment.Id"/>
+                                                <input type="hidden" name="rateId" value="@rate.Id"/>
+                                                <input type="hidden" name="pageNumber" value="@Model.PageNumber"/>
+                                                <button type="submit" class="icon-btn" title="Delete scheduled rate" aria-label="Delete scheduled rate">
                                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                                 </button>
                                             </form>

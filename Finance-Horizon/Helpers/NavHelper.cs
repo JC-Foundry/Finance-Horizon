@@ -17,10 +17,13 @@ public static class NavHelper
     public const string ReportsIndexPage = "/Reports/Index";
     public const string HistoryIndexPage = "/History/Index";
     public const string SettingsIndexPage = "/Settings/Index";
+    public const string AccountsPage = "/Settings/Accounts/Index";
 
     // The folder is hyphenated so the URL falls out of it, with LowercaseUrls doing the casing.
     public const string RecurringPaymentsPage = "/Settings/Recurring-Payments/Index";
-    public const string RecordSnapshotPage = "/Snapshots/Record";
+    public const string PreferencesPage = "/Settings/Preferences";
+    // Behind the top bar's Record Snapshot button: the overview, which leads into the recorder itself.
+    public const string SnapshotsIndexPage = "/Snapshots/Index";
 
     /// <summary>The four sections in the top bar, in order.</summary>
     public static IReadOnlyList<NavLink> Sections { get; } =
@@ -45,9 +48,9 @@ public static class NavHelper
         ViewSection.Settings =>
         [
             new("Overview", "bi bi-grid", SettingsIndexPage),
-            new("Accounts", "bi bi-wallet2", "/Settings/Accounts"),
+            new("Accounts", "bi bi-wallet2", AccountsPage),
             new("Recurring Payments", "bi bi-arrow-repeat", RecurringPaymentsPage),
-            new("Preferences", "bi bi-sliders", "/Settings/Preferences")
+            new("Preferences", "bi bi-sliders", PreferencesPage)
         ],
         _ => []
     };

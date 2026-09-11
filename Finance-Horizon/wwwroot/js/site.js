@@ -20,6 +20,7 @@
 
     // Delete confirmation. Nothing in this application can be restored once deleted, so any form
     // carrying data-confirm is held here until the dialog in the layout has been answered.
+    // data-confirm-title and data-confirm-ok reword the heading and the button for that form alone.
     //
     // The dialog is opened directly rather than through the design system's data-modal-open, because
     // that opens on click and this has to open on submit, after the form has been intercepted.
@@ -31,6 +32,7 @@
         var bodyEl = modal.querySelector("[data-confirm-body]");
         var okBtn = modal.querySelector("[data-confirm-ok]");
         var defaultTitle = titleEl ? titleEl.textContent : "";
+        var defaultOk = okBtn ? okBtn.textContent : "";
         var pending = null;
 
         // Capture phase, so the submit is stopped before anything else can act on it.
@@ -46,6 +48,7 @@
 
             if (bodyEl) bodyEl.textContent = message;
             if (titleEl) titleEl.textContent = form.getAttribute("data-confirm-title") || defaultTitle;
+            if (okBtn) okBtn.textContent = form.getAttribute("data-confirm-ok") || defaultOk;
 
             modal.classList.add("open");
         }, true);

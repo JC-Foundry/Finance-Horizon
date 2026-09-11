@@ -70,4 +70,14 @@ public class IndexModel : PageModel
 
         return RedirectToPage(new { pageNumber });
     }
+
+    public async Task<IActionResult> OnPostDeleteFutureRateAsync(string recurringPaymentId, string rateId, int pageNumber = 1)
+    {
+        if (await _payments.TryDeleteFutureRate(recurringPaymentId, rateId))
+            StatusMessage = "Scheduled rate deleted.";
+        else
+            ErrorMessage = "That scheduled rate could not be deleted. It may have already started.";
+
+        return RedirectToPage(new { pageNumber });
+    }
 }

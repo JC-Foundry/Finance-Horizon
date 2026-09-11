@@ -1,21 +1,91 @@
-@page
+@* The account being asked about is named in the address. Without one, the recorder starts at the first
+   account still waiting. An earlier month's session rides along in the query string. *@
+@page "{accountId?}"
 @using Finance_Horizon.Enums
 @using Finance_Horizon.Extensions
 @model Finance_Horizon.Pages.Snapshots.RecordModel
 @{
     ViewData.SetTitle("Record Snapshot");
-    ViewData.SetDescription("Record this month's balances and card figures.");
+    ViewData.SetDescription("Record where one of your accounts stands.");
 
-    // Belongs to no section: it is an action, reached from the top bar and from the prompt that
-    // appears on a section's index page when a snapshot is due. So the app shell, but no rail.
+    // Part of the Record Snapshot action rather than any section, like the overview it belongs to.
     ViewData.SetSection(ViewSection.Other);
+
+    var month = Model.Run?.Period.ToString("MMMM yyyy");
+    var historical = Model.Run?.IsHistorical == true;
+    var isCredit = Model.Account?.AccountType.IsCredit() == true;
 }
 
-<div class="page-header">
-    <div>
-        <h1 class="page-header__title">Record Snapshot</h1>
-        <p class="page-header__subtitle">Where you stand this month.</p>
+<div class="mx-auto max-w-4xl">
+    <alert type="Info" message="@Model.StatusMessage" dismissible="false"/>
+
+    <div class="page-header">
+        <div>
+            <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
+                <span>@month · Account @Model.Position of @Model.Run?.Entries.Count</span>
+                @if (historical)
+                {
+                    <span class="badge badge-soft">Earlier month</span>
+                }
+            </p>
+            <h1 class="page-header__title">Record snapshot for @Model.Account?.Name</h1>
+            <p class="page-header__subtitle">@Model.Account?.AccountTypeDisplay</p>
+        </div>
+    </div>
+
+    @* Stated back at the point of recording, because forgetting which convention was picked is the commonest
+       way the history stops being comparable. *@
+    <p class="mb-4 flex items-start gap-2 text-sm text-fg-muted">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <span>
+            You record your figures @(Model.RecordAfterPayDay ? "after" : "before") payday. Keeping to that each
+            month is what makes your months worth comparing.
+        </span>
+    </p>
+
+    <div class="card">
+        @* Posts to this account's own address, so the save is always for the account on screen, whatever has
+           changed since the page loaded. *@
+        <form method="post" asp-route-accountId="@Model.Account?.Id" asp-route-session="@Model.Session">
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="grid gap-4">
+                <div>
+                    <label asp-for="Input.Amount" class="form-label">@(isCredit ? "Amount to clear" : "Balance")</label>
+                    @* No inputmode="decimal": some phone keypads for it have no minus sign, and an overdrawn
+                       balance needs one. *@
+                    <input asp-for="Input.Amount" class="form-control" type="number" step="0.01"
+                           placeholder="0.00" autofocus/>
+                    <span class="form-text">
+                        @(isCredit
+                            ? "What it would take to pay this card off in full."
+                            : "What is in the account. Put a minus sign in front if it is overdrawn.")
+                    </span>
+                    <span asp-validation-for="Input.Amount"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Input.Note" class="form-label"></label>
+                    <textarea asp-for="Input.Note" class="form-control" rows="3" maxlength="10240"></textarea>
+                    <span class="form-text">Anything worth remembering about this month, such as a large one-off payment.</span>
+                    <span asp-validation-for="Input.Note"></span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mt-6">
+                <button type="submit" class="btn btn-solid">
+                    Next
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+
+                @* A link rather than a form: skipping saves nothing, it only moves along the list. *@
+                <a class="btn btn-soft" asp-page-handler="Skip" asp-route-accountId="@Model.Account?.Id"
+                   asp-route-session="@Model.Session">
+                    Skip for now
+                </a>
+
+                <a class="ml-auto text-sm" asp-page="./Index" asp-route-session="@Model.Session">Back to overview</a>
+            </div>
+        </form>
     </div>
 </div>
-
-<p>Not built yet. This has its own design document still to be written.</p>

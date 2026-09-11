@@ -13,7 +13,7 @@
   </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="JC.CAP" Version="7.1.4" />
+      <PackageReference Include="JC.CAP" Version="7.1.5" />
       <PackageReference Include="JC.Communication.Web" Version="7.1.0" />
       <PackageReference Include="JC.MySql" Version="7.1.0" />
       <PackageReference Include="JC.Web" Version="7.1.0" />
@@ -31,7 +31,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Pages\Settings\Accounts\" />
       <Folder Include="Pages\Settings\Recurring-Payments\Rates\" />
     </ItemGroup>
 

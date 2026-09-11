@@ -26,6 +26,9 @@ public class SnapshotBase : AuditModel, IOwnership
     
     public ICollection<SnapshotNote> Notes { get; set; }
 
+    [NotMapped]
+    public virtual decimal Value { get; }
+
     public SnapshotBase()
     {
     }
@@ -46,15 +49,4 @@ public class SnapshotBase : AuditModel, IOwnership
         SnapshotYear = year;
         SnapshotMonth = month;
     }
-    
-    public void SetDate(DateTime date)
-    {
-        SetDate((ushort)date.Year, (ushort)date.Month);
-    }
-    
-    public void SetDate()
-        //Deliberately not using DateTime.UtcNow, to avoid any potential timezone issues
-        //1am in UTC+2 could give previous month in UTC:
-        //e.g. 1am 01/02/2027 (UTC+2), stored in UTC = 31/01/2027 => 01 and 2027, not 02 and 2027
-        => SetDate(DateTime.Now);
 }

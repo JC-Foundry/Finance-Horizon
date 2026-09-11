@@ -22,11 +22,13 @@
     }
     else
     {
-        @* Leaves the application, so a plain href and no active state. *@
-        <a class="nav-link app-nav__link" href="@link.Href">
+        @* Leaves the application, so a plain href, no active state, and a new tab so the application
+           stays open behind it. *@
+        <a class="nav-link app-nav__link" href="@link.Href" target="_blank" rel="noopener">
             <i class="@link.Icon" aria-hidden="true"></i>
             <span>@link.Label</span>
             <i class="bi bi-box-arrow-up-right app-nav__external" aria-hidden="true"></i>
+            <span class="sr-only">(opens in a new tab)</span>
         </a>
     }
 }

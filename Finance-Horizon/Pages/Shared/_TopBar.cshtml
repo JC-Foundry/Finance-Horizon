@@ -53,7 +53,7 @@
             @* A button rather than a fifth section: it is the one thing the application asks you to
                do, and it should not read as another place to go. The label collapses on narrow
                screens; the icon and the accessible name carry it from there. *@
-            <a class="btn btn-solid app-topbar__record" asp-page="@NavHelper.RecordSnapshotPage">
+            <a class="btn btn-solid app-topbar__record" asp-page="@NavHelper.SnapshotsIndexPage">
                 <i class="bi bi-calendar-plus" aria-hidden="true"></i>
                 <span class="app-topbar__record-text">Record Snapshot</span>
             </a>
@@ -75,10 +75,13 @@
 
                     <div class="dropdown-divider"></div>
 
-                    @* Same destination and same label as the Settings rail's last entry. *@
-                    <a class="dropdown-item" href="@AccountLinks.Manage">
+                    @* Same destination, label and marker as the Settings rail's last entry. Like every link
+                       into CAP's account pages it opens a new tab, so the application stays open behind it. *@
+                    <a class="dropdown-item" href="@AccountLinks.Manage" target="_blank" rel="noopener">
                         <i class="bi bi-person-gear" aria-hidden="true"></i>
                         Account Settings
+                        <i class="bi bi-box-arrow-up-right ml-auto text-xs opacity-60" aria-hidden="true"></i>
+                        <span class="sr-only">(opens in a new tab)</span>
                     </a>
 
                     <div class="dropdown-divider"></div>

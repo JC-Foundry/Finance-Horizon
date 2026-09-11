@@ -19,6 +19,8 @@ public class RPRateViewModel
     
     public bool IsHistorical => EffectiveTo.HasValue && EffectiveTo.Value.Date < DateTime.UtcNow.Date;
 
+    public bool IsFuture => EffectiveFrom.Date > DateTime.UtcNow.Date;
+
     public RPRateViewModel(RecurringPaymentRate rpRate)
     {
         Id = rpRate.Id;

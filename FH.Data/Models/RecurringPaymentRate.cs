@@ -38,7 +38,12 @@ public class RecurringPaymentRate : AuditModel
         var date = effectiveTo ?? DateTime.UtcNow;
         EffectiveTo = new DateTime(date.Year, date.Month, date.Day, 23, 59, 59, 0, date.Kind);
     }
-
+    
+    public void ReOpen()
+    {
+        EffectiveTo = null;
+    }
+    
     public RecurringPaymentRate()
     {
     }

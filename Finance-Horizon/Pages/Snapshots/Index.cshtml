@@ -1,0 +1,174 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@using Finance_Horizon.Helpers
+@model Finance_Horizon.Pages.Snapshots.IndexModel
+@{
+    ViewData.SetTitle("Record Snapshot");
+    ViewData.SetDescription("See which of your accounts have a snapshot this month, and record the rest.");
+
+    // Belongs to no section: it is the action behind the top bar's Record Snapshot button, and where the
+    // snapshot due prompt will lead. So the app shell, but no rail.
+    ViewData.SetSection(ViewSection.Other);
+
+    var run = Model.Run;
+    var month = run?.Period.ToString("MMMM yyyy");
+    var historical = run?.IsHistorical == true;
+}
+
+@* Centred and capped at the same width as the Settings overview. *@
+<div class="mx-auto max-w-4xl">
+    <alert type="Info" message="@Model.StatusMessage" dismissible="false"/>
+
+    @if (run == null)
+    {
+        @* Only reachable with a session in the address, since the open window always has a run. *@
+        <div class="page-header">
+            <div>
+                <h1 class="page-header__title">Record Snapshot</h1>
+                <p class="page-header__subtitle">Filling in an earlier month.</p>
+            </div>
+        </div>
+
+        <div class="card text-center">
+            <h2 class="m-0 text-lg">Start again from History</h2>
+            <p class="mt-1 mb-4 text-sm text-fg-muted">
+                This page was for filling in an earlier month, and it is no longer available. Choose the month
+                again from History to carry on where you left off.
+            </p>
+            <a class="btn btn-solid" asp-page="@NavHelper.HistoryIndexPage">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                Go to History
+            </a>
+        </div>
+    }
+    else if (!run.HasAccounts)
+    {
+        <div class="page-header">
+            <div>
+                <h1 class="page-header__title">Record Snapshot</h1>
+                <p class="page-header__subtitle">Where each of your accounts stands, once a month.</p>
+            </div>
+        </div>
+
+        @if (historical)
+        {
+            <div class="card text-center">
+                <h2 class="m-0 text-lg">Nothing to record for @month</h2>
+                <p class="mt-1 mb-4 text-sm text-fg-muted">
+                    None of your accounts were open during @month, so there is nothing to fill in for it.
+                </p>
+                <a class="btn btn-soft" asp-page="@NavHelper.HistoryIndexPage">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    Back to History
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="card text-center">
+                <h2 class="m-0 text-lg">Add your accounts first</h2>
+                <p class="mt-1 mb-4 text-sm text-fg-muted">
+                    A snapshot records where each of your accounts stands, so there is nothing to record until
+                    you have added the accounts you want to follow.
+                </p>
+                <a class="btn btn-solid" asp-page="@NavHelper.AccountsPage">
+                    <i class="bi bi-wallet2" aria-hidden="true"></i>
+                    Add your accounts
+                </a>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="page-header">
+            <div>
+                @if (historical)
+                {
+                    <span class="badge badge-soft">Earlier month</span>
+                }
+
+                @if (run.IsComplete)
+                {
+                    <h1 class="page-header__title">All done for @month</h1>
+                    <p class="page-header__subtitle">Snapshots for all of your accounts have been recorded for @month.</p>
+                }
+                else if (run.RecordedCount == 0)
+                {
+                    <h1 class="page-header__title">@(historical ? "Fill in" : "Time to record") @month</h1>
+                    <p class="page-header__subtitle">None of your accounts have a snapshot for @month yet.</p>
+                }
+                else
+                {
+                    <h1 class="page-header__title">@(historical ? "Finish filling in" : "Finish recording") @month</h1>
+                    <p class="page-header__subtitle">
+                        @run.RecordedCount of @Model.Accounts.Count accounts have a snapshot for @month.
+                    </p>
+                }
+            </div>
+        </div>
+
+        @if (!run.IsComplete)
+        {
+            <p class="mb-4 text-sm text-fg-muted">
+                You will be asked about one account at a time. Enter where it @(historical ? "stood" : "stands"), and move on to the next.
+                If you do not have a figure to hand, skip it and come back later.
+            </p>
+        }
+
+        @* Divs with list roles rather than ul and li: the design system's base styles indent and space every
+           ul, and .list-group does not undo that, so a ul sat inset from its own border. *@
+        <div class="list-group mb-6" role="list">
+            @foreach (var (account, isRecorded) in Model.Accounts)
+            {
+                <div class="list-group-item" role="listitem">
+                    <div class="min-w-0 flex-1">
+                        <p class="m-0 font-medium truncate">@account.Name</p>
+                        <p class="m-0 text-sm text-fg-muted">@account.AccountTypeDisplay</p>
+                    </div>
+
+                    @if (isRecorded)
+                    {
+                        <i class="bi bi-check-circle-fill text-xl text-success" aria-hidden="true"></i>
+                        <span class="sr-only">Recorded</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-x-circle-fill text-xl text-danger" aria-hidden="true"></i>
+                        <span class="sr-only">Not recorded yet</span>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (run.IsComplete && historical)
+        {
+            <a class="btn btn-soft" asp-page="@NavHelper.HistoryIndexPage">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                Back to History
+            </a>
+        }
+        else if (run.IsComplete)
+        {
+            @* The open window only. A month that was missed is filled in from History. *@
+            <div class="card">
+                <h2 class="m-0 text-lg">Looking to fill in an earlier month?</h2>
+                <p class="mt-1 mb-4 text-sm text-fg-muted">
+                    History is where you can record a snapshot for a month you did not get round to.
+                </p>
+                <a class="btn btn-soft" asp-page="@NavHelper.HistoryIndexPage">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
+                    Go to History
+                </a>
+            </div>
+        }
+        else
+        {
+            @* No account in the address, so the recorder starts at the first account still waiting. *@
+            <a class="btn btn-solid" asp-page="./Record" asp-route-session="@Model.Session">
+                @(run.RecordedCount == 0 ? "Start" : "Continue")
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        }
+    }
+</div>

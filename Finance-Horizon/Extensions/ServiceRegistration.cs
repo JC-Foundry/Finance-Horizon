@@ -1,4 +1,5 @@
 using Finance_Horizon.Services;
+using Finance_Horizon.Services.Snapshots;
 
 namespace Finance_Horizon.Extensions;
 
@@ -12,7 +13,16 @@ public static class ServiceRegistration
         services.AddScoped<AppSettingsService>();
         services.AddScoped<AccountsService>();
         services.AddScoped<RecurringPaymentService>();
-        
+
+        // Scoped like the services they depend on. What the record cache holds lives in IMemoryCache, so it
+        // outlasts the request even though the class does not.
+        services.AddScoped<SnapshotQueryService>();
+        services.AddScoped<SnapshotRecordCache>();
+        services.AddScoped<SnapshotRecordService>();
+
+        // Sessions for filling in an earlier month have to outlive the request that starts them.
+        services.AddSingleton<HistoricalSnapshotSessions>();
+
         return services;
     }
 }

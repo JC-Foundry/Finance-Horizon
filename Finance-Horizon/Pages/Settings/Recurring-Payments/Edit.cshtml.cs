@@ -13,13 +13,16 @@ namespace Finance_Horizon.Pages.Settings.RecurringPayments;
 public class EditModel : PageModel
 {
     private readonly RecurringPaymentService _recurringPaymentService;
+    private readonly AccountsService _accountsService;
     private readonly IUserInfo _userInfo;
     public bool Adding { get; private set; }
 
     public EditModel(RecurringPaymentService recurringPaymentService,
+        AccountsService accountsService,
         IUserInfo userInfo)
     {
         _recurringPaymentService = recurringPaymentService;
+        _accountsService = accountsService;
         _userInfo = userInfo;
     }
 
@@ -27,16 +30,12 @@ public class EditModel : PageModel
     public RecurringPaymentInputModel Input { get; set; } = new();
     
     public List<SelectListItem> Occurrences { get; set; } = [];
-    
-    //TODO have dropdown items for accounts; needs accounts service (out of scope rn) - remains empty for now
     public List<SelectListItem> Accounts { get; set; } = [];
 
     public async Task SetupPage()
     {
         Occurrences = DropdownHelper.FromEnum<PaymentOccurrence>();
-        
-        //TODO load accounts from service
-        Accounts = [];
+        Accounts = await _accountsService.GetFinanceAccountsDropdown();
     }
 
     public void SetupAdding(string? id)

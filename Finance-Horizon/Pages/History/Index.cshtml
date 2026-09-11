@@ -16,4 +16,30 @@
     </div>
 </div>
 
-<p>The snapshot ledger is not built yet.</p>
+@* A stopgap until the ledger below exists and offers each missing month its own way in. *@
+<div class="card mb-6 max-w-xl">
+    <form method="post" asp-page-handler="FillIn" class="flex flex-col gap-4">
+        <div>
+            <h2 class="m-0 text-lg">Fill in an earlier month</h2>
+            <p class="mt-1 mb-0 text-sm text-fg-muted">
+                Missed a month? Choose it here and you will be taken through your accounts for it, one at a time.
+            </p>
+        </div>
+
+        <div>
+            <label class="form-label" asp-for="Month">Month</label>
+            <input class="form-control" asp-for="Month" type="month"
+                   min="@Finance_Horizon.Pages.History.IndexModel.EarliestMonth" max="@Model.LatestMonth"/>
+            <span asp-validation-for="Month"></span>
+        </div>
+
+        <div>
+            <button type="submit" class="btn btn-solid">
+                Start
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
+    </form>
+</div>
+
+<p class="text-sm text-fg-muted">The snapshot ledger is not built yet.</p>

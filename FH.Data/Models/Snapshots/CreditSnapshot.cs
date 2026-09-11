@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
 namespace FH.Data.Models.Snapshots;
@@ -9,6 +10,9 @@ public class CreditSnapshot : SnapshotBase
     [Precision(18, 2)]
     public decimal ClearingAmount { get; set; }
 
+    [NotMapped]
+    public override decimal Value => ClearingAmount;
+    
     public CreditSnapshot() : base()
     {
     }

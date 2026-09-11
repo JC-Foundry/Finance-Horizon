@@ -1,0 +1,105 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Settings.Accounts.IndexModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("Accounts");
+    ViewData.SetDescription("The financial accounts you are tracking.");
+    ViewData.SetSection(ViewSection.Settings);
+
+    // Built from the page's own route so it survives a rename, with the placeholder escaped through
+    // interpolation for the tag helper to fill in.
+    var pageHref = $"{Url.Page("./Index")}?pageNumber={{0}}";
+
+    // Enough to read most descriptions whole. The cell wraps, so the length costs height rather than width.
+    const int DescriptionPreviewLength = 256;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Accounts</h1>
+        <p class="page-header__subtitle">The accounts a snapshot asks you about each month.</p>
+    </div>
+
+    <a class="btn btn-solid" asp-page="./Edit">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        New account
+    </a>
+</div>
+
+<alert type="Success" message="@Model.StatusMessage" dismissible="false"/>
+<alert type="Error" message="@Model.ErrorMessage" dismissible="false"/>
+
+@if (Model.Accounts.TotalCount == 0)
+{
+    <div class="card text-center">
+        <h2 class="m-0 text-lg">Nothing here yet</h2>
+        <p class="mt-1 mb-4 text-sm text-fg-muted">
+            Add the accounts you want to follow, and each month we will ask you where they stand.
+        </p>
+        <a class="btn btn-solid" asp-page="./Edit">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            Add your first account
+        </a>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var account in Model.Accounts)
+            {
+                <tr>
+                    <td class="font-medium">@account.Name</td>
+
+                    @* Anything past the preview length is cut. There is no modal here, so the full
+                       text rides along as a tooltip. *@
+                    <td class="text-fg-muted">
+                        @if (string.IsNullOrWhiteSpace(account.Description))
+                        {
+                            <span class="text-fg-subtle">No description</span>
+                        }
+                        else
+                        {
+                            <span title="@account.Description">@account.Description.Truncate(DescriptionPreviewLength)</span>
+                        }
+                    </td>
+
+                    <td>@account.AccountTypeDisplay</td>
+                    <td>
+                        <div class="btn-group">
+                            <a class="icon-btn" asp-page="./Edit" asp-route-id="@account.Id"
+                               title="Edit" aria-label="Edit @account.Name">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+
+                            <form method="post" asp-page-handler="Close"
+                                  data-confirm="Close @account.Name? You will no longer be asked for it in a snapshot, and any recurring payments linked to it will be unlinked. Everything already recorded for it is kept. This cannot be undone."
+                                  data-confirm-title="Close this account?"
+                                  data-confirm-ok="Close account">
+                                <input type="hidden" name="id" value="@account.Id"/>
+                                <input type="hidden" name="pageNumber" value="@Model.PageNumber"/>
+                                <button type="submit" class="icon-btn" title="Close account" aria-label="Close @account.Name">
+                                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <pagination model="Model.Accounts" href-format="@pageHref"/>
+}

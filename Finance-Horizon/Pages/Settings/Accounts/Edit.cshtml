@@ -1,0 +1,80 @@
+@* No id creates, an id edits, as on the recurring payment edit page. *@
+@page "{id?}"
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Settings.Accounts.EditModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle(Model.Adding ? "New Account" : "Edit Account");
+    ViewData.SetDescription(Model.Adding
+        ? "Add an account to follow each month."
+        : "Change the details of an account.");
+    ViewData.SetSection(ViewSection.Settings);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">@(Model.Adding ? "New account" : "Edit account")</h1>
+        <p class="page-header__subtitle">
+            @(Model.Adding
+                ? "Tell us about an account you want to follow."
+                : "Update the details of this account.")
+        </p>
+    </div>
+</div>
+
+<div class="card">
+    @* Posts back to this same URL, so the route's id travels with it and the handler knows whether
+       it is creating or updating. *@
+    <form method="post">
+        @* Model-level errors only. Anything tied to a field is rendered beside that field. *@
+        <div asp-validation-summary="ModelOnly"></div>
+
+        <div class="grid gap-4 md:grid-cols-2">
+            <div>
+                <label asp-for="Input.Name" class="form-label"></label>
+                <input asp-for="Input.Name" class="form-control" maxlength="100" autofocus/>
+                <span asp-validation-for="Input.Name"></span>
+            </div>
+
+            <div>
+                <label asp-for="Input.AccountType" class="form-label"></label>
+
+                @* Chosen once, when adding. Snapshots are stored by type, so an existing account shows
+                   it disabled, which also means it posts nothing. *@
+                @if (Model.Adding)
+                {
+                    <select asp-for="Input.AccountType" asp-items="Model.AccountTypes" class="form-select"></select>
+                    <span class="form-text">
+                        For a credit card, each snapshot asks what it would take to clear it. For anything
+                        else, it asks for the balance. This cannot be changed later.
+                    </span>
+                    <span asp-validation-for="Input.AccountType"></span>
+                }
+                else
+                {
+                    <input id="@Html.IdFor(m => m.Input.AccountType)" class="form-control"
+                           value="@Model.Input.AccountType?.ToDisplayName()" disabled/>
+                    <span class="form-text">The type of an account cannot be changed once it has been added.</span>
+                }
+            </div>
+
+            <div class="md:col-span-2">
+                <label asp-for="Input.Description" class="form-label"></label>
+                <textarea asp-for="Input.Description" class="form-control" rows="4" maxlength="10240"></textarea>
+                <span asp-validation-for="Input.Description"></span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-6">
+            <button type="submit" class="btn btn-solid">
+                <i class="bi bi-check-lg" aria-hidden="true"></i>
+                @(Model.Adding ? "Create account" : "Save changes")
+            </button>
+
+            @* A link to the list rather than going back, so it lands somewhere known however the
+               page was reached. *@
+            <a class="btn btn-soft" asp-page="./Index">Cancel</a>
+        </div>
+    </form>
+</div>

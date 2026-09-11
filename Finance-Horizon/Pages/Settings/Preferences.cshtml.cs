@@ -1,4 +1,5 @@
 using Finance_Horizon.Services;
+using Finance_Horizon.Services.Snapshots;
 using JC.Web.UI.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -17,10 +18,13 @@ namespace Finance_Horizon.Pages.Settings;
 public class PreferencesModel : PageModel
 {
     private readonly AppSettingsService _settings;
+    private readonly SnapshotRecordCache _recordCache;
 
-    public PreferencesModel(AppSettingsService settings)
+    public PreferencesModel(AppSettingsService settings,
+        SnapshotRecordCache recordCache)
     {
         _settings = settings;
+        _recordCache = recordCache;
     }
 
     [BindProperty]
@@ -55,12 +59,17 @@ public class PreferencesModel : PageModel
         if (!await _settings.TryUpdateSnapshotDay(SnapshotDay, modelState))
             return await ReloadAsync(keepSnapshotDay: true);
 
+        // A new day moves the snapshot window, so what the record cache holds may belong to the old one.
+        _recordCache.Invalidate();
         return Saved("Snapshot day saved.");
     }
 
     public async Task<IActionResult> OnPostOffsetSnapshotMonthAsync()
     {
         await _settings.UpdateOffsetSnapshotMonth(OffsetSnapshotMonth);
+
+        // Changes which month the open window records, so the cached answers are for a different month.
+        _recordCache.Invalidate();
         return Saved("Snapshot month saved.");
     }
 

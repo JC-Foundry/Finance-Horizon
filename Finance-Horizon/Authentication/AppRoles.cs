@@ -7,17 +7,13 @@ namespace Finance_Horizon.Authentication;
 /// </summary>
 public class AppRoles : SystemRoles
 {
-    // Deliberately empty. Every record in Financial Horizon is scoped to the user who
-    // owns it, so authorisation needs no role until something has to cross between
-    // users — an administrator surface, or shared access to another user's figures.
+    // Every record in Financial Horizon is scoped to the user who owns it, so nothing
+    // about the application itself needs a role. This one is not about data at all:
+    // it guards the background job dashboard, which is operational rather than personal,
+    // and shows every user's job runs to whoever can open it.
     //
-    // An empty catalogue is a valid publish, and still proves the application can
-    // reach CAP as itself. Add roles here as a const pair, {Name} and {Name}Desc:
-    //
-    //     public const string Administrator = nameof(Administrator);
-    //     public const string AdministratorDesc = "Full access to every user's data.";
-    //
-    // Worth knowing before you do: CAP marks roles it holds that a publish does not
-    // name as stale rather than deleting them, so adding a role is much cheaper than
-    // removing one later.
+    // Worth knowing: CAP marks roles it holds that a publish does not name as stale
+    // rather than deleting them, so adding a role is much cheaper than removing one.
+    public const string ApplicationManager = nameof(ApplicationManager);
+    public const string ApplicationManagerDesc = "Can view and manage the application's background jobs.";
 }

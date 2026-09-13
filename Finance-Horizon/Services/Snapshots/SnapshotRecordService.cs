@@ -1,7 +1,7 @@
 using FH.Data.Enums;
+using FH.Data.Helpers;
 using FH.Data.Models;
 using FH.Data.Models.Snapshots;
-using Finance_Horizon.Helpers;
 using Finance_Horizon.Models;
 using JC.Core.Models;
 using JC.Core.Services.DataRepositories;
@@ -67,9 +67,9 @@ public class SnapshotRecordService
         }
 
         //The earliest year SnapshotBase accepts
-        if (year < 2010)
+        if (year < DateHelper.MinYear)
         {
-            modelState.AddModelError("Month", "Choose a month from January 2010 onwards.");
+            modelState.AddModelError("Month", $"Choose a month from January {DateHelper.MinYear} onwards.");
             return null;
         }
 
@@ -101,13 +101,17 @@ public class SnapshotRecordService
         if (!_sessions.TryGet(sessionKey, _userInfo.UserId, out var session))
             return null;
 
+        var snapshotSettings = await _settings.GetSnapshotSettings();
+
         //A preference change can move the open window back onto this month, which is then the everyday
         //recorder's to fill in
         var period = new DateTime(session.Year, session.Month, 1);
-        if (period >= DateHelper.GetSnapshotPeriod(await _settings.GetSnapshotSettings()))
+        if (period >= DateHelper.GetSnapshotPeriod(snapshotSettings))
             return null;
 
-        var accounts = await _accounts.GetFinanceAccountEntitiesOpenDuring(session.Year, session.Month);
+        //Closed accounts are still asked about for the months that were being requested before they closed
+        var accounts =
+            await _accounts.GetFinanceAccountEntitiesOpenDuring(session.Year, session.Month, snapshotSettings);
         var accountIds = accounts.Where(a => a.AccountType.IsAccount()).Select(a => a.Id).ToList();
         var creditIds = accounts.Where(a => a.AccountType.IsCredit()).Select(a => a.Id).ToList();
 

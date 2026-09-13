@@ -1,3 +1,5 @@
+using FH.Data.Helpers;
+using FH.Data.Models;
 using Finance_Horizon.Helpers;
 using Finance_Horizon.Models;
 using Finance_Horizon.Services;
@@ -89,7 +91,7 @@ public class IndexModel : PageModel
     /// </remarks>
     public async Task<IActionResult> OnGetAsync(int? year)
     {
-        var navigation = DateHelper.GetYearNavigation(year);
+        var navigation = NavHelper.GetYearNavigation(year);
         var canonicalYear = navigation.IsThisYear ? null : (int?)navigation.ViewingYear;
 
         if (year != canonicalYear)
@@ -136,7 +138,7 @@ public class IndexModel : PageModel
     /// address, and the nearest year it could have meant beats an error page.
     /// </remarks>
     private static int ResolveYear(int? year)
-        => DateHelper.GetYearNavigation(year).ViewingYear;
+        => NavHelper.GetYearNavigation(year).ViewingYear;
 
     private async Task LoadAsync()
     {

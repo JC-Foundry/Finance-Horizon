@@ -1,5 +1,5 @@
 using FH.Data.Enums;
-using Finance_Horizon.Helpers;
+using FH.Data.Helpers;
 using Finance_Horizon.Models.ViewModels;
 using Finance_Horizon.Models.ViewModels.Snapshots;
 using JC.Core.Extensions;
@@ -67,7 +67,6 @@ public record NavLink(string Label, string Icon, string? Page = null, string? Hr
 public record YearNavigation(IReadOnlyList<int> Years, int ViewingYear, bool IsThisYear);
 
 
-public record SnapshotSettings(ushort SnapshotDay, bool OffsetSnapshotMonth);
 
 public record SnapshotKey(string? AccountId, ushort? Year, ushort? Month)
 {
@@ -120,14 +119,38 @@ public record SnapshotLedgerMonth(
     public int RecordedCount => Snapshots.Count;
     public int ExpectedCount => Snapshots.Count + MissingAccounts.Count;
 
+    /// <summary>Gaps that will still be chased, which is to say gaps on accounts still running.</summary>
+    public int MissingOpenCount => MissingAccounts.Count(a => !a.IsClosed);
+
+    /// <summary>
+    /// Gaps on accounts that have since closed.
+    /// </summary>
+    /// <remarks>
+    /// Never chased: the account has stopped, so nothing will ever ask for these again. They are still shown,
+    /// and can still be filled in by hand, but they do not make a month incomplete.
+    /// </remarks>
+    public int MissingClosedCount => MissingAccounts.Count(a => a.IsClosed);
+
     /// <summary>No account was open during the month, so there was never anything to record for it.</summary>
     public bool HasNoAccounts => ExpectedCount == 0;
 
-    /// <summary>Whether the month can still be filled in.</summary>
+    /// <summary>
+    /// Whether the month can still be filled in, closed accounts included.
+    /// </summary>
+    /// <remarks>
+    /// Counts both kinds of gap, unlike the status below. A month can therefore read as complete and still
+    /// offer a way in, which is deliberate: nothing is outstanding, but a closed account's month can still be
+    /// recorded by anyone who wants the record whole.
+    /// </remarks>
     public bool HasGaps => !HasNoAccounts && MissingAccounts.Count > 0;
 
     public bool IsComplete => !HasNoAccounts && MissingAccounts.Count == 0;
-    public bool IsPartlyRecorded => RecordedCount > 0 && MissingAccounts.Count > 0;
+
+    /// <summary>Everything still running is recorded, and only closed accounts are missing.</summary>
+    public bool IsCompleteApartFromClosed
+        => !HasNoAccounts && MissingOpenCount == 0 && MissingClosedCount > 0;
+
+    public bool IsPartlyRecorded => RecordedCount > 0 && MissingOpenCount > 0;
 
     public static SnapshotLedgerMonth Empty(ushort month) => new(month, [], []);
 }

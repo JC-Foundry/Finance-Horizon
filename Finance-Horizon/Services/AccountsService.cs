@@ -1,6 +1,8 @@
 using FH.Data.Enums;
+using FH.Data.Helpers;
 using FH.Data.Models;
 using Finance_Horizon.Helpers;
+using Finance_Horizon.Models;
 using Finance_Horizon.Models.ViewModels;
 using Finance_Horizon.Services.Snapshots;
 using JC.Core.Enums;
@@ -90,32 +92,57 @@ public class AccountsService
             .FirstOrDefaultAsync(a => a.Id == accountId);
 
     /// <summary>
-    /// The accounts open for at least part of a month: every open account, and any closed on or after the day
-    /// the month began. In the same order as every other account list.
+    /// Whether a month is one this account should still be asked about.
+    /// </summary>
+    /// <remarks>
+    /// Closing an account answers the month the application is currently asking for, not the calendar month
+    /// the closure falls in. With a snapshot day of the 31st, closing on 12 September happens while August is
+    /// still being asked for, so the account is closed for August and only the months before it still belong
+    /// to the account.
+    /// <para>
+    /// The window is worked out from the settings as they stand, since nothing records what they were at the
+    /// time. Changing the snapshot day therefore moves it for every account already closed, which shows up as
+    /// a month changing between complete and part recorded with no snapshot having been touched.
+    /// </para>
+    /// </remarks>
+    public static bool IsAskedAbout(FinanceAccount account, ushort year, ushort month, SnapshotSettings settings)
+        => !account.IsDeleted
+           || (account.DeletedUtc is { } closedUtc
+               && new DateTime(year, month, 1) < DateHelper.GetSnapshotPeriod(settings, closedUtc.ToLocalTime()));
+
+    /// <summary>
+    /// The accounts a month should ask about, in the same order as every other account list.
     /// </summary>
     /// <remarks>
     /// Accounts added after the month still appear. The date an account was added here is not when it was
     /// opened, since accounts are often added precisely to fill in the months before.
+    /// <para>
+    /// The query narrows to a rough superset and <see cref="IsAskedAbout"/> settles it, because the real rule
+    /// turns on a snapshot window worked out per account and does not translate to SQL.
+    /// </para>
     /// </remarks>
-    public async Task<List<FinanceAccount>> GetFinanceAccountEntitiesOpenDuring(ushort year, ushort month)
-        => await QueryAccountsOpenOnOrAfter(new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc))
-            .ToListAsync();
+    public async Task<List<FinanceAccount>> GetFinanceAccountEntitiesOpenDuring(ushort year, ushort month,
+        SnapshotSettings settings)
+        => (await QueryAccountsClosedOnOrAfter(new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc))
+                .ToListAsync())
+            .Where(a => IsAskedAbout(a, year, month, settings))
+            .ToList();
 
     /// <summary>
-    /// The accounts open for at least part of a year, on the same rule as the month overload.
+    /// Every account any month of a year might ask about, for a caller working through all twelve.
     /// </summary>
     /// <remarks>
-    /// For a caller that needs every month of a year at once. Narrowing the result to one of those months is
-    /// then an in-memory filter on the closure date against that month's first day, rather than twelve more
-    /// round trips.
+    /// A superset, narrowed per month by <see cref="IsAskedAbout"/> rather than by twelve more round trips.
+    /// Safe as one: a month of the year can only belong to an account closed on or after February of it, so
+    /// starting at January cannot miss one.
     /// </remarks>
     public async Task<List<FinanceAccount>> GetFinanceAccountEntitiesOpenDuringYear(ushort year)
-        => await QueryAccountsOpenOnOrAfter(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc))
+        => await QueryAccountsClosedOnOrAfter(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc))
             .ToListAsync();
 
     // Open, or closed no earlier than the period began. Deliberately not FilterDeleted: closed accounts are
     // wanted here, and which of them count is decided by the date rather than by the flag.
-    private IQueryable<FinanceAccount> QueryAccountsOpenOnOrAfter(DateTime periodStart)
+    private IQueryable<FinanceAccount> QueryAccountsClosedOnOrAfter(DateTime periodStart)
         => _repos.GetRepository<FinanceAccount>()
             .AsQueryable().AsNoTracking()
             .Where(a => !a.IsDeleted || a.DeletedUtc >= periodStart)

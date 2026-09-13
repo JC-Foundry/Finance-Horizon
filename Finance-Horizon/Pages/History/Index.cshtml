@@ -29,6 +29,11 @@
         if (month.IsComplete)
             return ("bi bi-check-circle-fill", "text-success", "tone-success", "Complete");
 
+        // Everything still running is recorded and only closed accounts are missing, so nothing here is
+        // outstanding. A hollow tick rather than a filled one, because the record is not quite whole.
+        if (month.IsCompleteApartFromClosed)
+            return ("bi bi-check-circle", "text-success", "tone-success", "Complete");
+
         return month.IsPartlyRecorded
             ? ("bi bi-exclamation-circle-fill", "text-warning", "tone-warning", "Part recorded")
             : ("bi bi-x-circle-fill", "text-danger", "tone-danger", "Not recorded");
@@ -228,14 +233,15 @@
                     <tbody>
                     @foreach (var snapshot in month.Snapshots)
                     {
-                        <tr>
+                        @* Closing an account keeps its history, so it still has rows here. The whole row is
+                           italic so it reads as closed at a glance, not only where the badge is looked at. *@
+                        <tr class="@(snapshot.IsAccountClosed ? "italic" : null)">
                             <td class="font-medium">
                                 @snapshot.AccountName
 
                                 @if (snapshot.IsAccountClosed)
                                 {
-                                    @* Closing an account keeps its history, so it still has rows here. *@
-                                    <span class="badge badge-soft tone-secondary ml-2">
+                                    <span class="badge badge-soft tone-secondary ml-2 not-italic">
                                         <i class="bi bi-lock" aria-hidden="true"></i>
                                         Closed @snapshot.AccountClosedDateDisplay
                                     </span>
@@ -275,8 +281,20 @@
                        holds and what it is still missing in one pass. *@
                     @foreach (var account in month.MissingAccounts)
                     {
-                        <tr class="text-fg-subtle">
-                            <td>@account.Name</td>
+                        <tr class="text-fg-subtle @(account.IsClosed ? "italic" : null)">
+                            <td>
+                                @account.Name
+
+                                @if (account.IsClosed)
+                                {
+                                    @* A gap on a closed account is never chased, so it says so rather than
+                                       reading as something still owed. *@
+                                    <span class="badge badge-soft tone-secondary ml-2 not-italic">
+                                        <i class="bi bi-lock" aria-hidden="true"></i>
+                                        Closed @account.ClosedDateDisplay
+                                    </span>
+                                }
+                            </td>
 
                             @* Muted rather than the account's own tone, so a gap does not compete with a row
                                that actually holds a figure. *@

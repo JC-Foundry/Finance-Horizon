@@ -1,7 +1,7 @@
 using FH.Data.Enums;
+using FH.Data.Helpers;
 using FH.Data.Models;
 using FH.Data.Models.Snapshots;
-using Finance_Horizon.Helpers;
 using JC.Core.Extensions;
 
 namespace Finance_Horizon.Models.ViewModels.Snapshots;

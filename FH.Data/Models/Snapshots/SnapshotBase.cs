@@ -1,17 +1,19 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using FH.Data.Abstractions;
+using FH.Data.Helpers;
 using JC.Core.Models.Auditing;
+
 #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
 
 namespace FH.Data.Models.Snapshots;
 
 public class SnapshotBase : AuditModel, IOwnership
 {
-    [Range(2010, 3000)]
+    [Range(DateHelper.MinYear, DateHelper.MaxYear)]
     public ushort SnapshotYear { get; private set; }
     
-    [Range(1, 12)]
+    [Range(DateHelper.MinMonth, DateHelper.MaxMonth)]
     public ushort SnapshotMonth { get; private set; }
     
     [Required]
@@ -41,9 +43,9 @@ public class SnapshotBase : AuditModel, IOwnership
 
     public void SetDate(ushort year, ushort month)
     {
-        if(year is < 2010 or > 3000)
+        if(year is < DateHelper.MinYear or > DateHelper.MaxYear)
             throw new ArgumentOutOfRangeException(nameof(year));
-        if(month is < 1 or > 12)
+        if(month is < DateHelper.MinMonth or > DateHelper.MaxMonth)
             throw new ArgumentOutOfRangeException(nameof(month));
         
         SnapshotYear = year;

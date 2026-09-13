@@ -1,5 +1,7 @@
 using Finance_Horizon.Services;
+using Finance_Horizon.Services.DueNotifier;
 using Finance_Horizon.Services.Snapshots;
+using Finance_Horizon.Services.Snapshots.Import;
 
 namespace Finance_Horizon.Extensions;
 
@@ -11,6 +13,10 @@ public static class ServiceRegistration
         services.AddScoped<AccountLinkService>();
         
         services.AddScoped<AppSettingsService>();
+
+        // Snapshot reminders: the notifier does the work, the job is what a runner schedules.
+        services.AddScoped<SnapshotDueNotifier>();
+        services.AddScoped<SnapshotDueJob>();
         services.AddScoped<AccountsService>();
         services.AddScoped<RecurringPaymentService>();
 
@@ -20,6 +26,10 @@ public static class ServiceRegistration
         services.AddScoped<SnapshotRecordCache>();
         services.AddScoped<SnapshotRecordService>();
         services.AddScoped<SnapshotLedgerService>();
+
+        // Building the file someone fills in, and reading it back
+        services.AddScoped<SnapshotImportGeneration>();
+        services.AddScoped<SnapshotImportService>();
 
         // Sessions for filling in an earlier month have to outlive the request that starts them.
         services.AddSingleton<HistoricalSnapshotSessions>();

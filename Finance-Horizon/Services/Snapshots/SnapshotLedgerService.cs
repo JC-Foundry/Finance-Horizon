@@ -1,6 +1,7 @@
 using FH.Data.Enums;
+using FH.Data.Helpers;
+using FH.Data.Models;
 using FH.Data.Models.Snapshots;
-using Finance_Horizon.Helpers;
 using Finance_Horizon.Models;
 using Finance_Horizon.Models.ViewModels;
 using Finance_Horizon.Models.ViewModels.Snapshots;
@@ -17,18 +18,21 @@ public class SnapshotLedgerService
     private readonly SnapshotQueryService _queryService;
     private readonly AccountsService _accounts;
     private readonly SnapshotRecordCache _recordCache;
+    private readonly AppSettingsService _settings;
 
     public SnapshotLedgerService(IRepositoryManager repos,
         ILogger<SnapshotLedgerService> logger,
         SnapshotQueryService queryService,
         AccountsService accounts,
-        SnapshotRecordCache recordCache)
+        SnapshotRecordCache recordCache,
+        AppSettingsService settings)
     {
         _repos = repos;
         _logger = logger;
         _queryService = queryService;
         _accounts = accounts;
         _recordCache = recordCache;
+        _settings = settings;
     }
 
     public async Task<SnapshotLedgerYear> GetSnapshotLedgerForYear(ushort year)
@@ -57,6 +61,10 @@ public class SnapshotLedgerService
         //Already ordered by type then name, so the gaps come out in the same order as the rows they sit under.
         var yearAccounts = await _accounts.GetFinanceAccountEntitiesOpenDuringYear(year);
 
+        //The rule that settles which of those each month asks about turns on the snapshot window, so the
+        //settings are read once here rather than per month
+        var snapshotSettings = await _settings.GetSnapshotSettings();
+
         var months = new List<SnapshotLedgerMonth>();
         for (ushort i = DateHelper.MinMonth; i <= DateHelper.MaxMonth; i++)
         {
@@ -69,17 +77,16 @@ public class SnapshotLedgerService
                 .Select(cs => ConvertToViewModel(cs, creditSnapshots, lastYearCreditSnapshots))
                 .ToList();
 
-            //The same rule the query above applies to the year, applied to the month: open, or closed no
-            //earlier than the month began
-            var monthStart = new DateTime(year, i, 1, 0, 0, 0, DateTimeKind.Utc);
-
             //An account is only ever looked for in its own type's table, so one set covers both
             var recordedIds = accounts.Select(v => v.AccountId)
                 .Concat(credits.Select(v => v.AccountId))
                 .ToHashSet();
 
+            //A closed account is measured against the month the application was asking for when it closed,
+            //not the calendar month the closure fell in
             var missing = yearAccounts
-                .Where(a => (!a.IsDeleted || a.DeletedUtc >= monthStart) && !recordedIds.Contains(a.Id))
+                .Where(a => AccountsService.IsAskedAbout(a, year, i, snapshotSettings)
+                            && !recordedIds.Contains(a.Id))
                 .Select(a => new AccountViewModel(a))
                 .ToList()
                 .AsReadOnly();

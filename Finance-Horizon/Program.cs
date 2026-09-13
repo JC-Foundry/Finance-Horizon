@@ -1,4 +1,9 @@
 using Finance_Horizon.Authentication;
+using Finance_Horizon.Services.DueNotifier;
+using Hangfire;
+using Hangfire.Dashboard;
+using JC.BackgroundJobs.Extensions;
+using JC.SqlServer.Hangfire;
 using Finance_Horizon.Extensions;
 using Finance_Horizon.Services;
 using JC.CAP.Extensions;
@@ -32,9 +37,35 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .Build());
 
+// Hangfire rather than the hosted-service runner, so a run survives a restart and can be seen and
+// retried. Its own store, which need not be the application's: Financial Horizon is on MySQL and
+// Hangfire is on SQL Server, read from ConnectionStrings:HangfireConnection.
+builder.Services.AddHangfireSqlServer(builder.Configuration);
+
+// Once a day. The notifier picks out whose snapshot day is today, so a second run in the same day
+// would send the same reminders again.
+builder.Services.AddHangfireJob<SnapshotDueJob>(options =>
+{
+    options.Cron = "0 8 * * *";
+    options.JobId = nameof(SnapshotDueJob);
+
+    // Cron in the application's own time zone, since a snapshot day is a calendar day where the
+    // person is. UTC would send an hour early through British Summer Time.
+    options.TimeZone = TimeZoneInfo.Local;
+});
+
 var app = builder.Build();
 
 await app.UseJCPackages();
+
+// Outside the Razor Pages pipeline, so the fallback policy above never reaches it. Left to itself it
+// allows local requests only, which stops meaning anything once something else terminates TLS in
+// front of it, so the filter is what actually guards it.
+app.UseHangfireDashboard("/jobs", new DashboardOptions
+{
+    DashboardTitle = "Financial Horizon — Background Jobs",
+    Authorization = [new JobDashboardAuthorisation()]
+});
 
 // Publishes the role catalogue to CAP once. Left at throwOnFail: true so a wrong
 // secret or an unreachable CAP stops startup rather than surfacing at the first

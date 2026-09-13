@@ -1,3 +1,4 @@
+using FH.Data.Helpers;
 using Finance_Horizon.Enums;
 using Finance_Horizon.Models;
 using Microsoft.AspNetCore.Routing;
@@ -17,6 +18,7 @@ public static class NavHelper
     public const string DashboardPage = "/Dashboard";
     public const string ReportsIndexPage = "/Reports/Index";
     public const string HistoryIndexPage = "/History/Index";
+    public const string ImportHistoryPage = "/History/Import";
     public const string ManageHistoryPage = "/History/Manage";
     public const string SettingsIndexPage = "/Settings/Index";
     public const string AccountsPage = "/Settings/Accounts/Index";
@@ -96,12 +98,12 @@ public static class NavHelper
     /// History's rail: this year, the pages that act on the record, then the years themselves.
     /// </summary>
     /// <remarks>
-    /// Import has no page behind it yet, so it renders as a disabled entry rather than a link to nowhere.
-    /// Giving it a page constant is all that is needed once that page exists.
+    /// Every entry has a page behind it. An entry given none renders as disabled rather than as a link to an
+    /// address that does not resolve, which is how these two sat before their pages existed.
     /// </remarks>
     private static IReadOnlyList<NavLink> HistoryRail(RouteValueDictionary? routeValues)
     {
-        var years = DateHelper.GetYearNavigation(RequestedYear(routeValues));
+        var years = GetYearNavigation(RequestedYear(routeValues));
 
         List<NavLink> rail =
         [
@@ -109,7 +111,7 @@ public static class NavHelper
             // the current year's own address to the bare one, which is what makes that the whole rule.
             new("This Year", "bi bi-calendar-check", HistoryIndexPage) { ExactRouteValues = true },
             NavLink.Divider,
-            new("Import History", "bi bi-upload"),
+            new("Import History", "bi bi-upload", ImportHistoryPage),
             new("Manage History", "bi bi-eraser", ManageHistoryPage),
             NavLink.Divider
         ];
@@ -148,6 +150,69 @@ public static class NavHelper
     /// <summary>The year the address carries, or null where it carries none.</summary>
     public static int? RequestedYear(RouteValueDictionary? routeValues)
         => int.TryParse(routeValues?[YearRouteKey]?.ToString(), out var year) ? year : null;
+
+    /// <summary>How many years either side of the one being viewed the History rail offers.</summary>
+    private const int YearNavRadius = 3;
+
+    /// <summary>
+    /// The years the History rail shows, and which one is being looked at.
+    /// </summary>
+    /// <param name="requestedYear">
+    /// The year from the address, or null for the bare index. Out of range is clamped rather than refused.
+    /// </param>
+    /// <remarks>
+    /// A window of <see cref="YearNavRadius"/> years either side of the one in view, slid rather than
+    /// trimmed when it meets either end, so it keeps its width wherever it sits in the range.
+    /// <para>
+    /// The bare index is the one case that is not simply centred on the year it shows. "This Year" already
+    /// is the current year, so the numbered years stop one short of it and the window runs behind it.
+    /// Asking for a year lifts that ceiling, which is what brings the current year back among them.
+    /// </para>
+    /// <para>
+    /// Navigation rather than a date rule, which is why it sits here and not with the snapshot window in
+    /// the data library: nothing outside a page has any use for it.
+    /// </para>
+    /// </remarks>
+    public static YearNavigation GetYearNavigation(int? requestedYear)
+    {
+        // Local rather than UTC: a year boundary is a matter of where the person is, not where a server is
+        var currentYear = DateTime.Now.Year;
+
+        var viewingYear = Math.Clamp(requestedYear ?? currentYear, DateHelper.MinYear, currentYear);
+
+        // The current year is This Year whether or not the address names it, so /history/{current year}
+        // reads as the index rather than as one of the numbered years
+        var isThisYear = viewingYear == currentYear;
+
+        var ceiling = isThisYear ? currentYear - 1 : currentYear;
+        var anchor = isThisYear ? currentYear - 1 : viewingYear;
+
+        var first = anchor - YearNavRadius;
+        var last = anchor + YearNavRadius;
+
+        // Slid, not trimmed: running past one end pushes the same distance onto the other
+        if (last > ceiling)
+        {
+            first -= last - ceiling;
+            last = ceiling;
+        }
+
+        if (first < DateHelper.MinYear)
+        {
+            last += DateHelper.MinYear - first;
+            first = DateHelper.MinYear;
+        }
+
+        // Both ends were pushed, so the range is narrower than the window and cannot fill it
+        if (last > ceiling)
+            last = ceiling;
+
+        var years = new List<int>();
+        for (var year = last; year >= first; year--)
+            years.Add(year);
+
+        return new YearNavigation(years.AsReadOnly(), viewingYear, isThisYear);
+    }
 
     /// <summary>
     /// Whether a rail entry is the page being looked at.

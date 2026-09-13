@@ -1,0 +1,149 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.History.ImportModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("Import History");
+    ViewData.SetDescription("Fill in months you never recorded, a spreadsheet at a time.");
+    ViewData.SetSection(ViewSection.History);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Import History</h1>
+        <p class="page-header__subtitle">Catch up on months you never got round to, all at once.</p>
+    </div>
+</div>
+
+<alert type="Success" message="@Model.SuccessMessage" dismissible="false"/>
+<alert type="Info" message="@Model.InfoMessage" dismissible="false"/>
+
+@* Why a file was refused, and why an import stopped. The design system already styles ASP.NET's validation
+   classes, and hides the summary outright while model state is valid. *@
+<div asp-validation-summary="All" class="alert alert-accent alert-danger"></div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+
+    @* ---- Download ------------------------------------------------------------------------------- *@
+    <section class="card">
+        <h2 class="mt-0 mb-1 text-xl">
+            <i class="bi bi-download text-lg" aria-hidden="true"></i>
+            Get a file to fill in
+        </h2>
+        <p class="mt-0 mb-4 text-sm text-fg-muted">
+            Choose the months you want to catch up on. We will build a spreadsheet with every account already
+            filled in for each of those months, so all you type is the figures.
+        </p>
+
+        <form method="post" asp-page-handler="Generate" class="flex flex-col gap-4">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="form-label" asp-for="FromMonth">First month</label>
+                    <input class="form-control" asp-for="FromMonth" type="month"
+                           min="@Model.EarliestMonth" max="@Model.LatestMonth"/>
+                </div>
+
+                <div>
+                    <label class="form-label" asp-for="ToMonth">Last month</label>
+                    <input class="form-control" asp-for="ToMonth" type="month"
+                           min="@Model.EarliestMonth" max="@Model.LatestMonth"/>
+                </div>
+            </div>
+
+            @* Said before the months are chosen rather than after, because a download leaves the page where
+               it was and has nowhere to explain itself. *@
+            <p class="m-0 text-sm text-fg-subtle">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                Months from @Model.OpenWindow.ToString("MMMM yyyy") onwards are recorded from Record Snapshot,
+                so they cannot be imported. Anything you have already recorded is left out of the file.
+            </p>
+
+            <div>
+                <button type="submit" class="btn btn-solid">
+                    <i class="bi bi-download" aria-hidden="true"></i>
+                    Download file
+                </button>
+            </div>
+        </form>
+    </section>
+
+    @* ---- Upload --------------------------------------------------------------------------------- *@
+    <section class="card">
+        <h2 class="mt-0 mb-1 text-xl">
+            <i class="bi bi-upload text-lg" aria-hidden="true"></i>
+            Send it back
+        </h2>
+        <p class="mt-0 mb-4 text-sm text-fg-muted">
+            Once you have filled it in, choose the file here and we will record everything in it.
+        </p>
+
+        <div class="mb-4 text-sm text-fg-muted">
+            <p class="mt-0 mb-2 font-medium text-fg">Filling it in</p>
+            @* A plain list: the design system already indents and spaces one, and making it a flex container
+               would drop the bullets, since a flex item renders no marker. *@
+            <ul class="mt-0 mb-0">
+                <li>Type the figure into the <strong>Value</strong> column, and anything you want to remember
+                    into <strong>Note</strong>.</li>
+                <li>Leave a line blank if you do not have that figure. It will be passed over.</li>
+                <li>Leave the other columns alone. They are how we know which account and month a line is for.</li>
+                <li>Save it as a CSV file.</li>
+            </ul>
+        </div>
+
+        <form method="post" asp-page-handler="Import" enctype="multipart/form-data" class="flex flex-col gap-4">
+            <div>
+                <label class="form-label" asp-for="ImportFile">Your filled-in file</label>
+                <input class="form-control" asp-for="ImportFile" type="file" accept=".csv,text/csv"/>
+            </div>
+
+            <div>
+                <button type="submit" class="btn btn-solid">
+                    <i class="bi bi-upload" aria-hidden="true"></i>
+                    Import
+                </button>
+            </div>
+        </form>
+
+        @if (Model.Result is { Skipped: > 0 } result)
+        {
+            <p class="mt-4 mb-0 text-sm text-fg-subtle">
+                @result.Skipped @(result.Skipped == 1 ? "line was" : "lines were") passed over, either left
+                blank or already recorded.
+            </p>
+        }
+    </section>
+</div>
+
+@* Full width rather than inside the column that caused it: a row number and a reason both need room, and a
+   long list would squeeze half a page while the other half sat empty. *@
+@if (Model.Result is { HasErrors: true } failed)
+{
+    <section class="mt-8">
+        <h2 class="mt-0 mb-1 text-xl">What needs fixing</h2>
+        <p class="mt-0 mb-4 text-sm text-fg-muted">
+            Nothing was imported. Put these right in your file and send it again: anything already recorded is
+            passed over, so nothing will be doubled up.
+        </p>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-fixed break-words min-w-[480px]">
+                <thead>
+                <tr>
+                    <th class="w-[100px]">Line</th>
+                    <th>Problem</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var error in failed.Errors)
+                {
+                    <tr>
+                        <td class="font-medium tabular-nums">@error.Row</td>
+                        <td>@error.Message</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

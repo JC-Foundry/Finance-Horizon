@@ -1,7 +1,4 @@
 using FH.Data.Models;
-using Finance_Horizon.Models;
-using JC.Core.Enums;
-using JC.Core.Extensions;
 using JC.Core.Models;
 using JC.Core.Services.DataRepositories;
 using JC.Web.UI.Helpers;
@@ -28,7 +25,7 @@ public class AppSettingsService
         var settings = await GetAppSettings();
         return new SnapshotSettings(settings.SnapshotDay, settings.OffsetSnapshotMonth);
     }
-    
+
     public async Task<bool> GetSendEmailNotifications()
     {
         var settings = await GetAppSettings();
@@ -41,18 +38,28 @@ public class AppSettingsService
         return settings.RecordAfterPayDay;
     }
 
+    /// <summary>
+    /// The current user's settings as they stand, or null where they have none yet.
+    /// </summary>
+    /// <remarks>
+    /// Reads without creating, unlike <see cref="GetAppSettings"/>. For work that visits everyone in turn
+    /// and should not leave a settings row behind for a member who has never opened the application.
+    /// </remarks>
+    internal async Task<ApplicationSettings?> FindAppSettings()
+        => await _repos.GetRepository<ApplicationSettings>()
+            .AsQueryable().FirstOrDefaultAsync();
+
     #endregion
-    
-    
+
+
     #region Settings Page/Methods
 
     public async Task<ApplicationSettings> GetAppSettings()
     {
         //ApplicationSettings implements IOwnership, so global query auto-filters to current user
-        var settings = await _repos.GetRepository<ApplicationSettings>()
-            .AsQueryable().FirstOrDefaultAsync();
+        var settings = await FindAppSettings();
         if (settings != null) return settings;
-        
+
         //If no settings found, create a new one with defaults
         settings = new ApplicationSettings(_userInfo.UserId);
         await _repos.GetRepository<ApplicationSettings>()
@@ -67,11 +74,10 @@ public class AppSettingsService
             modelState.AddModelError("SnapshotDay", "Snapshot day must be between 1 and 31");
             return false;
         }
-        
+
         var settings = await GetAppSettings();
         settings.SnapshotDay = snapshotDay;
-        await _repos.GetRepository<ApplicationSettings>()
-            .UpdateAsync(settings);
+        await Save(settings);
         return true;
     }
 
@@ -79,27 +85,26 @@ public class AppSettingsService
     {
         var settings = await GetAppSettings();
         settings.OffsetSnapshotMonth = offsetSnapshotMonth;
-        await _repos.GetRepository<ApplicationSettings>()
-            .UpdateAsync(settings);
+        await Save(settings);
     }
-    
+
     public async Task UpdateEmailNotificationsEnabled(bool emailNotificationsEnabled)
     {
         var settings = await GetAppSettings();
         settings.EmailNotificationsEnabled = emailNotificationsEnabled;
-        await _repos.GetRepository<ApplicationSettings>()
-            .UpdateAsync(settings);
+        await Save(settings);
     }
-    
+
     public async Task UpdateRecordAfterPayDay(bool recordAfterPayDay)
     {
         var settings = await GetAppSettings();
         settings.RecordAfterPayDay = recordAfterPayDay;
-        await _repos.GetRepository<ApplicationSettings>()
-            .UpdateAsync(settings);
+        await Save(settings);
     }
 
+    private async Task Save(ApplicationSettings settings)
+        => await _repos.GetRepository<ApplicationSettings>()
+            .UpdateAsync(settings);
+
     #endregion
-    
-    
 }

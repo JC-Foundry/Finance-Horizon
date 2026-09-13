@@ -13,10 +13,14 @@
   </PropertyGroup>
 
     <ItemGroup>
+      <PackageReference Include="CsvHelper" Version="33.1.0" />
+      <PackageReference Include="JC.BackgroundJobs" Version="7.1.0" />
       <PackageReference Include="JC.CAP" Version="7.1.5" />
       <PackageReference Include="JC.Communication.Web" Version="7.1.0" />
       <PackageReference Include="JC.MySql" Version="7.1.0" />
+      <PackageReference Include="JC.SqlServer.Hangfire" Version="7.1.0" />
       <PackageReference Include="JC.Web" Version="7.1.0" />
+      <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.3" />
       <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.19">
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -59,7 +63,7 @@
             <JcUiScript Include="$(RepoRoot)/node_modules/jc-tailwind-ui/dist/jc-tailwind-ui.reveal.js" TargetName="reveal.js" />
             <JcUiScript Include="$(RepoRoot)/node_modules/jc-tailwind-ui/dist/jc-tailwind-ui.scrollytell.js" TargetName="scrollytell.js" />
         </ItemGroup>
-        <Copy SourceFiles="@(JcUiScript)" DestinationFiles="@(JcUiScript-&gt;'$(MSBuildProjectDirectory)/wwwroot/js/%(TargetName)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(JcUiScript)" DestinationFiles="@(JcUiScript->'$(MSBuildProjectDirectory)/wwwroot/js/%(TargetName)')" SkipUnchangedFiles="true" />
     </Target>
 
 </Project>

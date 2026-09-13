@@ -121,10 +121,21 @@
         <div class="list-group mb-6" role="list">
             @foreach (var (account, isRecorded) in Model.Accounts)
             {
-                <div class="list-group-item" role="listitem">
+                @* An earlier month still asks about an account closed since, so it has to say which ones
+                   those are rather than listing a name that gives no clue the account has stopped. *@
+                <div class="list-group-item @(account.IsClosed ? "italic" : null)" role="listitem">
                     <div class="min-w-0 flex-1">
                         <p class="m-0 font-medium truncate">@account.Name</p>
-                        <p class="m-0 text-sm text-fg-muted">@account.AccountTypeDisplay</p>
+                        <p class="m-0 text-sm text-fg-muted">
+                            @account.AccountTypeDisplay
+                            @if (account.IsClosed)
+                            {
+                                <span class="badge badge-soft tone-secondary ml-1 not-italic">
+                                    <i class="bi bi-lock" aria-hidden="true"></i>
+                                    Closed @account.ClosedDateDisplay
+                                </span>
+                            }
+                        </p>
                     </div>
 
                     @if (isRecorded)

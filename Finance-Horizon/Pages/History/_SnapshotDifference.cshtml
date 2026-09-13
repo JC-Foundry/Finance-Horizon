@@ -1,0 +1,25 @@
+@model Finance_Horizon.Models.SnapshotDifference
+
+@*
+    One figure's movement against an earlier one. The colours are written here rather than handed over by
+    the record, because Tailwind generates a utility only where it finds the class name in markup it scans,
+    and it does not scan C#.
+*@
+
+@if (!Model.HasComparison)
+{
+    @* Nothing to measure against, which is not the same as a figure that did not move. *@
+    <span class="text-fg-subtle" aria-hidden="true">&ndash;</span>
+    <span class="sr-only">No earlier snapshot to compare against</span>
+}
+else if (!Model.HasChanged)
+{
+    <span class="text-fg-muted">No change</span>
+}
+else
+{
+    <span class="inline-flex items-center gap-1 @(Model.IsImprovement ? "text-success" : "text-danger")">
+        <i class="@Model.Icon" aria-hidden="true"></i>
+        @Model.AmountDisplay
+    </span>
+}

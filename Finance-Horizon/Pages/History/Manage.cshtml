@@ -1,0 +1,184 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@using Finance_Horizon.Helpers
+@model Finance_Horizon.Pages.History.ManageModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("Manage History");
+    ViewData.SetDescription("Erase months, years, or everything you have recorded.");
+    ViewData.SetSection(ViewSection.History);
+
+    var inventory = Model.Inventory;
+    var scope = Model.ScopeDescription;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Manage History</h1>
+        <p class="page-header__subtitle">Start again, in part or altogether.</p>
+    </div>
+</div>
+
+<alert type="Success" message="@Model.StatusMessage" dismissible="false"/>
+<alert type="Error" message="@Model.ErrorMessage" dismissible="false"/>
+
+@* Said once, up front, rather than only inside each confirmation. Someone landing here needs to know what
+   kind of page it is before they start pressing things. *@
+<div class="alert alert-accent alert-warning">
+    <p class="m-0 font-medium">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        Anything you erase here is gone for good.
+    </p>
+    <p class="mt-1 mb-0 text-sm">
+        There is no undo, and we keep no copy. Your accounts, your recurring payments and your preferences
+        are untouched, so only the figures you have saved each month are at stake.
+    </p>
+</div>
+
+@if (inventory.Accounts.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-clipboard-x empty-state__icon" aria-hidden="true"></i>
+        <p class="m-0">You have not recorded anything yet, so there is nothing to erase.</p>
+    </div>
+}
+else
+{
+    @* One chooser rather than nesting accounts inside years inside months. Every scope below follows it,
+       which is what lets a single set of controls cover one account and all of them alike. *@
+    <div class="card mb-8">
+        <form method="get" class="flex flex-wrap items-end gap-3">
+            <div class="min-w-60 flex-1">
+                <label class="form-label" for="accountId">Which account?</label>
+                <select class="form-select" id="accountId" name="accountId">
+                    <option value="">All of your accounts</option>
+                    @foreach (var account in inventory.Accounts)
+                    {
+                        <option value="@account.AccountId" selected="@(account.AccountId == Model.AccountId)">
+                            @account.AccountName (@account.Snapshots) @(account.IsClosed ? " (closed)" : null)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-soft">
+                <i class="bi bi-funnel" aria-hidden="true"></i>
+                Show
+            </button>
+        </form>
+
+        <p class="mt-3 mb-0 text-sm text-fg-muted">
+            Showing @inventory.TotalSnapshots @(inventory.TotalSnapshots == 1 ? "snapshot" : "snapshots")
+            for <strong>@scope</strong>.
+        </p>
+    </div>
+
+    @if (inventory.IsEmpty)
+    {
+        <div class="empty-state">
+            <i class="bi bi-clipboard-x empty-state__icon" aria-hidden="true"></i>
+            <p class="m-0">Nothing has been recorded for @scope, so there is nothing to erase.</p>
+        </div>
+    }
+    else
+    {
+        <section class="mb-10">
+            <h2 class="mt-0 mb-1 text-xl">By month or year</h2>
+            <p class="mt-0 mb-4 text-sm text-fg-muted">
+                Open a year to erase single months within it, or erase the whole year at once.
+            </p>
+
+            @* Native details rather than the scripted accordion: no JavaScript, and each year opens on its
+               own instead of closing the last one. *@
+            <div class="accordion">
+                @foreach (var year in inventory.Years)
+                {
+                    <details class="accordion-item">
+                        <summary>
+                            <span class="flex flex-wrap items-center gap-3">
+                                <span class="text-lg font-medium tabular-nums">@year.Year</span>
+                                <span class="badge badge-soft tone-secondary">
+                                    @year.Snapshots @(year.Snapshots == 1 ? "snapshot" : "snapshots")
+                                </span>
+                                <span class="text-sm text-fg-muted">
+                                    @year.Months.Count @(year.Months.Count == 1 ? "month" : "months")
+                                </span>
+                            </span>
+                        </summary>
+
+                        <div>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                    <tr>
+                                        <th>Month</th>
+                                        <th class="w-[140px] text-right">Snapshots</th>
+                                        <th class="w-[180px]"><span class="sr-only">Erase</span></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach (var month in year.Months)
+                                    {
+                                        <tr>
+                                            <td class="font-medium">@month.MonthName</td>
+                                            <td class="text-right tabular-nums">@month.Snapshots</td>
+                                            <td>
+                                                <form method="post" asp-page-handler="ClearMonth"
+                                                      data-confirm="This erases the @month.Snapshots @(month.Snapshots == 1 ? "figure" : "figures") you saved for @month.MonthName @year.Year for @scope, along with any notes you wrote with them. They are gone for good and we cannot get them back."
+                                                      data-confirm-title="Erase @month.MonthName @year.Year?"
+                                                      data-confirm-ok="Erase @month.MonthName">
+                                                    <input type="hidden" name="year" value="@year.Year"/>
+                                                    <input type="hidden" name="month" value="@month.Month"/>
+                                                    <input type="hidden" name="accountId" value="@Model.AccountId"/>
+                                                    <button type="submit" class="btn btn-soft btn-sm tone-danger">
+                                                        <i class="bi bi-eraser" aria-hidden="true"></i>
+                                                        Erase @month.MonthName
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <form method="post" asp-page-handler="ClearYear" class="mt-4"
+                                  data-confirm="This erases every figure you saved during @year.Year for @scope, @year.Snapshots in all across @year.Months.Count @(year.Months.Count == 1 ? "month" : "months"), along with any notes you wrote with them. They are gone for good and we cannot get them back."
+                                  data-confirm-title="Erase the whole of @year.Year?"
+                                  data-confirm-ok="Erase @year.Year">
+                                <input type="hidden" name="year" value="@year.Year"/>
+                                <input type="hidden" name="accountId" value="@Model.AccountId"/>
+                                <button type="submit" class="btn btn-solid btn-sm tone-danger">
+                                    <i class="bi bi-eraser-fill" aria-hidden="true"></i>
+                                    Erase the whole of @year.Year
+                                </button>
+                            </form>
+                        </div>
+                    </details>
+                }
+            </div>
+        </section>
+
+        @* Set apart, because it is a different size of decision from the ones above. *@
+        <section class="card mb-10 border-danger">
+            <h2 class="mt-0 mb-1 text-xl">Erase everything for @scope</h2>
+            <p class="mt-0 mb-4 text-sm text-fg-muted">
+                Every figure you have ever saved for @scope, from every month of every year:
+                @inventory.TotalSnapshots in all. This is the one that leaves you with nothing.
+            </p>
+
+            <form method="post" asp-page-handler="ClearAll"
+                  data-confirm="This erases all @inventory.TotalSnapshots @(inventory.TotalSnapshots == 1 ? "figure" : "figures") you have ever saved for @scope, and every note you wrote with them. There is no undo and we keep no copy. You will be starting from nothing."
+                  data-confirm-title="Erase everything for @scope?"
+                  data-confirm-ok="Erase everything"
+                  data-confirm-phrase="@(Model.AccountId is null ? ManageModel.ErasePhrase : null)">
+                <input type="hidden" name="accountId" value="@Model.AccountId"/>
+                <button type="submit" class="btn btn-solid tone-danger">
+                    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+                    Erase everything for @scope
+                </button>
+            </form>
+        </section>
+    }
+}

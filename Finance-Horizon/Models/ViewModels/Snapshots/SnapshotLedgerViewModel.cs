@@ -24,8 +24,20 @@ public class SnapshotLedgerViewModel
     public string? AccountClosedDateDisplay => AccountClosedDate?.ToLocalTime().ToString("d");
     
     public decimal Value { get; }
+    public string ValueDisplay => Value.ToString("C");
+
     public decimal? DiffToLastMonth { get; private set; } = null;
     public decimal? DiffToLastYear { get; private set; } = null;
+
+    /// <summary>
+    /// Whether a rise in this figure is good news. A balance going up is. A credit card's clearing amount
+    /// going up is more money owed, so it is not, and a difference on a credit row therefore reads the
+    /// opposite way round to one on an account row.
+    /// </summary>
+    public bool IsRiseAnImprovement => SnapshotType != SnapshotType.Credit;
+
+    public SnapshotDifference LastMonthChange => new(DiffToLastMonth, IsRiseAnImprovement);
+    public SnapshotDifference LastYearChange => new(DiffToLastYear, IsRiseAnImprovement);
     
     public IReadOnlyList<SnapshotNote> Notes { get; set; } = [];
 

@@ -95,6 +95,17 @@
     <div class="modal">
         <h3 class="modal__title" id="confirmModalTitle" data-confirm-title>Are you sure?</h3>
         <p class="modal__body" data-confirm-body></p>
+
+        @* Shown only for a form carrying data-confirm-phrase, which holds the button until the words are
+           typed. For something that takes everything at once, a single click is too small a gesture. *@
+        <div class="mb-4" data-confirm-phrase-wrap hidden>
+            <label class="form-label" for="confirmPhrase">
+                Type <strong data-confirm-phrase-text></strong> below to continue
+            </label>
+            <input class="form-control" id="confirmPhrase" type="text" autocomplete="off"
+                   spellcheck="false" data-confirm-phrase-input/>
+        </div>
+
         <div class="modal__actions">
             <button type="button" class="btn btn-soft" data-modal-close>Cancel</button>
             <button type="button" class="btn btn-solid tone-danger" data-confirm-ok>Delete</button>

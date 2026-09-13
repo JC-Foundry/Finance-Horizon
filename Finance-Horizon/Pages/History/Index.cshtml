@@ -1,12 +1,38 @@
-@page
+@page "{year:int?}"
 @using Finance_Horizon.Enums
 @using Finance_Horizon.Extensions
+@using Finance_Horizon.Helpers
+@using Finance_Horizon.Models
 @model Finance_Horizon.Pages.History.IndexModel
 @{
     Layout = "_SidebarLayout";
     ViewData.SetTitle("History");
     ViewData.SetDescription("Everything you have recorded, month by month.");
     ViewData.SetSection(ViewSection.History);
+
+    var ledger = Model.Ledger;
+    var lastYear = ledger.Year - 1;
+
+    // Enough to tell two notes apart in a row. The full text rides along as a tooltip.
+    const int NotePreviewLength = 120;
+}
+
+@functions {
+    // How a month stands, as an icon, a text colour, a tone and a word. Written here rather than on the
+    // record: the icon set and the colour scale are the page's business, not the ledger's, and a Tailwind
+    // utility named in C# would never reach the stylesheet.
+    private static (string Icon, string Colour, string Tone, string Label) StatusOf(SnapshotLedgerMonth month)
+    {
+        if (month.HasNoAccounts)
+            return ("bi bi-dash-circle", "text-fg-subtle", "tone-secondary", "No accounts");
+
+        if (month.IsComplete)
+            return ("bi bi-check-circle-fill", "text-success", "tone-success", "Complete");
+
+        return month.IsPartlyRecorded
+            ? ("bi bi-exclamation-circle-fill", "text-warning", "tone-warning", "Part recorded")
+            : ("bi bi-x-circle-fill", "text-danger", "tone-danger", "Not recorded");
+    }
 }
 
 <div class="page-header">
@@ -16,30 +42,275 @@
     </div>
 </div>
 
-@* A stopgap until the ledger below exists and offers each missing month its own way in. *@
-<div class="card mb-6 max-w-xl">
-    <form method="post" asp-page-handler="FillIn" class="flex flex-col gap-4">
-        <div>
-            <h2 class="m-0 text-lg">Fill in an earlier month</h2>
-            <p class="mt-1 mb-0 text-sm text-fg-muted">
-                Missed a month? Choose it here and you will be taken through your accounts for it, one at a time.
-            </p>
-        </div>
+<alert type="Success" message="@Model.StatusMessage" dismissible="false"/>
 
-        <div>
-            <label class="form-label" asp-for="Month">Month</label>
-            <input class="form-control" asp-for="Month" type="month"
-                   min="@Finance_Horizon.Pages.History.IndexModel.EarliestMonth" max="@Model.LatestMonth"/>
-            <span asp-validation-for="Month"></span>
-        </div>
+@* Why a month was refused, in the recorder's own words. The design system already styles ASP.NET's
+   validation classes, and hides the summary outright while model state is valid. *@
+<div asp-validation-summary="All" class="alert alert-accent alert-danger"></div>
 
-        <div>
-            <button type="submit" class="btn btn-solid">
-                Start
-                <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            </button>
+@* The year and its months, pinned below the top bar from xl up, which is the only width where the strip
+   is a single row. Below that it would hold two to four rows of tiles against the top of the screen, so it
+   scrolls away like anything else. bg-canvas matches the page, so content passes behind rather than
+   through it. The offset is the top bar's own token rather than a repeated measurement. *@
+<div class="mb-8 bg-canvas pb-3 xl:sticky xl:top-[var(--app-topbar-height)] xl:z-20 xl:border-b xl:border-edge xl:pt-3">
+
+    @* A bordered bar rather than loose text. The year is what the whole page is about, and the arrows
+       belong to it rather than floating beside it. *@
+    <div class="mb-4 flex justify-center">
+        <div class="inline-flex items-center gap-2 rounded-lg border border-edge bg-surface p-1.5">
+            @if (Model.PreviousYear is { } previousYear)
+            {
+                <a class="icon-btn" asp-page="./Index" asp-route-year="@previousYear"
+                   title="@previousYear" aria-label="Go to @previousYear">
+                    <i class="bi bi-chevron-left text-lg" aria-hidden="true"></i>
+                </a>
+            }
+            else
+            {
+                @* Kept in place rather than dropped, so the year does not shift sideways at either end of
+                   the range. A real disabled button: it takes itself out of the tab order, and site.css
+                   takes the hover off it. *@
+                <button type="button" class="icon-btn" disabled aria-label="No earlier years">
+                    <i class="bi bi-chevron-left text-lg" aria-hidden="true"></i>
+                </button>
+            }
+
+            <h2 class="m-0 px-3 text-2xl font-semibold tracking-tight tabular-nums">@ledger.Year</h2>
+
+            @if (Model.NextYear is { } nextYear)
+            {
+                <a class="icon-btn" asp-page="./Index" asp-route-year="@nextYear"
+                   title="@nextYear" aria-label="Go to @nextYear">
+                    <i class="bi bi-chevron-right text-lg" aria-hidden="true"></i>
+                </a>
+            }
+            else
+            {
+                <button type="button" class="icon-btn" disabled aria-label="No later years">
+                    <i class="bi bi-chevron-right text-lg" aria-hidden="true"></i>
+                </button>
+            }
         </div>
-    </form>
+    </div>
+
+    @* Calendar order, unlike the ledger below it: a strip of twelve months reads January to December, while
+       a record reads newest first. Plain anchors in a nav rather than a list, so each keeps its link role. *@
+    <nav class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12"
+         aria-label="Jump to a month">
+    @foreach (var (month, isToCome) in Model.NavMonths)
+    {
+        if (isToCome)
+        {
+            @* Not a link: the month has not happened yet, so there is nothing below to jump to. A dash
+               rather than a cross, because nothing is missing from it. *@
+            <div class="flex flex-col items-center gap-1 rounded-lg border border-edge bg-surface px-2 py-3 text-center">
+                <i class="bi bi-dash text-lg text-fg-subtle" aria-hidden="true"></i>
+                <span class="text-sm font-medium text-fg-subtle">@month.MonthShortName</span>
+                <span class="text-xs text-fg-subtle">Not yet</span>
+            </div>
+        }
+        else
+        {
+            var status = StatusOf(month);
+
+            <a class="flex flex-col items-center gap-1 rounded-lg border border-edge bg-surface px-2 py-3 text-center no-underline transition-colors hover:bg-surface-2"
+               href="#month-@month.Month">
+                <i class="@status.Icon @status.Colour text-lg" aria-hidden="true"></i>
+                <span class="text-sm font-medium">@month.MonthShortName</span>
+                <span class="text-xs text-fg-muted">
+                    @(month.HasNoAccounts ? "None open" : $"{month.RecordedCount} of {month.ExpectedCount}")
+                </span>
+                <span class="sr-only">@status.Label</span>
+            </a>
+        }
+    }
+    </nav>
 </div>
 
-<p class="text-sm text-fg-muted">The snapshot ledger is not built yet.</p>
+@* Reachable once the ledger can be moved between years: every month of a year ahead of the open window
+   is excluded, which would otherwise leave the page bare below the strip. *@
+@if (Model.LedgerMonths.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-hourglass empty-state__icon" aria-hidden="true"></i>
+        <p class="m-0">
+            None of @ledger.Year has been reached yet. A month appears here once the snapshot window has
+            moved on to it.
+        </p>
+    </div>
+}
+
+@* Months after the open window are absent rather than empty: they have not happened, so there is nothing
+   to show and nothing to fill in. The nav above still marks them. *@
+@foreach (var (month, isOpenWindow) in Model.LedgerMonths)
+{
+    var status = StatusOf(month);
+
+    @* scroll-mt clears whatever is pinned above, so a month jumped to lands below it rather than under it:
+       the top bar alone below xl, and the top bar plus the year and strip from xl up. *@
+    <section id="month-@month.Month" class="mb-10 scroll-mt-20 xl:scroll-mt-[14rem]">
+        <div class="mb-3 flex flex-wrap items-center gap-3 border-b border-edge pb-3">
+            @* h3 because the year above it is the h2. Sized by the utility, so the level carries the
+               structure without changing how it looks. *@
+            <h3 class="m-0 text-xl">@month.MonthName @ledger.Year</h3>
+
+            <span class="badge badge-soft @status.Tone">
+                <i class="@status.Icon" aria-hidden="true"></i>
+                @status.Label
+            </span>
+
+            @if (!month.HasNoAccounts)
+            {
+                <span class="text-sm text-fg-muted">@month.RecordedCount of @month.ExpectedCount recorded</span>
+            }
+
+            @if (month.HasGaps && isOpenWindow)
+            {
+                @* This is the month Record Snapshot is asking for, and the recorder refuses to open a
+                   backfill session for it, so the action points where it actually belongs. *@
+                <a class="btn btn-soft btn-sm ml-auto" asp-page="@NavHelper.SnapshotsIndexPage">
+                    <i class="bi bi-journal-plus" aria-hidden="true"></i>
+                    Record @month.MonthName
+                </a>
+            }
+            else if (month.HasGaps)
+            {
+                @* The only route back into a month whose window has closed. *@
+                @* The year travels explicitly rather than relying on it being an ambient route value. *@
+                <form method="post" asp-page-handler="FillIn" asp-route-year="@Model.Year" class="ml-auto">
+                    <input type="hidden" name="month" value="@month.Month"/>
+                    <button type="submit" class="btn btn-soft btn-sm">
+                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                        @(month.IsPartlyRecorded ? "Continue" : "Fill in") @month.MonthName
+                    </button>
+                </form>
+            }
+        </div>
+
+        @if (month.HasNoAccounts)
+        {
+            <div class="empty-state">
+                <i class="bi bi-wallet2 empty-state__icon" aria-hidden="true"></i>
+                <p class="m-0">
+                    None of your accounts were open during @month.MonthName, so there is nothing to record for it.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* break-words is inherited, so one class on the table wraps every cell rather than each
+                   needing its own. It only breaks a run that cannot fit, so ordinary text still wraps
+                   between words. *@
+                @* The min-width is what gives Account and Notes a floor. Under table-fixed a cell's own
+                   min-width is not reliably honoured, but both columns are sized from the table, so a
+                   minimum here reaches them: at 900px Account holds 180px and Notes the same. Below that
+                   the wrapper scrolls rather than the money columns being squeezed. *@
+                <table class="table table-hover table-fixed break-words min-w-[900px]">
+                    <thead>
+                    @* table-fixed takes its column widths from this row. The middle columns are fixed,
+                       since a badge and a money figure have a known widest form. Account is a share of the
+                       table so it grows with the viewport. Notes is given no width at all, which is what
+                       makes it absorb whatever is left: a percentage here would resolve against the whole
+                       table rather than the remainder, and over-constrain the row. *@
+                    <tr>
+                        <th class="w-1/5">Account</th>
+                        <th class="w-[120px]">Type</th>
+                        <th class="w-[130px] text-right">Value</th>
+                        @* The month before this one, which for January is last year's December. *@
+                        <th class="w-[140px] text-right">
+                            vs @month.PreviousMonthShortName@(month.PreviousMonthIsLastYear ? $" {lastYear}" : null)
+                        </th>
+                        <th class="w-[150px] text-right">vs @month.MonthShortName @lastYear</th>
+                        <th>Notes</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var snapshot in month.Snapshots)
+                    {
+                        <tr>
+                            <td class="font-medium">
+                                @snapshot.AccountName
+
+                                @if (snapshot.IsAccountClosed)
+                                {
+                                    @* Closing an account keeps its history, so it still has rows here. *@
+                                    <span class="badge badge-soft tone-secondary ml-2">
+                                        <i class="bi bi-lock" aria-hidden="true"></i>
+                                        Closed @snapshot.AccountClosedDateDisplay
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft @snapshot.AccountType.Tone()">
+                                    <i class="@snapshot.AccountType.Icon()" aria-hidden="true"></i>
+                                    @snapshot.AccountTypeDisplay
+                                </span>
+                            </td>
+
+                            <td class="text-right font-medium tabular-nums">@snapshot.ValueDisplay</td>
+
+                            <td class="text-right tabular-nums">
+                                <partial name="_SnapshotDifference" model="snapshot.LastMonthChange"/>
+                            </td>
+
+                            <td class="text-right tabular-nums">
+                                <partial name="_SnapshotDifference" model="snapshot.LastYearChange"/>
+                            </td>
+
+                            <td class="text-fg-muted">
+                                @foreach (var note in snapshot.Notes)
+                                {
+                                    <span class="flex items-start gap-1.5 text-sm" title="@note.Note">
+                                        <i class="bi bi-sticky mt-0.5 shrink-0" aria-hidden="true"></i>
+                                        <span>@note.Note.Truncate(NotePreviewLength)</span>
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+
+                    @* The gaps, kept inside the record rather than beside it, so a month reads as what it
+                       holds and what it is still missing in one pass. *@
+                    @foreach (var account in month.MissingAccounts)
+                    {
+                        <tr class="text-fg-subtle">
+                            <td>@account.Name</td>
+
+                            @* Muted rather than the account's own tone, so a gap does not compete with a row
+                               that actually holds a figure. *@
+                            <td>
+                                <span class="badge badge-soft tone-secondary">
+                                    <i class="@account.AccountType.Icon()" aria-hidden="true"></i>
+                                    @account.AccountTypeDisplay
+                                </span>
+                            </td>
+
+                            @* The icon alone: a label here wraps at this column's width, and widening the
+                               column for a row that holds no figure is the wrong trade. Same mark the
+                               snapshot overview uses. *@
+                            <td class="text-right">
+                                <i class="bi bi-x-circle-fill text-lg text-danger" aria-hidden="true"></i>
+                                <span class="sr-only">Not recorded</span>
+                            </td>
+
+                            @* The dash is decoration, so the cell keeps a readable name rather than being
+                               hidden outright, which would leave the row a cell short of its header. *@
+                            <td class="text-right">
+                                <span aria-hidden="true">&ndash;</span>
+                                <span class="sr-only">No figure</span>
+                            </td>
+                            <td class="text-right">
+                                <span aria-hidden="true">&ndash;</span>
+                                <span class="sr-only">No figure</span>
+                            </td>
+                            <td></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

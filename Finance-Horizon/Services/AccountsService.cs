@@ -98,15 +98,29 @@ public class AccountsService
     /// opened, since accounts are often added precisely to fill in the months before.
     /// </remarks>
     public async Task<List<FinanceAccount>> GetFinanceAccountEntitiesOpenDuring(ushort year, ushort month)
-    {
-        var monthStart = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
-        return await _repos.GetRepository<FinanceAccount>()
-            .AsQueryable().AsNoTracking()
-            .Where(a => !a.IsDeleted || a.DeletedUtc >= monthStart)
-            .OrderBy(a => a.AccountType)
-            .ThenBy(a => a.Name)
+        => await QueryAccountsOpenOnOrAfter(new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc))
             .ToListAsync();
-    }
+
+    /// <summary>
+    /// The accounts open for at least part of a year, on the same rule as the month overload.
+    /// </summary>
+    /// <remarks>
+    /// For a caller that needs every month of a year at once. Narrowing the result to one of those months is
+    /// then an in-memory filter on the closure date against that month's first day, rather than twelve more
+    /// round trips.
+    /// </remarks>
+    public async Task<List<FinanceAccount>> GetFinanceAccountEntitiesOpenDuringYear(ushort year)
+        => await QueryAccountsOpenOnOrAfter(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc))
+            .ToListAsync();
+
+    // Open, or closed no earlier than the period began. Deliberately not FilterDeleted: closed accounts are
+    // wanted here, and which of them count is decided by the date rather than by the flag.
+    private IQueryable<FinanceAccount> QueryAccountsOpenOnOrAfter(DateTime periodStart)
+        => _repos.GetRepository<FinanceAccount>()
+            .AsQueryable().AsNoTracking()
+            .Where(a => !a.IsDeleted || a.DeletedUtc >= periodStart)
+            .OrderBy(a => a.AccountType)
+            .ThenBy(a => a.Name);
 
     #endregion
 

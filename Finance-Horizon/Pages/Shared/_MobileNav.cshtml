@@ -1,14 +1,12 @@
 @using Finance_Horizon.Enums
 @using Finance_Horizon.Helpers
-@using Finance_Horizon.Models
 @using Finance_Horizon.Services
 @inject AccountLinkService AccountLinks
 @model ViewSection
 @{
-    var rail = NavHelper.RailFor(Model);
+    // The rail arrives complete, dividers included, so this panel and the desktop rail cannot drift apart.
+    var rail = NavHelper.RailFor(Model, ViewContext.RouteData.Values, AccountLinks.Manage);
     var currentSection = NavHelper.Sections.FirstOrDefault(s => NavHelper.IsSectionActive(Model, s));
-
-    List<NavLink> accountLinks = [new("Account Settings", "bi bi-person-gear", null, AccountLinks.Manage)];
 }
 
 @* Both levels of navigation in one panel: the sections that live in the top bar on desktop, then the
@@ -39,12 +37,6 @@
 
             <nav class="app-nav__group" aria-label="@Model section">
                 <partial name="_NavList" model="rail"/>
-
-                @if (Model is ViewSection.Settings)
-                {
-                    <hr class="app-rail__divider"/>
-                    <partial name="_NavList" model="accountLinks"/>
-                }
             </nav>
         }
     </div>

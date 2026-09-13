@@ -31,9 +31,37 @@
         var titleEl = modal.querySelector("[data-confirm-title]");
         var bodyEl = modal.querySelector("[data-confirm-body]");
         var okBtn = modal.querySelector("[data-confirm-ok]");
+        var phraseWrap = modal.querySelector("[data-confirm-phrase-wrap]");
+        var phraseInput = modal.querySelector("[data-confirm-phrase-input]");
+        var phraseText = modal.querySelector("[data-confirm-phrase-text]");
         var defaultTitle = titleEl ? titleEl.textContent : "";
         var defaultOk = okBtn ? okBtn.textContent : "";
         var pending = null;
+        var requiredPhrase = null;
+
+        // Compared without case or surrounding space: the point is a deliberate act of typing, not a
+        // spelling test.
+        function phraseMatches() {
+            if (requiredPhrase === null) return true;
+            if (!phraseInput) return false;
+            return phraseInput.value.trim().toLowerCase() === requiredPhrase.trim().toLowerCase();
+        }
+
+        function syncOk() {
+            if (okBtn) okBtn.disabled = !phraseMatches();
+        }
+
+        // Called for every form, so a form without a phrase clears whatever the last one asked for rather
+        // than inheriting a disabled button.
+        function setPhrase(phrase) {
+            requiredPhrase = phrase || null;
+            if (phraseWrap) phraseWrap.hidden = requiredPhrase === null;
+            if (phraseText) phraseText.textContent = requiredPhrase || "";
+            if (phraseInput) phraseInput.value = "";
+            syncOk();
+        }
+
+        if (phraseInput) phraseInput.addEventListener("input", syncOk);
 
         // Capture phase, so the submit is stopped before anything else can act on it.
         document.addEventListener("submit", function (event) {
@@ -49,16 +77,21 @@
             if (bodyEl) bodyEl.textContent = message;
             if (titleEl) titleEl.textContent = form.getAttribute("data-confirm-title") || defaultTitle;
             if (okBtn) okBtn.textContent = form.getAttribute("data-confirm-ok") || defaultOk;
+            setPhrase(form.getAttribute("data-confirm-phrase"));
 
             modal.classList.add("open");
+            if (requiredPhrase !== null && phraseInput) phraseInput.focus();
         }, true);
 
         if (okBtn) {
             okBtn.addEventListener("click", function () {
-                if (!pending) return;
+                // Belt and braces: the button is disabled until the phrase matches, but a click that
+                // arrives anyway must not get through on the strength of the markup alone.
+                if (!pending || !phraseMatches()) return;
 
                 var form = pending;
                 pending = null;
+                setPhrase(null);
                 modal.classList.remove("open");
 
                 // Flagged before resubmitting, so the listener above lets it through this time.
@@ -72,8 +105,10 @@
         // was no, so the form being held is released rather than left waiting for the next Confirm.
         modal.addEventListener("click", function (event) {
             var target = event.target;
-            if (target === modal || (target.closest && target.closest("[data-modal-close]")))
+            if (target === modal || (target.closest && target.closest("[data-modal-close]"))) {
                 pending = null;
+                setPhrase(null);
+            }
         });
     }
 

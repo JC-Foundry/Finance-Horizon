@@ -19,6 +19,7 @@ public static class ServiceRegistration
         services.AddScoped<SnapshotQueryService>();
         services.AddScoped<SnapshotRecordCache>();
         services.AddScoped<SnapshotRecordService>();
+        services.AddScoped<SnapshotLedgerService>();
 
         // Sessions for filling in an earlier month have to outlive the request that starts them.
         services.AddSingleton<HistoricalSnapshotSessions>();

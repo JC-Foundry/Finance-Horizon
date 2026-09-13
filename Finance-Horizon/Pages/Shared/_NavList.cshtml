@@ -1,26 +1,29 @@
+@using Finance_Horizon.Helpers
 @using Finance_Horizon.Models
 @model IReadOnlyList<NavLink>
-@{
-    // Active state from the route's page path rather than the request URL: a page knows its own
-    // identity, whereas a URL match has to guess about trailing segments and query strings.
-    var currentPage = ViewContext.RouteData.Values["page"] as string;
-}
 
 @foreach (var link in Model)
 {
-    var active = link.Page is not null
-                 && string.Equals(link.Page, currentPage, StringComparison.OrdinalIgnoreCase);
-
-    if (link.Page is not null)
+    @* Active state from the route rather than the request URL: a page knows its own identity, whereas a
+       URL match has to guess about trailing segments and query strings. NavHelper compares the route
+       values too, since one page can appear in a rail more than once. *@
+    if (link.IsDivider)
     {
+        <hr class="app-rail__divider"/>
+    }
+    else if (link.Page is not null)
+    {
+        var active = NavHelper.IsCurrent(link, ViewContext.RouteData.Values);
+
         <a class="nav-link app-nav__link @(active ? "active" : null)"
            asp-page="@link.Page"
+           asp-all-route-data="@NavHelper.RouteDataFor(link, ViewContext.RouteData.Values)"
            aria-current="@(active ? "page" : null)">
             <i class="@link.Icon" aria-hidden="true"></i>
             <span>@link.Label</span>
         </a>
     }
-    else
+    else if (link.Href is not null)
     {
         @* Leaves the application, so a plain href, no active state, and a new tab so the application
            stays open behind it. *@
@@ -30,5 +33,14 @@
             <i class="bi bi-box-arrow-up-right app-nav__external" aria-hidden="true"></i>
             <span class="sr-only">(opens in a new tab)</span>
         </a>
+    }
+    else
+    {
+        @* Nowhere to go yet. Shown so the section reads whole, but drawn as unavailable rather than as a
+           link to an address that does not resolve. *@
+        <span class="nav-link app-nav__link disabled" aria-disabled="true">
+            <i class="@link.Icon" aria-hidden="true"></i>
+            <span>@link.Label</span>
+        </span>
     }
 }

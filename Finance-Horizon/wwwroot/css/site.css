@@ -63,6 +63,24 @@
     margin-bottom: 1.25rem;
 }
 
+/* ---- Disabled icon button ---------------------------------------------
+   .icon-btn is drawn for a live control and lights up on hover whatever its
+   state, so a disabled one still looks pressable. The fill and the pointer
+   are taken back off it, leaving a marker rather than a button.
+
+   Used where an arrow has to keep its place at the end of a range so the
+   thing between the arrows does not shift sideways.
+   ----------------------------------------------------------------------- */
+.icon-btn:disabled {
+    color: var(--color-fg-subtle);
+    cursor: default;
+}
+
+.icon-btn:disabled:hover {
+    background: transparent;
+    color: var(--color-fg-subtle);
+}
+
 /* =====================================================================
    THE APP SHELL
 

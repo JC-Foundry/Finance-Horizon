@@ -17,6 +17,9 @@ public static class NavHelper
 {
     public const string DashboardPage = "/Dashboard";
     public const string ReportsIndexPage = "/Reports/Index";
+    public const string ReportsAccountsPage = "/Reports/Accounts";
+    public const string ReportsMovementPage = "/Reports/Movement";
+    public const string ReportsRecurringPaymentsPage = "/Reports/Recurring-Payments/Index";
     public const string HistoryIndexPage = "/History/Index";
     public const string ImportHistoryPage = "/History/Import";
     public const string ManageHistoryPage = "/History/Manage";
@@ -58,9 +61,12 @@ public static class NavHelper
         string? accountManageUrl = null)
         => section switch
     {
+        // The overview, then each page of reports. A page not built yet has no page behind it, so its entry draws
+        // disabled until it has.
         ViewSection.Reports =>
         [
-            new("Overview", "bi bi-grid", ReportsIndexPage)
+            new("Overview", "bi bi-grid", ReportsIndexPage),
+            ..Models.Reports.ReportPages.All.Select(page => new NavLink(page.Title, page.Icon, page.Page))
         ],
         ViewSection.History => HistoryRail(routeValues),
         ViewSection.Settings => SettingsRail(accountManageUrl),

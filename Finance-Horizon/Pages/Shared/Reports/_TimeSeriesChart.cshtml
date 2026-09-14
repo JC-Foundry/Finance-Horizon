@@ -1,0 +1,196 @@
+@using System.Globalization
+@using System.Net
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Models.Reports
+@using Syncfusion.EJ2.Charts
+@model TimeSeriesChart
+@{
+    // Unique per render, since a page draws several charts and a refresh draws them again
+    var chartId = $"chart-{Guid.NewGuid():N}";
+    var monthly = Model.Interval == ReportRangeKind.Months;
+
+    // The chart's height, and the space held for it while it has not been drawn or is being redrawn. Without that
+    // space the page shortens for a moment, the browser pulls the scroll position up to fit, and the page jumps.
+    const string chartHeight = "320px";
+
+    // Counted in months either way, twelve at a time for a rolling year, so every period is measured from the range's
+    // first month rather than from the start of a calendar year
+    var interval = monthly ? 1 : 12;
+    var labelFormat = monthly ? "MMM yy" : "MMM yyyy";
+
+    // Currency follows the server's culture, as every other figure does. The chart formats on the client, so the symbol
+    // is written into the format rather than left to a currency format the client would read in its own culture
+    var valueFormat = $"{CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol}{{value}}";
+
+    // Zero where the chart is about level. Only where nothing is below it: a fixed floor would cut off an overdrawn
+    // figure, and there the axis is left to fit
+    object? valueMinimum = Model.ValueAxisFromZero && Model.HasPoints
+                           && Model.Series.SelectMany(s => s.Points).All(p => p.Value >= 0)
+        ? 0
+        : null;
+
+    // A chart in columns gives every period a slot of its own. A month with no column still shows as an empty slot, and
+    // no column is cut in half against either end of the axis, which a date axis held to the range's bounds would do.
+    // Everything else is plotted against dates, so a line joins across a gap.
+    var inColumns = Model.Series.Any(s => s.Style is TimeSeriesStyle.Column or TimeSeriesStyle.StackedColumn);
+
+    var slots = new List<DateTime>();
+    for (var period = Model.From; period <= Model.To; period = period.AddMonths(interval))
+        slots.Add(period);
+}
+
+@functions {
+    // Faint series are context for another; filled areas are see-through so the grid and any line over them still read.
+    // Stacked layers never overlap, so they stay nearly solid and their colours stay easy to tell apart.
+    private const double FaintOpacity = 0.25;
+    private const double AreaOpacity = 0.55;
+    private const double StackedOpacity = 0.85;
+
+    // How much fainter each step further back is drawn, such as each earlier year
+    private const double DistanceFade = 0.25;
+
+    /// <summary>One point as the chart reads it.</summary>
+    /// <param name="X">A date on a date axis, or a period's label in a chart of columns.</param>
+    /// <param name="Value">Null for an empty slot in a chart of columns.</param>
+    public sealed record ChartDatum(object X, decimal? Value, string? Tooltip, string? Colour);
+
+    private static ChartSeriesType SeriesTypeOf(TimeSeriesStyle style) => style switch
+    {
+        TimeSeriesStyle.Line => ChartSeriesType.Line,
+        TimeSeriesStyle.Spline => ChartSeriesType.Spline,
+        TimeSeriesStyle.StepLine => ChartSeriesType.StepLine,
+        TimeSeriesStyle.Area => ChartSeriesType.Area,
+        TimeSeriesStyle.SplineArea => ChartSeriesType.SplineArea,
+        TimeSeriesStyle.StepArea => ChartSeriesType.StepArea,
+        TimeSeriesStyle.Column => ChartSeriesType.Column,
+        TimeSeriesStyle.StackedArea => ChartSeriesType.StackingArea,
+        TimeSeriesStyle.StackedColumn => ChartSeriesType.StackingColumn,
+        TimeSeriesStyle.StackedStepArea => ChartSeriesType.StackingStepArea,
+        _ => throw new InvalidOperationException($"No chart series type draws {style}.")
+    };
+
+    private static bool IsStacked(TimeSeriesStyle style)
+        => style is TimeSeriesStyle.StackedArea or TimeSeriesStyle.StackedColumn or TimeSeriesStyle.StackedStepArea;
+
+    private static bool IsArea(TimeSeriesStyle style)
+        => style is TimeSeriesStyle.Area or TimeSeriesStyle.SplineArea or TimeSeriesStyle.StepArea;
+
+    private static double OpacityOf(ReportSeries series)
+    {
+        var opacity = series.Emphasis == SeriesEmphasis.Faint ? FaintOpacity
+            : IsStacked(series.Style) ? StackedOpacity
+            : IsArea(series.Style) ? AreaOpacity
+            : 1;
+
+        // Never fainter than a faint series, so the furthest year back still reads
+        return Math.Max(FaintOpacity, opacity - series.Distance * DistanceFade);
+    }
+
+    // In columns every slot is present, with no value where nothing was recorded, which leaves it empty. Otherwise only
+    // the points recorded, so a line joins across a gap.
+    private static IReadOnlyList<ChartDatum> DataFor(ReportSeries series, bool inColumns, IReadOnlyList<DateTime> slots,
+        string labelFormat)
+    {
+        if (!inColumns)
+            return series.Points.Select(p => DatumOf(p.Date, p)).ToList();
+
+        var byPeriod = series.Points.ToDictionary(p => p.Date);
+
+        return slots
+            .Select(slot => byPeriod.TryGetValue(slot, out var point)
+                ? DatumOf(slot.ToString(labelFormat), point)
+                : new ChartDatum(slot.ToString(labelFormat), null, null, null))
+            .ToList();
+    }
+
+    private static ChartDatum DatumOf(object x, ReportPoint point)
+        => new(x, point.Value, string.Join("<br/>", point.Tooltip),
+            point.Colour is null ? null : $"var(--color-{point.Colour})");
+}
+
+<div class="card">
+    <div class="mb-3">
+        <h3 class="m-0 text-lg">@Model.Title</h3>
+        @if (Model.Subtitle is not null)
+        {
+            <p class="m-0 text-sm text-fg-muted">@Model.Subtitle</p>
+        }
+    </div>
+
+    @* Shown even when the chart is empty, since what was chosen may be why it is. *@
+    <partial name="Reports/_ReportPickers" model="Model.Pickers"/>
+
+    @if (!Model.HasPoints)
+    {
+        <div class="empty-state">
+            <i class="bi bi-graph-up empty-state__icon" aria-hidden="true"></i>
+            <p class="m-0">Nothing has been recorded in this range yet.</p>
+        </div>
+    }
+    else
+    {
+        @* A date axis is given the range's bounds rather than fitting the data, so a month missing at either end still
+           shows as an empty slot. load and pointRender resolve the theme colours; see wwwroot/js/charts.js. The
+           sanitiser stays on, since tooltips carry notes typed by the user. The height is held by the wrapper as well
+           as the chart; see chartHeight above. *@
+        <div style="min-height: @chartHeight">
+            <ejs-chart id="@chartId" theme="TailwindDark" background="transparent" height="@chartHeight"
+                       load="fhChartLoad" pointRender="fhChartPointRender" enableHtmlSanitizer="true">
+                @if (inColumns)
+                {
+                    <e-chart-primaryxaxis valueType="Category" labelPlacement="BetweenTicks" interval="1">
+                    </e-chart-primaryxaxis>
+                }
+                else
+                {
+                    <e-chart-primaryxaxis valueType="DateTime" intervalType="Months" interval="@interval"
+                                          labelFormat="@labelFormat"
+                                          minimum="@Model.From" maximum="@Model.To" edgeLabelPlacement="Shift">
+                    </e-chart-primaryxaxis>
+                }
+                <e-chart-primaryyaxis labelFormat="@valueFormat" minimum="@valueMinimum"></e-chart-primaryyaxis>
+                <e-chart-tooltipsettings enable="true"></e-chart-tooltipsettings>
+                <e-chart-legendsettings visible="@(Model.Series.Count > 1)"></e-chart-legendsettings>
+
+                @if (Model.Annotations.Count > 0)
+                {
+                    <e-chart-annotations>
+                        @foreach (var annotation in Model.Annotations)
+                        {
+                            // Drawn as markup by the chart, so the account name in it is encoded here
+                            var content = $"<div class=\"chart-annotation\">{WebUtility.HtmlEncode(annotation.Text)}</div>";
+
+                            <e-chart-annotation x="@annotation.Date"
+                                                y="@annotation.Value.ToString(CultureInfo.InvariantCulture)"
+                                                coordinateUnits="Point" region="Series" verticalAlignment="Bottom"
+                                                content="@content">
+                            </e-chart-annotation>
+                        }
+                    </e-chart-annotations>
+                }
+
+                <e-series-collection>
+                    @foreach (var series in Model.Series)
+                    {
+                        // Colour by point only where points differ, such as a movement's columns
+                        var colourField = series.Points.Any(p => p.Colour is not null)
+                            ? nameof(ChartDatum.Colour)
+                            : null;
+
+                        // A marker on every reading, except in a stack, where each layer has a point at every change
+                        // any layer makes and the markers would crowd out the layers themselves
+                        <e-series dataSource="@DataFor(series, inColumns, slots, labelFormat)"
+                                  xName="@nameof(ChartDatum.X)" yName="@nameof(ChartDatum.Value)" name="@series.Name"
+                                  type="@SeriesTypeOf(series.Style)" splineType="Monotonic" width="2"
+                                  opacity="@OpacityOf(series)"
+                                  fill="@(series.Colour is null ? null : $"var(--color-{series.Colour})")"
+                                  pointColorMapping="@colourField"
+                                  tooltipMappingName="@nameof(ChartDatum.Tooltip)" tooltipFormat="${point.tooltip}"
+                                  marker="@(new ChartMarkerSettings { Visible = !IsStacked(series.Style) })">
+                        </e-series>
+                    }
+                </e-series-collection>
+            </ejs-chart>
+        </div>
+    }
+</div>

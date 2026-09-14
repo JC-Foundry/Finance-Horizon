@@ -1,0 +1,81 @@
+@using Finance_Horizon.Models.InputModels
+@using Finance_Horizon.Models.Reports
+@model ReportView
+@{
+    var report = Model.Report;
+    var definition = report.Definition;
+    var filter = report.Filter;
+}
+
+@* One report, with its own filters. Changing one posts this report's filter and swaps this section for the answer;
+   see wwwroot/js/reports.js. The pickers beside each chart are read from their components rather than this form. *@
+<section class="mb-12" data-report="@definition.Id">
+    <form method="post" asp-page-handler="Report" data-report-form
+          class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-edge pb-4">
+        <input type="hidden" name="@nameof(ReportFilterInput.ReportId)" value="@definition.Id"/>
+
+        <div>
+            <h2 class="m-0 text-xl">@definition.Title</h2>
+            <p class="m-0 mt-1 text-sm text-fg-muted">@definition.Question</p>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-3">
+            @if (definition.HasRange)
+            {
+                var rangeId = $"{definition.Id}-range";
+
+                <div class="form-group m-0">
+                    <label class="form-label" for="@rangeId">Range</label>
+                    <select class="form-select" id="@rangeId" name="@nameof(ReportFilterInput.Range)">
+                        @foreach (var range in definition.Ranges)
+                        {
+                            <option value="@range.Slug" selected="@(range == filter.Range)">@range.Display</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            @foreach (var option in definition.Options)
+            {
+                var optionId = $"{definition.Id}-{option.Key}";
+
+                <div class="form-group m-0">
+                    <label class="form-label" for="@optionId">@option.Label</label>
+                    <select class="form-select" id="@optionId"
+                            name="@($"{nameof(ReportFilterInput.Options)}[{option.Key}]")">
+                        @foreach (var choice in option.Choices)
+                        {
+                            <option value="@choice.Value" selected="@(filter.Options[option.Key] == choice.Value)">
+                                @choice.Label
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+    </form>
+
+    @* Shown by reports.js when a refresh fails, which leaves the report as it was. *@
+    <div class="alert alert-accent alert-danger" role="alert" data-report-error hidden>
+        This report could not be updated. Please try again.
+    </div>
+
+    @if (report.Blocks.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-graph-up empty-state__icon" aria-hidden="true"></i>
+            <p class="m-0">There is nothing to show here yet.</p>
+        </div>
+    }
+    else
+    {
+        <partial name="Reports/_ReportBlocks" model="report.Blocks"/>
+    }
+
+    @* On a whole page the layout's script manager creates every component. A refresh arrives on its own, so it brings
+       the scripts for the components it holds, after them. *@
+    @if (Model.IsRefresh)
+    {
+        <ejs-scripts></ejs-scripts>
+    }
+</section>

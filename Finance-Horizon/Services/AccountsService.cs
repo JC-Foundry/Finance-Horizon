@@ -140,6 +140,17 @@ public class AccountsService
         => await QueryAccountsClosedOnOrAfter(new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc))
             .ToListAsync();
 
+    /// <summary>
+    /// Every account, closed ones included, in the same order as every other account list.
+    /// </summary>
+    /// <remarks>For reporting, where what a closed account means is decided by each report.</remarks>
+    public async Task<List<FinanceAccount>> GetFinanceAccountEntitiesIncludingClosed()
+        => await _repos.GetRepository<FinanceAccount>()
+            .AsQueryable().AsNoTracking()
+            .OrderBy(a => a.AccountType)
+            .ThenBy(a => a.Name)
+            .ToListAsync();
+
     // Open, or closed no earlier than the period began. Deliberately not FilterDeleted: closed accounts are
     // wanted here, and which of them count is decided by the date rather than by the flag.
     private IQueryable<FinanceAccount> QueryAccountsClosedOnOrAfter(DateTime periodStart)

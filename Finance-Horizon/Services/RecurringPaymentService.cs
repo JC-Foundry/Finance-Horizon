@@ -111,6 +111,31 @@ public class RecurringPaymentService
             .FirstOrDefaultAsync();
     }
 
+    /// <summary>
+    /// Every recurring payment, deleted ones included, with its linked account, for reporting.
+    /// </summary>
+    /// <remarks>
+    /// Deleting a payment cancels it, and reports still show what it cost up to then, so deleted payments are wanted
+    /// here rather than filtered out.
+    /// </remarks>
+    public async Task<List<RecurringPayment>> GetRecurringPaymentEntitiesIncludingDeleted()
+        => await _repos.GetRepository<RecurringPayment>()
+            .AsQueryable().AsNoTracking()
+            .Include(r => r.Account)
+            .OrderBy(r => r.Name)
+            .ToListAsync();
+
+    /// <summary>
+    /// Every rate for the given payments, past and future, oldest first.
+    /// </summary>
+    /// <remarks>
+    /// Rates deleted on their own were entered by mistake, and stay out. Rates carry no ownership filter of their own, so
+    /// the ids must come from an owner-scoped query of payments.
+    /// </remarks>
+    public async Task<List<RecurringPaymentRate>> GetRateEntitiesIncludingHistory(params string[] recurringPaymentIds)
+        => await QueryRecurringPaymentRates(true, true, recurringPaymentIds)
+            .ToListAsync();
+
     #endregion
 
 
@@ -132,6 +157,10 @@ public class RecurringPaymentService
         if(!string.IsNullOrEmpty(recurringPayment.Description) && recurringPayment.Description.Length > RecurringPayment.DescriptionMaxLength)
             modelState.AddModelError(nameof(recurringPayment.Description), 
                 $"The description for this recurring payment cannot be longer than {RecurringPayment.DescriptionMaxLength} characters.");
+
+        //Every report works out a payment's cost from its frequency, so one that is not a real frequency is refused
+        if(!Enum.IsDefined(recurringPayment.Occurrence))
+            modelState.AddModelError(nameof(recurringPayment.Occurrence), "Choose how often this payment is made.");
 
         if (!string.IsNullOrEmpty(recurringPayment.AccountId))
         {
@@ -197,28 +226,14 @@ public class RecurringPaymentService
     {
         //Check entity is owned by current user
         recurringPayment.ValidateOwnership(_userInfo);
-        
-        var rates = await QueryRecurringPaymentRates(false, true, recurringPayment.Id)
-            .ToListAsync();
 
-        await _repos.BeginTransactionAsync();
-        try
-        {
-            await _repos.GetRepository<RecurringPaymentRate>()
-                .SoftDeleteRangeAsync(rates, saveNow: false);
-            
-            await _repos.GetRepository<RecurringPayment>()
-                .SoftDeleteAsync(recurringPayment, saveNow: false);
-            
-            await _repos.CommitTransactionAsync();
-            return true;
-        }
-        catch (Exception ex)
-        {
-            await _repos.RollbackTransactionAsync();
-            _logger.LogError(ex, "Unable to soft delete recurring payment {Id} and it's rates.", recurringPayment.Id);
-            return false;
-        }
+        //Rates are left alone. Deleting a payment cancels it, and reports still read its rates up to the day it was
+        //deleted, so a deleted rate only ever means one entered by mistake. Settings only reaches rates through an active
+        //payment, so a deleted payment's rates stay out of sight there, while reports read them on purpose.
+        //A single soft delete, so no transaction: nothing else changes.
+        await _repos.GetRepository<RecurringPayment>()
+            .SoftDeleteAsync(recurringPayment);
+        return true;
     }
 
     #endregion

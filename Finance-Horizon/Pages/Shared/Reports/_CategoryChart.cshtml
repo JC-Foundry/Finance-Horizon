@@ -1,0 +1,82 @@
+@using System.Globalization
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Models.Reports
+@model CategoryChart
+@{
+    // Unique per render, since a refresh draws the chart again
+    var chartId = $"chart-{Guid.NewGuid():N}";
+    var inBars = Model.Style == CategoryStyle.Bar;
+
+    // A doughnut keeps one height. Bars need a row each, so the chart grows with how many there are, and the wrapper holds
+    // that height while the chart is drawn so the page does not jump.
+    const int chartBaseHeight = 320;
+    const int barRowHeight = 36;
+    var chartHeight = $"{(inBars ? Math.Max(chartBaseHeight, Model.Slices.Count * barRowHeight) : chartBaseHeight)}px";
+
+    // Currency follows the server's culture, as every other figure does; see Reports/_TimeSeriesChart
+    var valueFormat = $"{CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol}{{value}}";
+
+    var dataSource = Model.Slices
+        .Select(s => new { s.Label, s.Value, Tooltip = string.Join("<br/>", s.Tooltip) })
+        .ToList();
+}
+
+<div class="card">
+    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="m-0 text-lg">@Model.Title</h3>
+
+        @* Bars have no middle to put the total in, so it sits above them. *@
+        @if (inBars && Model.Total is not null)
+        {
+            <p class="m-0 text-lg font-semibold tabular-nums">@Model.Total</p>
+        }
+    </div>
+
+    <partial name="Reports/_ReportPickers" model="Model.Pickers"/>
+
+    @if (Model.Slices.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-pie-chart empty-state__icon" aria-hidden="true"></i>
+            <p class="m-0">Nothing is running today.</p>
+        </div>
+    }
+    else if (inBars)
+    {
+        @* Largest first, from the top: a category axis draws its first bar at the bottom, so the axis is turned over.
+           The sanitiser stays on, since labels are names typed by the user. *@
+        <div style="min-height: @chartHeight">
+            <ejs-chart id="@chartId" theme="TailwindDark" background="transparent" height="@chartHeight"
+                       enableHtmlSanitizer="true">
+                <e-chart-primaryxaxis valueType="Category" isInversed="true"></e-chart-primaryxaxis>
+                <e-chart-primaryyaxis labelFormat="@valueFormat" minimum="@(0)"></e-chart-primaryyaxis>
+                <e-chart-tooltipsettings enable="true"></e-chart-tooltipsettings>
+                <e-chart-legendsettings visible="false"></e-chart-legendsettings>
+                <e-series-collection>
+                    <e-series dataSource="@dataSource" xName="Label" yName="Value" name="@Model.Title" type="Bar"
+                              tooltipMappingName="Tooltip" tooltipFormat="${point.tooltip}">
+                    </e-series>
+                </e-series-collection>
+            </ejs-chart>
+        </div>
+    }
+    else
+    {
+        @* The total in the middle, and each payment coloured from the chart's palette. *@
+        <div style="min-height: @chartHeight">
+            <ejs-accumulationchart id="@chartId" theme="TailwindDark" background="transparent" height="@chartHeight"
+                                   enableHtmlSanitizer="true">
+                @* centerlabel, not center: center only moves where the doughnut sits, and would drop the text silently *@
+                <e-accumulationchart-centerlabel text="@Model.Total"></e-accumulationchart-centerlabel>
+                <e-accumulationchart-tooltipsettings enable="true" format="${point.tooltip}">
+                </e-accumulationchart-tooltipsettings>
+                <e-accumulationchart-legendsettings visible="true"></e-accumulationchart-legendsettings>
+                <e-accumulation-series-collection>
+                    <e-accumulation-series dataSource="@dataSource" xName="Label" yName="Value" name="@Model.Title"
+                                           type="Pie" innerRadius="60%" tooltipMappingName="Tooltip">
+                    </e-accumulation-series>
+                </e-accumulation-series-collection>
+            </ejs-accumulationchart>
+        </div>
+    }
+</div>

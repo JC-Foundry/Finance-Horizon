@@ -110,7 +110,7 @@ else
                             </a>
 
                             <form method="post" asp-page-handler="Delete"
-                                  data-confirm="Delete @payment.Name? Its price history goes with it, and this cannot be undone."
+                                  data-confirm="Delete @payment.Name? It will be treated as cancelled from today, and this cannot be undone."
                                   data-confirm-title="Delete this payment?">
                                 <input type="hidden" name="id" value="@payment.Id"/>
                                 <input type="hidden" name="pageNumber" value="@Model.PageNumber"/>

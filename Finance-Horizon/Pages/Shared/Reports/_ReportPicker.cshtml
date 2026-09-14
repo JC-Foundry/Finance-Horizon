@@ -1,0 +1,20 @@
+@using Finance_Horizon.Models.Reports
+@model ReportPicker
+@{
+    // Unique per render, since a page draws several pickers and a refresh draws them again
+    var pickerId = $"picker-{Guid.NewGuid():N}";
+}
+
+@* Belongs to the report's filter, but read from its component rather than a form field; see wwwroot/js/reports.js.
+   data-report-picker-drawn is the selection the report was drawn with, sorted as the script sorts, so a change can be
+   traced to its picker even when the component does not say which it is. *@
+<div class="min-w-60 flex-1" data-report-picker="@Model.Field" data-report-picker-for="@pickerId"
+     data-report-picker-drawn="@string.Join(",", Model.Selected.Order(StringComparer.Ordinal))">
+    <label class="sr-only" for="@pickerId">@Model.Label</label>
+    <ejs-multiselect id="@pickerId" dataSource="@Model.Choices" value="@Model.Selected.ToArray()"
+                     mode="CheckBox" showSelectAll="true" selectAllText="Select all" showDropDownIcon="true"
+                     placeholder="@Model.Placeholder" change="fhReportPickerChanged">
+        <e-multiselect-fields text="@nameof(ReportChoice.Label)" value="@nameof(ReportChoice.Value)">
+        </e-multiselect-fields>
+    </ejs-multiselect>
+</div>

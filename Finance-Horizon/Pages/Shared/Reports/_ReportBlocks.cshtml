@@ -1,0 +1,52 @@
+@using Finance_Horizon.Models.Reports
+@model IReadOnlyList<ReportBlock>
+@{
+    // Unique per render, so tabs from two reports on one page, or from a refresh, never point at each other's panes
+    var group = $"blocks-{Guid.NewGuid():N}";
+}
+
+@* One partial per kind of block. A block with no partial throws rather than being skipped, so a report can never
+   quietly draw less than it built. *@
+@functions {
+    private static string PartialFor(ReportBlock block) => block switch
+    {
+        TimeSeriesChart => "Reports/_TimeSeriesChart",
+        ReportLists => "Reports/_ReportLists",
+        CategoryChart => "Reports/_CategoryChart",
+        _ => throw new InvalidOperationException($"No partial draws a {block.GetType().Name}.")
+    };
+}
+
+@if (Model.Count == 1)
+{
+    <partial name="@PartialFor(Model[0])" model="Model[0]"/>
+}
+else
+{
+    @* Several blocks, such as a chart for each account type, are tabs: one at a time across the full width. Three
+       charts do not divide evenly into two columns, and three columns leave too little width for a year of months.
+       data-report-tab is the block's title, which a refresh keeps, so the tab chosen survives one; see
+       wwwroot/js/reports.js. The design system's tabs do the switching. *@
+    <div class="nav nav-tabs" role="tablist" data-report-tabs>
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var isFirst = i == 0;
+
+            <button type="button" class="nav-link @(isFirst ? "active" : null)" role="tab"
+                    id="@group-tab-@i" aria-controls="@group-pane-@i" aria-selected="@(isFirst ? "true" : "false")"
+                    data-tab-target="#@group-pane-@i" data-report-tab="@Model[i].Title">
+                @Model[i].Title
+            </button>
+        }
+    </div>
+
+    <div class="tab-content">
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            <div class="tab-pane @(i == 0 ? "active" : null)" id="@group-pane-@i" role="tabpanel"
+                 aria-labelledby="@group-tab-@i">
+                <partial name="@PartialFor(Model[i])" model="Model[i]"/>
+            </div>
+        }
+    </div>
+}

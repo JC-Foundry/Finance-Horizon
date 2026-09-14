@@ -74,6 +74,27 @@ public class SnapshotQueryService
             .OrderBy(s => s.SnapshotMonth)
             .ToListAsync();
     
+    /// <summary>
+    /// Every note recorded against the given accounts, oldest first.
+    /// </summary>
+    /// <remarks>
+    /// Notes carry no ownership filter of their own, so the ids must come from an owner-scoped query. Given ids taken from
+    /// the user's own accounts, another user's notes cannot appear.
+    /// </remarks>
+    internal async Task<List<SnapshotNote>> GetNotesForAccounts(IEnumerable<string> accountIds)
+    {
+        var ids = accountIds.ToList();
+        if (ids.Count == 0)
+            return [];
+
+        return await _repos.GetRepository<SnapshotNote>()
+            .AsQueryable().AsNoTracking()
+            .FilterDeleted(DeletedQueryType.OnlyActive)
+            .Where(n => ids.Contains(n.AccountId))
+            .OrderBy(n => n.CreatedUtc)
+            .ToListAsync();
+    }
+
     internal async Task<T?> GetSnapshot<T>(SnapshotKey key, bool asNoTracking, bool includeAccount)
         where T : SnapshotBase
         => !key.IsComplete 

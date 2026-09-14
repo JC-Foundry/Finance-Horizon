@@ -17,4 +17,24 @@
     </div>
 </div>
 
-<p>Not built yet.</p>
+@* The verdict: which way each kind of money is heading. Kept apart by type, and never added into one figure. *@
+<section>
+    <h2 class="m-0 mb-4 text-lg">Which way things are heading</h2>
+
+    @if (Model.Tiles.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-wallet2 empty-state__icon" aria-hidden="true"></i>
+            <p class="m-0">Add an account and record a few months to see which way your money is heading.</p>
+        </div>
+    }
+    else
+    {
+        <div class="grid gap-4 md:grid-cols-3">
+            @foreach (var tile in Model.Tiles)
+            {
+                <partial name="Reports/_DirectionTile" model="tile"/>
+            }
+        </div>
+    }
+</section>

@@ -16,4 +16,54 @@
     </div>
 </div>
 
-<p>The report catalogue is not built yet.</p>
+@* The catalogue: where each question is answered, with nothing summarised here. The loop variable is not called page,
+   which Razor would read as the page directive. *@
+<div class="grid gap-6 lg:grid-cols-2">
+    @foreach (var (reportPage, reports) in Model.Pages)
+    {
+        <section class="card">
+            <div class="mb-4 flex items-center gap-3">
+                <span class="icon-tile tone-primary">
+                    <i class="@reportPage.Icon" aria-hidden="true"></i>
+                </span>
+
+                <h2 class="m-0 text-lg">
+                    @if (reportPage.Page is not null)
+                    {
+                        <a asp-page="@reportPage.Page">@reportPage.Title</a>
+                    }
+                    else
+                    {
+                        @reportPage.Title
+                    }
+                </h2>
+
+                @if (reportPage.Page is null)
+                {
+                    <span class="badge badge-soft tone-secondary ml-auto">Coming later</span>
+                }
+            </div>
+
+            @if (reports.Count == 0)
+            {
+                <p class="m-0 text-sm text-fg-muted">No reports here yet.</p>
+            }
+            else
+            {
+                @* Divs with list roles: the design system's base styles indent every ul. *@
+                <div class="flex flex-col gap-3" role="list">
+                    @foreach (var report in reports)
+                    {
+                        <div class="flex items-start gap-3" role="listitem">
+                            <i class="@report.Icon mt-0.5 text-fg-muted" aria-hidden="true"></i>
+                            <div>
+                                <p class="m-0 font-medium">@report.Title</p>
+                                <p class="m-0 text-sm text-fg-muted">@report.Question</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>

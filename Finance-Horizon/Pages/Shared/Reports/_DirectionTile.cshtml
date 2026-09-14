@@ -1,0 +1,79 @@
+@using System.Globalization
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Helpers.Reports
+@using Finance_Horizon.Models.Reports
+@model DirectionTile
+
+@functions {
+    // The box the sparkline is drawn in, stretched to the tile's width, with room above and below so the stroke is never
+    // cut off at the top or bottom
+    private const double SparklineWidth = 100;
+    private const double SparklineHeight = 32;
+    private const double SparklinePadding = 2;
+
+    // The direction as an icon, a word and a colour. The colours are whole class names: a utility named in C# would
+    // never reach the stylesheet, since the Tailwind build does not scan it.
+    private static (string Icon, string Word, string Colour) Describe(DirectionTile tile)
+        => tile.Judgement?.Direction switch
+        {
+            TrendDirection.Rising => ("bi bi-arrow-up-right", "Rising", ColourOf(tile.IsGoodNews)),
+            TrendDirection.Falling => ("bi bi-arrow-down-right", "Falling", ColourOf(tile.IsGoodNews)),
+            TrendDirection.Flat => ("bi bi-arrow-right", "Flat", "text-fg-muted"),
+            _ => ("bi bi-hourglass", "Not enough history yet", "text-fg-muted")
+        };
+
+    private static string ColourOf(bool? isGoodNews) => isGoodNews switch
+    {
+        true => "text-success",
+        false => "text-danger",
+        _ => "text-fg-muted"
+    };
+
+    // Scaled to the tile's own lowest and highest figures, since only its shape matters here
+    private static string SparklinePoints(IReadOnlyList<decimal> values)
+    {
+        var lowest = values.Min();
+        var spread = values.Max() - lowest;
+        var drawable = SparklineHeight - 2 * SparklinePadding;
+
+        return string.Join(" ", values.Select((value, i) =>
+        {
+            var x = i * SparklineWidth / (values.Count - 1);
+            var share = spread == 0 ? 0.5 : (double)((value - lowest) / spread);
+            var y = SparklinePadding + drawable * (1 - share);
+
+            return string.Create(CultureInfo.InvariantCulture, $"{x:0.##},{y:0.##}");
+        }));
+    }
+}
+
+@{
+    var (icon, word, colour) = Describe(Model);
+}
+
+<div class="card">
+    <p class="m-0 text-sm text-fg-muted">@Model.Title</p>
+
+    <p class="m-0 mt-1 flex items-center gap-2 text-xl font-semibold @colour">
+        <i class="@icon" aria-hidden="true"></i>
+        @word
+    </p>
+
+    @if (Model.Judgement is { } judgement)
+    {
+        <p class="m-0 mt-1 text-sm text-fg-muted">
+            @ReportTooltips.Signed(judgement.Change) over @judgement.MonthsJudged @(judgement.MonthsJudged == 1 ? "month" : "months")
+        </p>
+    }
+
+    @* Drawn inline rather than by the charting library, so the Dashboard loads no charting bundle for three small lines.
+       Decorative: the words above say what it shows. *@
+    @if (Model.Sparkline.Count > 1)
+    {
+        <svg class="mt-3 h-8 w-full @colour" viewBox="0 0 @SparklineWidth @SparklineHeight" preserveAspectRatio="none"
+             aria-hidden="true">
+            <polyline points="@SparklinePoints(Model.Sparkline)" fill="none" stroke="currentColor" stroke-width="2"
+                      vector-effect="non-scaling-stroke"/>
+        </svg>
+    }
+</div>

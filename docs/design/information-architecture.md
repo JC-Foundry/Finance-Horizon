@@ -125,6 +125,9 @@ choosing a range, filtering accounts or modelling a change belongs in Reports.
 
 It carries no rail, no drill-down, and nothing configurable.
 
+Its first settled block is **the verdict**: whether savings, debit and credit are each rising, flat or
+falling, judged over a fixed window. It appears nowhere in Reports. See [Report Types](report-types.md).
+
 ---
 
 ## Reports
@@ -135,8 +138,9 @@ The **index is a catalogue**, not a second dashboard. It lists the available rep
 particular questions, and exists to help someone find the right one rather than to summarise anything
 itself.
 
-The **rail lists the reports**. For now it carries a single entry, Overview; the catalogue itself is
-a later piece of work.
+The **rail lists pages of reports**, each grouping related ones: Overview, Accounts, Movement, Recurring
+Payments, and Projections, which stays disabled until projections are designed. Which report sits on which
+page is set out in [Report Types](report-types.md).
 
 Projections and scenario modelling fold into this section when they arrive rather than becoming a
 section of their own.

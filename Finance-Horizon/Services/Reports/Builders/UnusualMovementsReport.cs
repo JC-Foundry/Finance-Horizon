@@ -16,7 +16,7 @@ namespace Finance_Horizon.Services.Reports.Builders;
 public class UnusualMovementsReport : IReportBuilder
 {
     // How far from its usual movement a month has to be to stand out, in standard deviations of the movements before it
-    private const decimal UnusualDeviations = 2;
+    private const decimal UnusualDeviations = SeriesAnalysis.UnusualDeviations;
 
     private readonly PositionsCache _positions;
 

@@ -37,10 +37,52 @@ public sealed record TimeSeriesChart(
     /// <summary>Labels pinned to points, such as where an account starts counting.</summary>
     public IReadOnlyList<ReportAnnotation> Annotations { get; init; } = [];
 
+    /// <summary>
+    /// Something the chart could not draw, said beneath its pickers, such as a projection there is not yet enough history
+    /// for.
+    /// </summary>
+    public string? Notice { get; init; }
+
+    /// <summary>Choices beneath the chart that change what it draws, such as payments to cancel, or null for none.</summary>
+    public ReportToggles? Toggles { get; init; }
+
     public bool HasPoints => Series.Any(s => s.Points.Count > 0);
 }
 
-/// <summary>One line, area or run of columns in a <see cref="TimeSeriesChart"/>.</summary>
+/// <summary>
+/// Choices each switched on or off beneath a chart, posted with its report's filter, such as payments to cancel.
+/// </summary>
+/// <param name="Heading">What the choices are for.</param>
+/// <param name="Field">The filter field the values switched on are posted as.</param>
+/// <param name="Rows">Everything that can be switched on, in the order shown.</param>
+/// <param name="Selected">The values switched on.</param>
+/// <param name="EmptyText">What is said where there is nothing to switch on.</param>
+public sealed record ReportToggles(
+    string Heading,
+    string Field,
+    IReadOnlyList<ReportToggle> Rows,
+    IReadOnlyList<string> Selected,
+    string EmptyText)
+{
+    /// <summary>What the choices switched on add up to, already written, or null where none are.</summary>
+    public string? Summary { get; init; }
+
+    /// <summary>A line beneath the choices, such as what they assume.</summary>
+    public string? Note { get; init; }
+}
+
+/// <summary>One choice in <see cref="ReportToggles"/>.</summary>
+/// <param name="Value">What is posted when it is switched on.</param>
+/// <param name="Amount">Its figure, already formatted.</param>
+/// <param name="Detail">A line beneath the label, such as the account a payment is paid from, or null.</param>
+public sealed record ReportToggle(string Value, string Label, string Amount, string? Detail);
+
+/// <summary>
+/// Something to say about a report as a whole, drawn above its other blocks rather than as a tab of its own.
+/// </summary>
+public sealed record ReportMessage(string Text) : ReportBlock(string.Empty);
+
+/// <summary>One line, area, band or run of columns in a <see cref="TimeSeriesChart"/>.</summary>
 /// <param name="Points">
 /// In date order. A period with nothing recorded is left out rather than given an empty value, which is what makes a
 /// line join across a gap.
@@ -57,6 +99,12 @@ public sealed record ReportSeries(string Name, TimeSeriesStyle Style, IReadOnlyL
     /// chart draws a series fainter the further back it is.
     /// </summary>
     public int Distance { get; init; }
+
+    /// <summary>
+    /// Whether the series holds figures not recorded yet, such as a projection. Drawn dashed and with no marker on its
+    /// points, since none of them is a reading.
+    /// </summary>
+    public bool IsProjected { get; init; }
 }
 
 /// <summary>A value on a date.</summary>
@@ -74,6 +122,12 @@ public sealed record ReportPoint(DateTime Date, decimal Value, IReadOnlyList<str
     /// by whether each is good news. Null to take the series' colour.
     /// </summary>
     public string? Colour { get; init; }
+
+    /// <summary>The bottom of the band at this point, for a series drawn as a band. Null for every other series.</summary>
+    public decimal? Low { get; init; }
+
+    /// <summary>The top of the band at this point, for a series drawn as a band. Null for every other series.</summary>
+    public decimal? High { get; init; }
 }
 
 /// <summary>

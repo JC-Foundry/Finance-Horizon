@@ -35,8 +35,9 @@
         state.timer = setTimeout(function () { refresh(id); }, REFRESH_DELAY_MS);
     }
 
-    // The form's own fields, and each picker's choices. A Syncfusion picker holds its value on its component rather
-    // than in a form field, so it is read from there.
+    // The form's own fields, each picker's choices, and the switches that are on beneath a chart. A Syncfusion picker
+    // holds its value on its component rather than in a form field, so it is read from there, and the switches sit in a
+    // chart's tab, outside the form.
     function filterOf(section) {
         var data = new FormData(section.querySelector("[data-report-form]"));
 
@@ -46,6 +47,12 @@
 
             picker.value.forEach(function (value) {
                 data.append(wrapper.getAttribute("data-report-picker"), value);
+            });
+        });
+
+        section.querySelectorAll("[data-report-toggles]").forEach(function (list) {
+            list.querySelectorAll("[data-report-toggle]:checked").forEach(function (toggle) {
+                data.append(list.getAttribute("data-report-toggles"), toggle.value);
             });
         });
 
@@ -175,9 +182,12 @@
 
     // ---- Events -----------------------------------------------------------
 
-    // Any of a report's own fields changing
+    // Any of a report's own fields changing, or a switch beneath one of its charts
     document.addEventListener("change", function (event) {
-        if (event.target.closest && event.target.closest("[data-report-form]")) schedule(sectionOf(event.target));
+        if (!event.target.closest) return;
+
+        if (event.target.closest("[data-report-form]") || event.target.matches("[data-report-toggle]"))
+            schedule(sectionOf(event.target));
     });
 
     // Enter in a field would otherwise post the whole page

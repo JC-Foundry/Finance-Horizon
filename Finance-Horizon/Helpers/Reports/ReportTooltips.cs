@@ -17,7 +17,8 @@ public static class ReportTooltips
     // Enough to tell two notes apart, as the ledger shows them
     private const int NotePreviewLength = 120;
 
-    private const string MonthFormat = "MMMM yyyy";
+    /// <summary>How a month reads in report copy, such as September 2026.</summary>
+    public const string MonthFormat = "MMMM yyyy";
     private const string DayFormat = "d MMMM yyyy";
 
     /// <summary>
@@ -88,6 +89,64 @@ public static class ReportTooltips
 
         return lines.AsReadOnly();
     }
+
+    /// <summary>
+    /// Where a projection starts: when, how much, how many accounts were recorded that month, each account counted at an
+    /// earlier month's figure, and anything noted.
+    /// </summary>
+    public static IReadOnlyList<string> ProjectionStartLines(ProjectionStart start, TotalCoverage? coverage,
+        IEnumerable<ReportNote> notes)
+    {
+        var lines = new List<string> { start.Month.ToString(MonthFormat), start.Value.ToString("C") };
+
+        if (coverage is not null)
+            lines.Add(coverage.Display);
+
+        lines.AddRange(start.CarriedForward.Select(carried =>
+            $"{carried.AccountName}: {carried.Value:C} as recorded in {carried.Month.ToString(MonthFormat)}"));
+
+        lines.AddRange(notes.Select(note => NoteLine(note, nameAccounts: true)));
+        return lines.AsReadOnly();
+    }
+
+    /// <summary>
+    /// A projected month: when, where the figure is heading, how far either way it could run, and how far it is from the
+    /// projection without cancelling, where payments were cancelled.
+    /// </summary>
+    public static IReadOnlyList<string> ProjectedLines(ProjectedMonth month, ProjectedMonth? withoutCancelling = null)
+    {
+        var lines = new List<string>
+        {
+            month.Month.ToString(MonthFormat),
+            $"Projected {month.Value:C}",
+            $"High {month.High:C}",
+            $"Low {month.Low:C}"
+        };
+
+        if (withoutCancelling is not null)
+        {
+            var difference = month.Value - withoutCancelling.Value;
+            lines.Add(difference == 0
+                ? "The same as without cancelling"
+                : $"{Math.Abs(difference):C} {(difference > 0 ? "more" : "less")} than without cancelling");
+        }
+
+        return lines.AsReadOnly();
+    }
+
+    /// <summary>A month of the projection without cancelling, drawn beside a what-if: when, and the figure.</summary>
+    public static IReadOnlyList<string> WithoutCancellingLines(ProjectedMonth month)
+        => [month.Month.ToString(MonthFormat), $"Without cancelling {month.Value:C}"];
+
+    /// <summary>
+    /// What cancelling payments saves a month, and how far apart the projections with and without cancelling end.
+    /// </summary>
+    /// <param name="endDifference">The gap between the two projections in their last month, either way round.</param>
+    /// <param name="isRiseAnImprovement">Whether the saving adds to the figure, rather than taking away what is owed.</param>
+    public static string CancellingSummary(int cancelled, decimal perMonth, decimal endDifference, DateTime end,
+        bool isRiseAnImprovement)
+        => $"Cancelling {(cancelled == 1 ? "this" : "these")} saves {perMonth:C} a month, "
+           + $"{Math.Abs(endDifference):C} {(isRiseAnImprovement ? "more" : "less owed")} by {end.ToString(MonthFormat)}.";
 
     /// <summary>
     /// A recurring payment on a day: the day, what it costs as an equivalent, and what is actually billed.

@@ -1,0 +1,26 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Pages.Reports.VerdictsModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle("Verdicts");
+    ViewData.SetDescription("Plain answers to questions about your money.");
+    ViewData.SetSection(ViewSection.Reports);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Verdicts</h1>
+        <p class="page-header__subtitle">Plain answers to questions about your money, and how each was reached.</p>
+    </div>
+</div>
+
+@* Three columns only from extra large: the Reports rail takes its width from large up, which leaves too little for three.
+   Aligned to the top, so opening one answer's workings does not stretch the others in its row. *@
+<div class="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+    @foreach (var answer in Model.Answers)
+    {
+        <partial name="Verdicts/_Verdict" model="answer"/>
+    }
+</div>

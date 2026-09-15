@@ -11,18 +11,18 @@ namespace Finance_Horizon.Services.Reports;
 /// Not in the report catalogue. The verdict appears on the Dashboard only, which has nothing to configure, so it takes
 /// no filter and judges over a fixed window.
 /// </remarks>
-public class VerdictService
+public class TrendService
 {
     // Smoothed first, over the window report 8a starts at, so a current account's swings with the pay cycle are not
     // read as a trend
-    private const int SmoothingMonths = 3;
+    private const int SmoothingMonths = SeriesAnalysis.SmoothingMonths;
 
     // The fixed window direction is judged over
     private const int DirectionWindowMonths = 6;
 
     private readonly PositionsCache _positions;
 
-    public VerdictService(PositionsCache positions)
+    public TrendService(PositionsCache positions)
     {
         _positions = positions;
     }

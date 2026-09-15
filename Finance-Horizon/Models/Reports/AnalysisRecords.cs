@@ -28,3 +28,17 @@ public sealed record DirectionJudgement(TrendDirection Direction, decimal Change
 /// <param name="UsualLow">The lowest movement that would not have stood out.</param>
 /// <param name="UsualHigh">The highest movement that would not have stood out.</param>
 public sealed record UnusualMovement(Movement Movement, decimal UsualLow, decimal UsualHigh);
+
+/// <summary>The figure a projection starts from: each account's latest figure at the open window, added up.</summary>
+/// <param name="Month">The open window's month.</param>
+/// <param name="CarriedForward">
+/// The accounts not yet recorded for the open window, each counted at its latest figure from an earlier month.
+/// </param>
+public sealed record ProjectionStart(DateTime Month, decimal Value, IReadOnlyList<CarriedFigure> CarriedForward);
+
+/// <summary>An account's latest figure, counted at a later month it has not been recorded for.</summary>
+/// <param name="Month">The month the figure was recorded for.</param>
+public sealed record CarriedFigure(string AccountName, DateTime Month, decimal Value);
+
+/// <summary>One month of a projection: where the figure is heading, and how far either way it could run.</summary>
+public sealed record ProjectedMonth(DateTime Month, decimal Value, decimal Low, decimal High);

@@ -49,6 +49,35 @@ public static class CommitmentAnalysis
     }
 
     /// <summary>
+    /// The price a payment stands at on a day: the one running, or the first to start after it where none is, or the
+    /// last where every price has ended. Null only for a payment with no prices at all.
+    /// </summary>
+    public static CommitmentRate? RateAsItStands(CommitmentPayment payment, DateTime day)
+        => RateOn(payment, day)
+           ?? payment.Rates.FirstOrDefault(r => r.From > day.Date)
+           ?? payment.Rates.LastOrDefault();
+
+    /// <summary>
+    /// What a payment costs across a month, as its monthly equivalent pro-rated by the days each price applied.
+    /// </summary>
+    /// <remarks>
+    /// A payment that starts, stops or changes price part way through the month counts for the days each applied: ten days
+    /// at £10 and twenty at £12 is £11.33 for a thirty day month. Nothing where it did not run at all.
+    /// </remarks>
+    public static decimal MonthlyCost(CommitmentPayment payment, DateTime month)
+    {
+        var timeline = Timeline(payment, CommitmentUnit.Monthly);
+        var first = new DateTime(month.Year, month.Month, 1);
+        var days = DateTime.DaysInMonth(month.Year, month.Month);
+
+        var total = 0m;
+        for (var day = 0; day < days; day++)
+            total += timeline.ValueOn(first.AddDays(day)) ?? 0;
+
+        return total / days;
+    }
+
+    /// <summary>
     /// What a payment costs over time, as its equivalent in the unit asked for.
     /// </summary>
     /// <remarks>

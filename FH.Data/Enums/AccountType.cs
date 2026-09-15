@@ -25,4 +25,11 @@ public static class AccountTypeExtensions
     
     public static bool IsAccount(this AccountType accountType) 
         => accountType is AccountType.Debit or AccountType.Savings;
+
+    /// <summary>
+    /// Whether the figure can go below zero. A current account can be overdrawn, but savings and what is owed on a card
+    /// cannot.
+    /// </summary>
+    public static bool CanFallBelowZero(this AccountType accountType)
+        => accountType == AccountType.Debit;
 }

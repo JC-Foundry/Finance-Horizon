@@ -1,0 +1,99 @@
+@using Finance_Horizon.Helpers.Reports
+@using Finance_Horizon.Models.Verdicts
+@model VerdictAnswer
+@{
+    // The link is written with Url.Page rather than asp-page, since a tag helper would force this function to be async
+    void EvidenceList(string heading, IReadOnlyList<VerdictEvidence> items)
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        <h4 class="m-0 mb-2 text-sm font-semibold text-fg-muted">@heading</h4>
+
+        @* Divs with list roles: the design system's base styles indent every ul. *@
+        <div class="mb-4 flex flex-col divide-y divide-edge" role="list">
+            @foreach (var item in items)
+            {
+                <div class="py-2" role="listitem">
+                    <p class="m-0 font-medium">
+                        @item.Title
+                        <span class="text-sm font-normal text-fg-muted">@item.Horizon</span>
+                    </p>
+                    <p class="m-0 text-sm font-medium">@item.Conclusion</p>
+
+                    @foreach (var line in item.Lines)
+                    {
+                        <p class="m-0 text-sm text-fg-muted">@line</p>
+                    }
+
+                    @if (item.ReportPage is not null)
+                    {
+                        <a class="text-sm" href="@Url.Page(item.ReportPage)">See it in its report</a>
+                    }
+                </div>
+            }
+        </div>
+    }
+}
+
+@* One question answered: the short answer, then how it was reached, closed until someone asks to see it. Every word was
+   written on the server; see Helpers/Verdicts/VerdictWording.cs. *@
+<section class="card">
+    <p class="m-0 text-sm text-fg-muted">As at @Model.AsAt.ToString(ReportTooltips.MonthFormat)</p>
+    @* The reading sits beside the question it answers, and drops beneath it where the line runs out of room. *@
+    <div class="mt-1 flex flex-wrap items-center gap-3">
+        <h2 class="m-0 text-xl">@Model.Question.Question</h2>
+
+        @if (Model.Reading is not null)
+        {
+            <span class="badge badge-soft tone-primary">@Model.Reading.Name</span>
+        }
+    </div>
+
+    @* The short answer reads as one paragraph, its sentences written to follow on from one another. *@
+    <p class="m-0 mt-3">@string.Join(" ", Model.Summary)</p>
+
+    @if (Model.Sections.Count > 0)
+    {
+        @* Native details, as Manage History uses: no script, and the workings stay closed until asked for. The tone is a
+           design system component class, which ships in the bundle whole, so it is safe to build from the answer. The loop
+           variable is not called section, which Razor would read as the section directive. *@
+        <div class="accordion mt-6">
+            <details class="accordion-item">
+                <summary>
+                    <span class="font-medium">How this was reached</span>
+                </summary>
+
+                <div>
+                    @foreach (var part in Model.Sections)
+                    {
+                        <section class="mb-6">
+                            <div class="mb-3 flex flex-wrap items-center gap-3">
+                                <h3 class="m-0 text-lg">@part.Heading</h3>
+                                <span class="badge badge-soft tone-@part.Tone">@part.Result</span>
+                            </div>
+
+                            @{
+                                EvidenceList("What counted", part.Used);
+                                EvidenceList("Worth knowing", part.Caveats);
+                                EvidenceList("What could not count", part.SetAside);
+                            }
+
+                            @if (part.LeftOut.Count > 0)
+                            {
+                                <h4 class="m-0 mb-2 text-sm font-semibold text-fg-muted">Left out</h4>
+
+                                @foreach (var line in part.LeftOut)
+                                {
+                                    <p class="m-0 text-sm text-fg-muted">@line</p>
+                                }
+                            }
+                        </section>
+                    }
+                </div>
+            </details>
+        </div>
+    }
+</section>

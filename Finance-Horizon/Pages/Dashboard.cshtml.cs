@@ -15,11 +15,11 @@ namespace Finance_Horizon.Pages;
 /// </remarks>
 public class DashboardModel : PageModel
 {
-    private readonly VerdictService _verdict;
+    private readonly TrendService _trend;
 
-    public DashboardModel(VerdictService verdict)
+    public DashboardModel(TrendService trend)
     {
-        _verdict = verdict;
+        _trend = trend;
     }
 
     /// <summary>A direction for each type the user has open accounts of.</summary>
@@ -27,6 +27,6 @@ public class DashboardModel : PageModel
 
     public async Task OnGetAsync()
     {
-        Tiles = await _verdict.GetTiles();
+        Tiles = await _trend.GetTiles();
     }
 }

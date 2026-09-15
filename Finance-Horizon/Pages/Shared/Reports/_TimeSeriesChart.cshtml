@@ -22,10 +22,10 @@
     // is written into the format rather than left to a currency format the client would read in its own culture
     var valueFormat = $"{CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol}{{value}}";
 
-    // Zero where the chart is about level. Only where nothing is below it: a fixed floor would cut off an overdrawn
-    // figure, and there the axis is left to fit
+    // Zero where the chart is about level. Only where nothing is below it, the bottom of a band included: a fixed floor
+    // would cut off an overdrawn figure, and there the axis is left to fit
     object? valueMinimum = Model.ValueAxisFromZero && Model.HasPoints
-                           && Model.Series.SelectMany(s => s.Points).All(p => p.Value >= 0)
+                           && Model.Series.SelectMany(s => s.Points).All(p => (p.Low ?? p.Value) >= 0)
         ? 0
         : null;
 
@@ -49,10 +49,16 @@
     // How much fainter each step further back is drawn, such as each earlier year
     private const double DistanceFade = 0.25;
 
+    // Dashes and gaps, so a projection reads as a different kind of line from the readings it follows
+    private const string ProjectedDashArray = "6,4";
+
     /// <summary>One point as the chart reads it.</summary>
     /// <param name="X">A date on a date axis, or a period's label in a chart of columns.</param>
     /// <param name="Value">Null for an empty slot in a chart of columns.</param>
-    public sealed record ChartDatum(object X, decimal? Value, string? Tooltip, string? Colour);
+    /// <param name="Low">The bottom of the band, for a series drawn as one.</param>
+    /// <param name="High">The top of the band, for a series drawn as one.</param>
+    public sealed record ChartDatum(object X, decimal? Value, decimal? Low, decimal? High, string? Tooltip,
+        string? Colour);
 
     private static ChartSeriesType SeriesTypeOf(TimeSeriesStyle style) => style switch
     {
@@ -66,6 +72,7 @@
         TimeSeriesStyle.StackedArea => ChartSeriesType.StackingArea,
         TimeSeriesStyle.StackedColumn => ChartSeriesType.StackingColumn,
         TimeSeriesStyle.StackedStepArea => ChartSeriesType.StackingStepArea,
+        TimeSeriesStyle.SplineRangeArea => ChartSeriesType.SplineRangeArea,
         _ => throw new InvalidOperationException($"No chart series type draws {style}.")
     };
 
@@ -73,7 +80,11 @@
         => style is TimeSeriesStyle.StackedArea or TimeSeriesStyle.StackedColumn or TimeSeriesStyle.StackedStepArea;
 
     private static bool IsArea(TimeSeriesStyle style)
-        => style is TimeSeriesStyle.Area or TimeSeriesStyle.SplineArea or TimeSeriesStyle.StepArea;
+        => style is TimeSeriesStyle.Area or TimeSeriesStyle.SplineArea or TimeSeriesStyle.StepArea
+            or TimeSeriesStyle.SplineRangeArea;
+
+    // Drawn between each point's low and high rather than through its value
+    private static bool IsBand(TimeSeriesStyle style) => style is TimeSeriesStyle.SplineRangeArea;
 
     private static double OpacityOf(ReportSeries series)
     {
@@ -99,12 +110,12 @@
         return slots
             .Select(slot => byPeriod.TryGetValue(slot, out var point)
                 ? DatumOf(slot.ToString(labelFormat), point)
-                : new ChartDatum(slot.ToString(labelFormat), null, null, null))
+                : new ChartDatum(slot.ToString(labelFormat), null, null, null, null, null))
             .ToList();
     }
 
     private static ChartDatum DatumOf(object x, ReportPoint point)
-        => new(x, point.Value, string.Join("<br/>", point.Tooltip),
+        => new(x, point.Value, point.Low, point.High, string.Join("<br/>", point.Tooltip),
             point.Colour is null ? null : $"var(--color-{point.Colour})");
 }
 
@@ -119,6 +130,14 @@
 
     @* Shown even when the chart is empty, since what was chosen may be why it is. *@
     <partial name="Reports/_ReportPickers" model="Model.Pickers"/>
+
+    @if (Model.Notice is not null)
+    {
+        <p class="m-0 mb-3 flex items-center gap-2 text-sm text-fg-muted">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span>@Model.Notice</span>
+        </p>
+    }
 
     @if (!Model.HasPoints)
     {
@@ -177,20 +196,37 @@
                             ? nameof(ChartDatum.Colour)
                             : null;
 
-                        // A marker on every reading, except in a stack, where each layer has a point at every change
-                        // any layer makes and the markers would crowd out the layers themselves
+                        var isBand = IsBand(series.Style);
+
+                        // A band missing either edge at a point would quietly draw nothing there
+                        if (isBand && series.Points.Any(p => p.Low is null || p.High is null))
+                        {
+                            throw new InvalidOperationException($"Every point on the band {series.Name} needs a low and a high.");
+                        }
+
+                        // A marker on every reading. Not in a stack, where each layer has a point at every change any
+                        // layer makes and the markers would crowd out the layers themselves, and not on a band or a
+                        // projection, none of whose points is a reading
                         <e-series dataSource="@DataFor(series, inColumns, slots, labelFormat)"
                                   xName="@nameof(ChartDatum.X)" yName="@nameof(ChartDatum.Value)" name="@series.Name"
+                                  low="@(isBand ? nameof(ChartDatum.Low) : null)"
+                                  high="@(isBand ? nameof(ChartDatum.High) : null)"
                                   type="@SeriesTypeOf(series.Style)" splineType="Monotonic" width="2"
                                   opacity="@OpacityOf(series)"
                                   fill="@(series.Colour is null ? null : $"var(--color-{series.Colour})")"
+                                  dashArray="@(series.IsProjected ? ProjectedDashArray : null)"
                                   pointColorMapping="@colourField"
                                   tooltipMappingName="@nameof(ChartDatum.Tooltip)" tooltipFormat="${point.tooltip}"
-                                  marker="@(new ChartMarkerSettings { Visible = !IsStacked(series.Style) })">
+                                  marker="@(new ChartMarkerSettings { Visible = !IsStacked(series.Style) && !isBand && !series.IsProjected })">
                         </e-series>
                     }
                 </e-series-collection>
             </ejs-chart>
         </div>
+    }
+
+    @if (Model.Toggles is not null)
+    {
+        <partial name="Reports/_ReportToggles" model="Model.Toggles"/>
     }
 </div>

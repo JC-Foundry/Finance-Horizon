@@ -1,0 +1,54 @@
+@using Finance_Horizon.Models.Reports
+@model ReportToggles
+@{
+    // Unique per render, since each chart in a report has its own and a refresh draws them again
+    var group = $"toggles-{Guid.NewGuid():N}";
+}
+
+@* Belongs to the report's filter, but sits in a chart's tab rather than in the report's form, so the switches that are on
+   are read by wwwroot/js/reports.js and added to the refresh, as the pickers are. *@
+<section class="mt-6 border-t border-edge pt-4" aria-labelledby="@group-heading" data-report-toggles="@Model.Field">
+    <h4 class="m-0 mb-2 text-base font-semibold" id="@group-heading">@Model.Heading</h4>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="m-0 text-sm text-fg-muted">@Model.EmptyText</p>
+    }
+    else
+    {
+        @* Divs with list roles: the design system's base styles indent every ul. *@
+        <div class="flex flex-col divide-y divide-edge" role="list">
+            @for (var i = 0; i < Model.Rows.Count; i++)
+            {
+                var row = Model.Rows[i];
+                var toggleId = $"{group}-{i}";
+
+                <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3" role="listitem">
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" id="@toggleId" value="@row.Value"
+                               checked="@Model.Selected.Contains(row.Value)" data-report-toggle/>
+                        <label class="form-check-label" for="@toggleId">
+                            @row.Label
+                            @if (row.Detail is not null)
+                            {
+                                <span class="block text-sm text-fg-muted">@row.Detail</span>
+                            }
+                        </label>
+                    </div>
+
+                    <p class="m-0 font-medium tabular-nums">@row.Amount</p>
+                </div>
+            }
+        </div>
+
+        @if (Model.Summary is not null)
+        {
+            <p class="m-0 mt-3 font-medium">@Model.Summary</p>
+        }
+
+        @if (Model.Note is not null)
+        {
+            <p class="m-0 mt-1 text-sm text-fg-muted">@Model.Note</p>
+        }
+    }
+</section>

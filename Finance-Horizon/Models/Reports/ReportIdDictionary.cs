@@ -32,4 +32,7 @@ public static class ReportIdDictionary
 
     /// <summary>Report 8c: movements that stood out, for each account and each type's total.</summary>
     public const string UnusualMovements = "unusual-movements";
+
+    /// <summary>Report 8e: where each type's total is heading over the coming months.</summary>
+    public const string Projection = "projection";
 }

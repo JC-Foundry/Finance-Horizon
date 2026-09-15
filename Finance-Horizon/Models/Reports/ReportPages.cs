@@ -23,7 +23,9 @@ public static class ReportPages
         NavHelper.ReportsRecurringPaymentsPage,
         [ReportIdDictionary.RecurringPaymentCost, ReportIdDictionary.RecurringPaymentBreakdown]);
 
-    public static ReportPage Projections { get; } = new("Projections", "bi bi-binoculars", null, []);
+    public static ReportPage Projections { get; } = new("Projections", "bi bi-binoculars",
+        NavHelper.ReportsProjectionsPage,
+        [ReportIdDictionary.Projection]);
 
     /// <summary>After the pages above, since static initialisers run in the order they are written.</summary>
     public static IReadOnlyList<ReportPage> All { get; } = [Accounts, Movement, RecurringPayments, Projections];

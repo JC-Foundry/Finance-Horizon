@@ -5,6 +5,9 @@ using Finance_Horizon.Services.Reports;
 using Finance_Horizon.Services.Reports.Builders;
 using Finance_Horizon.Services.Snapshots;
 using Finance_Horizon.Services.Snapshots.Import;
+using Finance_Horizon.Services.Verdicts;
+using Finance_Horizon.Services.Verdicts.Questions;
+using Finance_Horizon.Services.Verdicts.Signals;
 
 namespace Finance_Horizon.Extensions;
 
@@ -47,9 +50,42 @@ public static class ServiceRegistration
         services.AddScoped<IReportBuilder, UnusualMovementsReport>();
         services.AddScoped<IReportBuilder, RecurringPaymentCostReport>();
         services.AddScoped<IReportBuilder, RecurringPaymentBreakdownReport>();
+        services.AddScoped<IReportBuilder, ProjectionReport>();
         services.AddScoped<ReportService>();
 
         // The Dashboard's verdict, which is not in the report catalogue
+        services.AddScoped<TrendService>();
+
+        // Every signal measures one thing about the data for any question to draw on, and the registered signals are the
+        // catalogue, as the report builders are
+        services.AddScoped<ISignal, PeriodComparisonSignal>();
+        services.AddScoped<ISignal, SameMonthsLastYearSignal>();
+        services.AddScoped<ISignal, DirectionSignal>();
+        services.AddScoped<ISignal, SmoothedDirectionSignal>();
+        services.AddScoped<ISignal, MonthlyMovementSignal>();
+        services.AddScoped<ISignal, CommitmentCostSignal>();
+        services.AddScoped<ISignal, ProjectedDirectionSignal>();
+        services.AddScoped<ISignal, SteadinessSignal>();
+        services.AddScoped<ISignal, UnusualMonthsSignal>();
+
+        // Every question answers from the request's findings, each signal measured at most once, and the registered
+        // questions are the question catalogue
+        services.AddScoped<SignalFindings>();
+        services.AddScoped<IVerdictQuestion, WealthAccumulatingQuestion>();
+        services.AddScoped<IVerdictQuestion, SavingsGrowingQuestion>();
+        services.AddScoped<IVerdictQuestion, CreditRelianceQuestion>();
+        services.AddScoped<IVerdictQuestion, CreditUnderControlQuestion>();
+        services.AddScoped<IVerdictQuestion, MoreStableQuestion>();
+        services.AddScoped<IVerdictQuestion, ImprovedRecentlyQuestion>();
+        services.AddScoped<IVerdictQuestion, BetterThanLastYearQuestion>();
+        services.AddScoped<IVerdictQuestion, TrendOrBlipQuestion>();
+        services.AddScoped<IVerdictQuestion, MomentumQuestion>();
+        services.AddScoped<IVerdictQuestion, SustainableQuestion>();
+        services.AddScoped<IVerdictQuestion, CommitmentsProblemQuestion>();
+        services.AddScoped<IVerdictQuestion, CommitmentsAffectingProgressQuestion>();
+        services.AddScoped<IVerdictQuestion, RecoveringFromSetbackQuestion>();
+        services.AddScoped<IVerdictQuestion, OnCourseToImproveQuestion>();
+        services.AddScoped<IVerdictQuestion, PictureChangingQuestion>();
         services.AddScoped<VerdictService>();
 
         // Sessions for filling in an earlier month have to outlive the request that starts them.

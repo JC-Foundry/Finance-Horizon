@@ -65,6 +65,12 @@ public sealed record TypeChartSource(
     public bool IsRiseAnImprovement => !Type.IsCredit();
 
     /// <summary>
+    /// Whether the figure can go below zero. A current account can be overdrawn, but savings and what is owed on a card
+    /// cannot.
+    /// </summary>
+    public bool CanFallBelowZero => Type.CanFallBelowZero();
+
+    /// <summary>
     /// The theme colour a change is drawn in: success where it is good news, danger where it is not, and secondary where
     /// nothing moved. The meaning the theme already gives those colours.
     /// </summary>

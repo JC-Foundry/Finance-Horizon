@@ -1,0 +1,28 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@using Finance_Horizon.Models.Reports
+@using Finance_Horizon.Pages.Shared
+@model Finance_Horizon.Pages.Reports.ProjectionsModel
+@{
+    Layout = "_SidebarLayout";
+    ViewData.SetTitle(Model.ReportPage.Title);
+    ViewData.SetDescription("Where each kind of money could be heading over the coming months.");
+    ViewData.SetSection(ViewSection.Reports);
+}
+
+@section Head {
+    <partial name="Reports/_ReportScripts"/>
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">@Model.ReportPage.Title</h1>
+        <p class="page-header__subtitle">Where each kind of money could be heading over the coming months.</p>
+    </div>
+</div>
+
+@foreach (var report in Model.Reports)
+{
+    <partial name="@ReportPageModel.ReportPartial" model="new ReportView(report, IsRefresh: false)"/>
+}

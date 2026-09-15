@@ -31,5 +31,10 @@ public enum TimeSeriesStyle
     StackedColumn,
 
     /// <summary>Layers that hold their value until it changes, stacked on one another, such as recurring payments.</summary>
-    StackedStepArea
+    StackedStepArea,
+
+    /// <summary>
+    /// A curved band between a low and a high figure at each point, such as how far either way a projection could run.
+    /// </summary>
+    SplineRangeArea
 }

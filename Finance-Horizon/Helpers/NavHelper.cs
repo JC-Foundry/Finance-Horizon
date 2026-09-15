@@ -20,6 +20,8 @@ public static class NavHelper
     public const string ReportsAccountsPage = "/Reports/Accounts";
     public const string ReportsMovementPage = "/Reports/Movement";
     public const string ReportsRecurringPaymentsPage = "/Reports/Recurring-Payments/Index";
+    public const string ReportsProjectionsPage = "/Reports/Projections";
+    public const string ReportsVerdictsPage = "/Reports/Verdicts";
     public const string HistoryIndexPage = "/History/Index";
     public const string ImportHistoryPage = "/History/Import";
     public const string ManageHistoryPage = "/History/Manage";
@@ -66,6 +68,7 @@ public static class NavHelper
         ViewSection.Reports =>
         [
             new("Overview", "bi bi-grid", ReportsIndexPage),
+            new("Verdicts", "bi bi-patch-question", ReportsVerdictsPage),
             ..Models.Reports.ReportPages.All.Select(page => new NavLink(page.Title, page.Icon, page.Page))
         ],
         ViewSection.History => HistoryRail(routeValues),

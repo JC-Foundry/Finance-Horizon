@@ -18,6 +18,14 @@ public static class SeriesAnalysis
     public const int MinimumWobbleMovements = 6;
 
     /// <summary>
+    /// How many months a figure is smoothed over before its direction is judged, as the Dashboard verdict smooths it.
+    /// </summary>
+    public const int SmoothingMonths = 3;
+
+    /// <summary>How many standard deviations from its usual movement a month has to be to stand out.</summary>
+    public const decimal UnusualDeviations = 2;
+
+    /// <summary>
     /// A series' values at a range's readings. A reading with nothing recorded is left out.
     /// </summary>
     public static MonthlySeries AtReadings(MonthlySeries series, IEnumerable<DateTime> readings)
@@ -108,16 +116,58 @@ public static class SeriesAnalysis
     /// of movements is a sample of how a figure behaves rather than all of it.
     /// </remarks>
     public static decimal? Wobble(IReadOnlyCollection<Movement> movements)
+        => movements.Count < MinimumWobbleMovements
+            ? null
+            : SampleStandardDeviation(movements.Select(m => m.Change).ToList());
+
+    /// <summary>
+    /// The sample standard deviation of some figures, or null where there are fewer than the two it needs.
+    /// </summary>
+    public static decimal? SampleStandardDeviation(IReadOnlyCollection<decimal> values)
     {
-        if (movements.Count < MinimumWobbleMovements)
+        if (values.Count < 2)
             return null;
 
-        var changes = movements.Select(m => (double)m.Change).ToList();
-        var mean = changes.Average();
-        var variance = changes.Sum(c => (c - mean) * (c - mean)) / (changes.Count - 1);
+        var doubles = values.Select(v => (double)v).ToList();
+        var mean = doubles.Average();
+        var variance = doubles.Sum(d => (d - mean) * (d - mean)) / (doubles.Count - 1);
 
         return (decimal)Math.Sqrt(variance);
     }
+
+    /// <summary>
+    /// How much some figures usually spread: their sample standard deviation, measured again without any figure more than
+    /// <see cref="UnusualDeviations"/> standard deviations from their mean. Null where there are fewer than two.
+    /// </summary>
+    /// <remarks>
+    /// One exceptional month, such as a December bonus, widens an ordinary standard deviation across every month it sits
+    /// among, until real movement reads as ordinary. Leaving it out says how much things usually move. Where leaving the
+    /// outliers out would leave fewer than two figures, the ordinary spread is kept.
+    /// <para>
+    /// For verdicts only. The reports and the Dashboard's trend tiles measure the ordinary spread.
+    /// </para>
+    /// </remarks>
+    public static decimal? SteadySpread(IReadOnlyCollection<decimal> values)
+    {
+        if (SampleStandardDeviation(values) is not { } ordinary || ordinary == 0)
+            return SampleStandardDeviation(values);
+
+        var mean = values.Average();
+        var usual = values.Where(v => Math.Abs(v - mean) <= ordinary * UnusualDeviations).ToList();
+
+        return usual.Count < 2 || usual.Count == values.Count
+            ? ordinary
+            : SampleStandardDeviation(usual);
+    }
+
+    /// <summary>
+    /// How much a figure usually wobbles, leaving out the movements that stood out. Null where there are too few to say.
+    /// </summary>
+    /// <remarks>As <see cref="Wobble"/>, measured by <see cref="SteadySpread"/>. For verdicts only.</remarks>
+    public static decimal? SteadyWobble(IReadOnlyCollection<Movement> movements)
+        => movements.Count < MinimumWobbleMovements
+            ? null
+            : SteadySpread(movements.Select(m => m.Change).ToList());
 
     /// <summary>
     /// Whether a figure is rising, flat or falling as at a month, or null where there is too little history to say.
@@ -126,17 +176,22 @@ public static class SeriesAnalysis
     /// The figure's monthly movements, reaching back at least <see cref="WobbleBaselineMonths"/> to <paramref name="asAt"/>.
     /// </param>
     /// <param name="windowMonths">How many months up to and including <paramref name="asAt"/> direction is judged over.</param>
+    /// <param name="wobbleOf">
+    /// How the usual wobble is measured from the last twelve months' movements, where not <see cref="Wobble"/>.
+    /// </param>
     /// <remarks>
     /// Rising or falling only where the average movement over the window is larger than one standard deviation of the
     /// movements over the last twelve months; otherwise flat. A steady saver reads as rising and a current account
     /// swinging with the pay cycle reads as flat, without a threshold set by hand for either.
     /// </remarks>
-    public static DirectionJudgement? JudgeDirection(IReadOnlyList<Movement> movements, DateTime asAt, int windowMonths)
+    public static DirectionJudgement? JudgeDirection(IReadOnlyList<Movement> movements, DateTime asAt, int windowMonths,
+        Func<IReadOnlyCollection<Movement>, decimal?>? wobbleOf = null)
     {
         var baseline = EndingBetween(movements, asAt.AddMonths(1 - WobbleBaselineMonths), asAt);
         var window = EndingBetween(movements, asAt.AddMonths(1 - windowMonths), asAt);
+        Func<IReadOnlyCollection<Movement>, decimal?> measure = wobbleOf ?? Wobble;
 
-        if (window.Count == 0 || Wobble(baseline) is not { } wobble)
+        if (window.Count == 0 || measure(baseline) is not { } wobble)
             return null;
 
         var average = window.Average(m => m.Change);

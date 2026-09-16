@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -19,9 +19,12 @@ public class BetterThanLastYearQuestion : VerdictQuestion
         SignalIdDictionary.Direction
     ];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes);
-    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes);
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes);
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.AgainstLastYear };
+    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.AgainstLastYear };
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.AgainstLastYear };
 
     private static readonly VerdictReading BetterOff = new("better-off", "Better off",
         "You are better off than this time last year.") { Sentiment = VerdictSentiment.Good };

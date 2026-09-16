@@ -1,4 +1,5 @@
 using FH.Data.Models;
+using Finance_Horizon.Helpers.Dashboard;
 using Finance_Horizon.Models.Dashboard;
 using Finance_Horizon.Models.Reports;
 using Finance_Horizon.Services.Reports;
@@ -100,7 +101,11 @@ public class DashboardLayoutService
 
         return entry.Kind switch
         {
-            PanelKind.Report => await _reports.TryBuild(panel.TargetId!) is { } report
+            // Built from what the panel was pinned to. The report service checks every value against the report's own
+            // definition and falls back where it does not fit, so a stored range a report no longer offers reverts to
+            // the default rather than breaking the panel.
+            PanelKind.Report => await _reports.TryBuild(
+                    PanelOptionsHelper.ToFilter(panel.TargetId!, panel.Options)) is { } report
                 ? view with { Report = report }
                 : null,
             PanelKind.Verdict => await _verdicts.Answer(panel.TargetId!) is { } answer

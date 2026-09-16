@@ -47,35 +47,145 @@ public static class VerdictWording
             DimensionOutcome.Mixed => bySwing
                 ? $"{Capitalise(subject.Phrase)} {subject.Show} no clear change in how much {subject.TheySwing}."
                 : $"{Capitalise(subject.Phrase)} {subject.Show} no clear direction" +
-                  $"{RecentClause(result, subject)}.",
-            _ => $"{Capitalise(bySwing ? SwingClause(result, subject) : DirectionClause(result, subject))}."
+                  $"{MixedQualifier(result, subject)}.",
+            _ => $"{Capitalise(bySwing ? SwingClause(result, subject) : FramedClause(result, subject))}."
         };
     }
 
-    /// <summary>A sentence naming the months that stood out, or null where none did.</summary>
-    public static string? UnusualMonthsSentence(IEnumerable<DimensionResult> results)
+    /// <summary>
+    /// What can still be said about a subject whose findings carried no direction between them.
+    /// </summary>
+    /// <remarks>
+    /// Where the question asks about something more particular than which way things are heading, that particular thing
+    /// may well have been read clearly even though nothing carried the vote. Saying it is both honest and the difference
+    /// between nine questions printing one sentence and nine questions answering what they asked.
+    /// </remarks>
+    private static string MixedQualifier(DimensionResult result, Subject subject)
     {
-        var parts = new List<string>();
+        if (result.Dimension.Framing == DimensionFraming.Direction)
+            return RecentClause(result, subject);
 
-        foreach (var result in results)
+        var framed = FramedClause(result, subject);
+
+        // A framing that could not read what it wanted falls back to the direction, which here says nothing new
+        return framed == DirectionClause(result, subject)
+            ? RecentClause(result, subject)
+            : $", though {framed}";
+    }
+
+    #region Framings
+
+    // What the question asked about, spoken from the findings already behind the result. A framing that cannot read
+    // what it needs falls back to the plain direction rather than saying something the data does not support.
+    private static string FramedClause(DimensionResult result, Subject subject)
+        => result.Dimension.Framing switch
         {
-            var unusual = result.Caveats
-                .Where(f => f.Conclusion == SignalConclusion.SomeUnusualMonths)
-                .OrderByDescending(f => f.HorizonMonths)
-                .FirstOrDefault();
+            DimensionFraming.AgainstPrevious => AgainstClause(result, subject, SignalIdDictionary.PeriodComparison,
+                lastYear: false),
+            DimensionFraming.AgainstLastYear => AgainstClause(result, subject, SignalIdDictionary.SameMonthsLastYear,
+                lastYear: true),
+            DimensionFraming.Pace => PaceClause(result, subject),
+            DimensionFraming.Projection => ProjectionClause(result, subject),
+            DimensionFraming.Persistence => PersistenceClause(result, subject),
+            _ => DirectionClause(result, subject)
+        };
 
-            if (unusual is null)
-                continue;
+    // One stretch against another, said as a standing rather than as a movement. The stretch is named from the finding
+    // that was actually read, so the sentence cannot claim a horizon the comparison did not use.
+    private static string AgainstClause(DimensionResult result, Subject subject, string signalId, bool lastYear)
+    {
+        if (FindingFor(result, signalId, result.Dimension.FramingMonths) is not { } finding)
+            return DirectionClause(result, subject);
 
-            var months = unusual.FlaggedMonths
-                .Select(f => f.Month)
-                .Order()
-                .Select(m => m.ToString(ReportTooltips.MonthFormat));
+        var stretch = lastYear ? "this time last year" : $"in the {finding.HorizonMonths} months before";
 
-            parts.Add($"{ListOf(months)} for {SubjectOf(result.Dimension.Subject).Phrase}");
-        }
+        return finding.Conclusion switch
+        {
+            SignalConclusion.Higher => $"{subject.Phrase} {subject.Are} higher than {stretch}",
+            SignalConclusion.Lower => $"{subject.Phrase} {subject.Are} lower than {stretch}",
+            SignalConclusion.AboutTheSame => $"{subject.Phrase} {subject.Are} much as {subject.TheyWere} {stretch}",
+            _ => DirectionClause(result, subject)
+        };
+    }
 
-        return parts.Count == 0 ? null : $"Some months stood out: {string.Join("; ", parts)}.";
+    // The two figures rather than a judgement about them, so this cannot drift from the question that judges momentum
+    private static string PaceClause(DimensionResult result, Subject subject)
+    {
+        var recent = FindingFor(result, SignalIdDictionary.Direction, VerdictAnalysis.RecentHorizonMonths);
+        var longer = FindingFor(result, SignalIdDictionary.Direction, VerdictAnalysis.SettledHorizonMonths);
+
+        if (recent?.Change is not { } now || longer?.Change is not { } before)
+            return DirectionClause(result, subject);
+
+        return $"{subject.Phrase} moved {Math.Abs(now.Amount):C} a month over the last " +
+               $"{VerdictAnalysis.RecentHorizonMonths} months, against {Math.Abs(before.Amount):C} over the last " +
+               $"{VerdictAnalysis.SettledHorizonMonths}";
+    }
+
+    private static string ProjectionClause(DimensionResult result, Subject subject)
+    {
+        var projected = FindingFor(result, SignalIdDictionary.ProjectedDirection, result.Dimension.FramingMonths);
+
+        return projected?.Conclusion switch
+        {
+            SignalConclusion.Rising => $"{subject.Phrase} {subject.Are} set to rise over the months ahead",
+            SignalConclusion.Falling => $"{subject.Phrase} {subject.Are} set to fall over the months ahead",
+            SignalConclusion.Flat => $"{subject.Phrase} {subject.Are} set to hold steady over the months ahead",
+            _ => DirectionClause(result, subject)
+        };
+    }
+
+    // Whether what moved recently is still there once the month-to-month noise is smoothed away
+    private static string PersistenceClause(DimensionResult result, Subject subject)
+    {
+        var raw = FindingFor(result, SignalIdDictionary.Direction, VerdictAnalysis.RecentHorizonMonths)
+                  ?? FindingFor(result, SignalIdDictionary.Direction, null);
+        var smoothed = FindingFor(result, SignalIdDictionary.SmoothedDirection, null);
+
+        if (raw is null || VerdictAnalysis.DirectionOf(raw.Conclusion) == TrendDirection.Flat)
+            return $"nothing in {subject.Phrase} has moved enough lately to call it either way";
+
+        if (smoothed is null)
+            return DirectionClause(result, subject);
+
+        return VerdictAnalysis.DirectionOf(smoothed.Conclusion) == VerdictAnalysis.DirectionOf(raw.Conclusion)
+            ? $"the recent change in {subject.Phrase} is still there once the month-to-month noise is smoothed away"
+            : $"the recent change in {subject.Phrase} does not survive smoothing";
+    }
+
+    // A signal's finding about a dimension, at the horizon asked for or its longest, whether it voted or was read
+    // alongside. Only one that concluded something, since a framing has nothing to say about one that did not.
+    private static SignalFinding? FindingFor(DimensionResult result, string signalId, int? months)
+        => result.Used
+            .Concat(result.Caveats)
+            .Where(f => f.Signal.Id == signalId && f.IsConclusive && (months is null || f.HorizonMonths == months))
+            .MaxBy(f => f.HorizonMonths);
+
+    #endregion
+
+    /// <summary>
+    /// The months that stood out for one subject, or null where none did.
+    /// </summary>
+    /// <remarks>
+    /// Shown with the subject in the detailed report rather than in the short answer. Gathered across every subject into
+    /// one sentence, it was the same sentence on five cards and told the reader nothing about the question they were
+    /// looking at.
+    /// </remarks>
+    public static string? StoodOutLine(DimensionResult result)
+    {
+        var unusual = result.Caveats
+            .Where(f => f.Conclusion == SignalConclusion.SomeUnusualMonths)
+            .MaxBy(f => f.HorizonMonths);
+
+        if (unusual is null || unusual.FlaggedMonths.Count == 0)
+            return null;
+
+        var months = unusual.FlaggedMonths
+            .Select(f => f.Month)
+            .Order()
+            .Select(m => m.ToString(ReportTooltips.MonthFormat));
+
+        return $"Months that stood out: {ListOf(months)}";
     }
 
     private static string WhatCouldNotBeSaid(Subject subject, bool bySwing) => bySwing

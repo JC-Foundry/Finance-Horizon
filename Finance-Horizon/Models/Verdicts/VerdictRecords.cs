@@ -35,6 +35,15 @@ public sealed record VerdictDimension(
 
     /// <summary>What the dimension is judged on: which way its subject is heading, or how much it swings.</summary>
     public DimensionMeasure Measure { get; init; } = DimensionMeasure.Direction;
+
+    /// <summary>How the short answer describes what this subject did, for this question.</summary>
+    public DimensionFraming Framing { get; init; } = DimensionFraming.Direction;
+
+    /// <summary>
+    /// The horizon the framing speaks from, where it needs one, such as the six months a question compares against the
+    /// six before. Null to take the longest the signal reached.
+    /// </summary>
+    public int? FramingMonths { get; init; }
 }
 
 /// <summary>A reading a question can come to, and the sentence its short answer opens with.</summary>

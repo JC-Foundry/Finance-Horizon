@@ -129,11 +129,10 @@ public abstract class VerdictQuestion : IVerdictQuestion
 
         var present = results.Where(r => r.Outcome != DimensionOutcome.Absent).ToList();
         var leads = present.Where(r => r.Dimension.Role == DimensionRole.Lead).ToList();
-        // Each dimension's own sentence, followed by what the years behind it say where those differ
-        var sentences = present
-            .SelectMany(r => new[] { VerdictWording.DimensionSentence(r), VerdictWording.LongRunSentence(r) })
-            .OfType<string>()
-            .ToList();
+        // One sentence per dimension, and only that. What the years behind it say, and which months stood out, are
+        // context rather than the answer: repeated across every card they were bulk that made one question look like
+        // the next, so they moved into the detailed report.
+        var sentences = present.Select(VerdictWording.DimensionSentence).OfType<string>().ToList();
 
         VerdictOutcome outcome;
         VerdictReading? reading = null;
@@ -149,19 +148,26 @@ public abstract class VerdictQuestion : IVerdictQuestion
             outcome = VerdictOutcome.NotApplicable;
             summary.Add(VerdictWording.NothingToJudge);
         }
-        else if (leads.All(r => r.HasDirection))
-        {
-            reading = Read(new DimensionResults(results.AsReadOnly()));
-            outcome = reading is null ? VerdictOutcome.Mixed : VerdictOutcome.Answered;
-
-            summary.Add(reading?.Opening ?? VerdictWording.NoClearAnswer);
-            summary.AddRange(sentences);
-        }
         else if (leads.Any(r => r.HasDirection))
         {
-            outcome = VerdictOutcome.PartlyAnswered;
+            // Asked even where a lead did not resolve. A question reads its readings from the findings rather than from
+            // the dimension results, and most are written as "any type that...", so one subject nobody could settle
+            // used to silence a question the rest of them answered perfectly well. Where a reading is named without
+            // every lead the answer still says it is only partly answered, and the unresolved subject says so itself in
+            // its own sentence.
+            var everyLead = leads.All(r => r.HasDirection);
+            reading = Read(new DimensionResults(results.AsReadOnly()));
 
-            summary.Add(VerdictWording.PartlyAnswered);
+            outcome = (reading, everyLead) switch
+            {
+                (not null, true) => VerdictOutcome.Answered,
+                (not null, false) => VerdictOutcome.PartlyAnswered,
+                (null, true) => VerdictOutcome.Mixed,
+                _ => VerdictOutcome.PartlyAnswered
+            };
+
+            summary.Add(reading?.Opening
+                        ?? (everyLead ? VerdictWording.NoClearAnswer : VerdictWording.PartlyAnswered));
             summary.AddRange(sentences);
         }
         else
@@ -176,9 +182,6 @@ public abstract class VerdictQuestion : IVerdictQuestion
 
             summary.AddRange(sentences);
         }
-
-        if (outcome != VerdictOutcome.NotApplicable && VerdictWording.UnusualMonthsSentence(present) is { } unusual)
-            summary.Add(unusual);
 
         return new VerdictAnswer(Definition, outcome, reading, summary.AsReadOnly(),
             present.Select(SectionFor).ToList().AsReadOnly(), AsAtOf(results));
@@ -226,12 +229,16 @@ public abstract class VerdictQuestion : IVerdictQuestion
             .Select(g => g.Key)
             .ToHashSet();
 
-        var context = result.Used
-            .Concat(result.Caveats)
-            .Select(f => f.Context)
+        // What the years behind the settled run say, and which months stood out, come first: context for the subject
+        // rather than part of the answer, which is where they moved to when every card was printing them.
+        var context = new[] { VerdictWording.LongRunSentence(result), VerdictWording.StoodOutLine(result) }
             .OfType<string>()
-            .Where(shared.Contains)
-            .Distinct()
+            .Concat(result.Used
+                .Concat(result.Caveats)
+                .Select(f => f.Context)
+                .OfType<string>()
+                .Where(shared.Contains)
+                .Distinct())
             .ToList()
             .AsReadOnly();
 

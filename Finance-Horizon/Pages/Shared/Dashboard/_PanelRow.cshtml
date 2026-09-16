@@ -1,0 +1,55 @@
+@using FH.Data.Models
+@using Finance_Horizon.Models.Dashboard
+@model DashboardRowView
+@{
+    var row = Model.Row;
+    var hasRoom = row.Columns < DashboardRow.ColumnLimit;
+    var addModalId = $"add-row-{row.Row}";
+
+    var addPicker = new PanelPickerView(addModalId, "Add a panel to this row", "AddPanel", "Add panel")
+    {
+        Row = row.Row,
+        ShowSpan = true
+    };
+
+    // A row draws as many columns as its panels' spans add up to, plus a narrow track for the add box while the editor
+    // is open. Written out rather than interpolated: Tailwind generates utilities from the markup it scans and it does
+    // not scan C#, so grid-cols-@row.Columns would compile, render, and silently stack every row.
+    var grid = (Model.IsCustomising && hasRoom, row.Columns) switch
+    {
+        (true, 1) => "lg:grid-cols-[1fr_auto]",
+        (true, _) => "lg:grid-cols-[repeat(2,1fr)_auto]",
+        (false, 3) => "lg:grid-cols-3",
+        (false, 2) => "lg:grid-cols-2",
+        _ => "lg:grid-cols-1"
+    };
+}
+
+@* One row, and everything an edit to it replaces: its panels, their modals, and the control that adds another panel
+   beside them. Swapped whole, so nothing has to be renumbered or rebound; see wwwroot/js/dashboard.js. *@
+<div data-dashboard-row="@row.Row">
+    @* Stretched rather than aligned to the top, so every card in a row reaches the same height. *@
+    <div class="grid gap-6 @grid">
+        @foreach (var panel in row.Panels)
+        {
+            <div class="@(panel.Span == PanelSpan.Wide ? "lg:col-span-2" : null)">
+                <partial name="Dashboard/_Panel"
+                         model="new DashboardPanelDisplay(panel, Model.IsCustomising, Model.IsRefresh)"/>
+            </div>
+        }
+
+        @if (Model.IsCustomising && hasRoom)
+        {
+            <button type="button" aria-label="Add a panel to this row" data-modal-open="@addModalId"
+                    class="flex h-full items-center justify-center rounded-xl border-2 border-dashed border-edge
+                           px-5 text-fg-muted hover:border-fg-muted">
+                <i class="bi bi-plus-circle text-2xl" aria-hidden="true"></i>
+            </button>
+        }
+    </div>
+
+    @if (Model.IsCustomising && hasRoom)
+    {
+        <partial name="Dashboard/_PanelPicker" model="addPicker"/>
+    }
+</div>

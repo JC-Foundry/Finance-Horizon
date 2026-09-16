@@ -1,0 +1,68 @@
+@using Finance_Horizon.Models.Dashboard
+@using Finance_Horizon.Models.InputModels
+@using Finance_Horizon.Pages
+@model PanelSettingsView
+@{
+    var definition = Model.Report.Definition;
+    var filter = Model.Report.Filter;
+
+    var rangeId = $"{Model.ModalId}-range";
+}
+
+@* The field names are the report's own filter names, so what a panel stores and what its report's filter form posts
+   stay the same shape without anything having to keep them in step. *@
+<div class="modal-backdrop" id="@Model.ModalId">
+    <div class="modal">
+        <h3 class="modal__title">Panel settings</h3>
+        <p class="m-0 mb-4 text-sm text-fg-muted">@definition.Title</p>
+
+        <form method="post" asp-page-handler="SetOptions" asp-route-mode="@DashboardModel.CustomiseMode">
+            <input type="hidden" name="row" value="@Model.Key.Row"/>
+            <input type="hidden" name="column" value="@Model.Key.Column"/>
+
+            <div class="modal__body">
+                @if (definition.HasRange)
+                {
+                    <div class="form-group">
+                        <label class="form-label" for="@rangeId">Range</label>
+
+                        <select class="form-select" id="@rangeId" name="@nameof(ReportFilterInput.Range)">
+                            @foreach (var range in definition.Ranges)
+                            {
+                                <option value="@range.Slug" selected="@(range == filter.Range)">@range.Display</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                @foreach (var option in definition.Options)
+                {
+                    var optionId = $"{Model.ModalId}-{option.Key}";
+
+                    <div class="form-group">
+                        <label class="form-label" for="@optionId">@option.Label</label>
+
+                        <select class="form-select" id="@optionId"
+                                name="@($"{nameof(ReportFilterInput.Options)}[{option.Key}]")">
+                            @foreach (var choice in option.Choices)
+                            {
+                                <option value="@choice.Value" selected="@(filter.Options[option.Key] == choice.Value)">
+                                    @choice.Label
+                                </option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <span class="form-text">
+                    What you choose here stays on this panel, even if the report's own default changes later.
+                </span>
+            </div>
+
+            <div class="modal__actions">
+                <button type="button" class="btn btn-soft" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-solid">Save settings</button>
+            </div>
+        </form>
+    </div>
+</div>

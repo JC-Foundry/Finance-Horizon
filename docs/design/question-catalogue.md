@@ -242,8 +242,14 @@ Every threshold is a constant in `VerdictAnalysis`, and a starting point to tune
 | **Not applicable** | A required dimension is absent, or the user has no lead subject at all |
 | **Answered** | Every lead dimension the user has reached a direction, and the question's readings name one |
 | **Mixed** | Every lead dimension reached a direction but no reading fits, or none reached one and some were mixed |
-| **Partly answered** | Some lead dimensions reached a direction and others did not |
+| **Partly answered** | Some lead dimensions reached a direction and others did not, whether or not a reading was named |
 | **Not enough to say** | No lead dimension reached a direction, and none was mixed |
+
+**A reading is asked for wherever any lead reached a direction**, not only where every one did. A question reads its
+readings from the findings rather than from the dimension results, and nearly all are written as "any type that...", so
+one subject nobody could settle used to silence a question the rest of them answered perfectly well. Where a reading is
+named without every lead the answer is still only partly answered, and the unresolved subject says so in its own
+sentence rather than needing one of its own.
 
 A dimension with a recent change is read by its longer direction, and its sentence adds what changed recently.
 
@@ -259,14 +265,30 @@ dimension reached no direction.
 
 1. An opening sentence: the reading's own, "This can only be partly answered for now.", or "There is no clear answer
    yet." Not enough to say has none, since each dimension's sentence says so, and why.
-2. A sentence for each dimension the user has, in the order the question declares them. A direction gives the longer run's
-   average monthly movement where one points that way, such as "Your savings have grown by about £200.00 a month over the
-   last 12 months", and adds a recent change where there is one. A dimension judged by swing says how it swings against a
-   year ago, such as "Your savings are steadier than a year ago".
-3. Where the long run points a different way from the settled run, a sentence saying so, such as "Over the last 3 years
-   your current accounts are higher than the 3 years before." Only where it differs, and it never names a reading: it
-   says what the years behind the recent ones look like, no more.
-4. A sentence naming the months that stood out, where any did.
+2. A sentence for each dimension the user has, in the order the question declares them, **framed by what the question
+   asked rather than by what the subject did**. A dimension declares its framing, and the sentence is spoken from the
+   findings already behind its result:
+
+| Framing | Reads from | Sounds like |
+|---|---|---|
+| Direction | the direction signals | "Your savings have grown by about £200.00 a month over the last 12 months" |
+| Against previous | `PeriodComparison` | "Your savings are higher than in the 6 months before" |
+| Against last year | `SameMonthsLastYear` | "Your savings are much as they were this time last year" |
+| Pace | `Direction` at 3 and 12 months | "Your savings moved £320.00 a month over the last 3 months, against £19.97 over the last 12" |
+| Projection | `ProjectedDirection` | "Your savings are set to hold steady over the months ahead" |
+| Persistence | `Direction` against `SmoothedDirection` | "The recent change in your savings does not survive smoothing" |
+
+A framing never changes what was concluded, and one that cannot read what it wants falls back to the direction rather
+than saying something the data does not support. A dimension judged by swing says how it swings against a year ago,
+whatever the framing.
+
+**Why a framing at all.** Nine of the fifteen questions read the same three subjects, so describing the subject made
+them print the same three sentences. Measured against real data, seven cards held not one sentence that did not also
+appear on another, and "This can only be partly answered for now" opened ten of them. The framing is what makes one
+question's answer read as an answer to that question.
+That is the whole of it. **What the long run says, and which months stood out, are context rather than answer**, and
+belong with their subject in the detailed report. In the short answer they appeared on eight cards and five cards
+respectively, word for word, and made every question look like the one before it.
 
 Steadiness is not mentioned in the short answer unless a reading uses it or a dimension is judged by it; it is shown in
 the detailed report.
@@ -748,9 +770,9 @@ Recurring payments are not read: what they cost is its own question.
    lines signals already draw, such as the usual swing, and `CommitmentCost` treats any change in cost as a real one.
    Whether a size against something else is wanted, such as commitments against the monthly movement of the accounts
    they are paid from.
-2. **A lead without enough to say stops a reading.** A general question reads every account type as a lead, so one type
-   with too little recorded makes it partly answered, even where the rest would decide it, as recurring payments not
-   rising does for question 12. Whether some readings should be named without every lead.
+2. **A lead without enough to say stops a reading. Settled: it no longer does.** A reading is asked for wherever any
+   lead reached a direction, and the answer says it is only partly answered. What remains open is whether any reading
+   should be *refused* for want of a particular lead, which no question currently declares.
 3. **No credit cards.** Questions 3 and 4 do not apply without a card. Someone with none is arguably neither more reliant
    on credit nor out of control with it, so a plainer answer may fit.
 4. **Caveats that decide nothing.** Some questions read signals alongside for the detailed report only, such as
@@ -761,8 +783,9 @@ Recurring payments are not read: what they cost is its own question.
    questions 8 and 10, and the projection read a year ahead before 6 months.
 6. **Placement, settled.** Answers have their own section, Financial Verdicts, beside Reports in the top bar, with the
    Dashboard's direction tiles above them. Whether a short answer also belongs on the Dashboard itself is still open.
-7. **Short answer length.** Each dimension gets a sentence of its own rather than a clause, so a general question, with a
-   sentence for every type and one for the months that stood out, runs long.
+7. **Short answer length. Settled by shortening it.** A general question is now an opening and a sentence for each
+   subject, with the long run and the months that stood out moved into the detailed report. Each subject still gets a
+   sentence of its own rather than a clause, which is what keeps them readable.
 8. **A level.** No signal reads where a figure stands, so a steadily overdrawn current account reads as healthy. Whether
    a signal for that is wanted.
 9. **Framework thresholds.** Setting aside data trusted below 0.4, a direction carried at 0.6 of the weight, enough

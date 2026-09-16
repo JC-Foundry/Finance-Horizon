@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
@@ -42,12 +42,15 @@ public class PictureChangingQuestion : VerdictQuestion
         SignalIdDictionary.UnusualMonths
     ];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats);
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats)
+        with { Framing = DimensionFraming.AgainstPrevious };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats);
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats)
+        with { Framing = DimensionFraming.AgainstPrevious };
 
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats);
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats)
+        with { Framing = DimensionFraming.AgainstPrevious };
 
     private static readonly VerdictReading ChangingForTheBetter = new("changing-for-the-better", "Changing for the better",
         "Your financial picture is genuinely changing, for the better.") { Sentiment = VerdictSentiment.Good };

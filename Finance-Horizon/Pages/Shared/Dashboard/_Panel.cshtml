@@ -1,4 +1,5 @@
 @using FH.Data.Models
+@using Finance_Horizon.Helpers.Dashboard
 @using Finance_Horizon.Helpers.Verdicts
 @using Finance_Horizon.Models.Dashboard
 @using Finance_Horizon.Models.Reports
@@ -27,6 +28,11 @@
         Key = key,
         SelectedToken = panel.Entry.Token
     };
+
+    // Only a report has anything to pin, and only one that offers a range or choices of its own
+    var settings = panel.Report is { } built && PanelOptionsHelper.CanConfigure(built.Definition)
+        ? new PanelSettingsView($"settings{suffix}", key, built)
+        : null;
 }
 
 @* h-full so every card in a row reaches the same height: the grid stretches the cell, and this fills it. *@
@@ -41,6 +47,14 @@
                     <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                     Change
                 </button>
+
+                @if (settings is not null)
+                {
+                    <button type="button" class="btn btn-soft" data-modal-open="@settings.ModalId">
+                        <i class="bi bi-sliders2" aria-hidden="true"></i>
+                        Settings
+                    </button>
+                }
 
                 @* Widening is the one edit that can push a row past what it holds, so the service may refuse it. *@
                 <form method="post" asp-page-handler="SetSpan" asp-route-mode="@DashboardModel.CustomiseMode">
@@ -88,8 +102,10 @@
         case PanelKind.Report:
             @* At its defaults and without its pickers: a filter here would reset on every visit, since filters travel
                with a refresh rather than being stored. *@
+            @* A panel arriving on its own after an edit brings the scripts that create its components, as a refreshed
+               report does. On a whole page the layout's script manager runs them instead. *@
             <partial name="Reports/_Report"
-                     model="new ReportView(panel.Report!, IsRefresh: false, ShowFilters: false)"/>
+                     model="new ReportView(panel.Report!, Model.IsRefresh, ShowFilters: false)"/>
             break;
 
         case PanelKind.Verdict:
@@ -108,4 +124,9 @@
 @if (Model.IsCustomising)
 {
     <partial name="Dashboard/_PanelPicker" model="changePicker"/>
+
+    @if (settings is not null)
+    {
+        <partial name="Dashboard/_PanelSettings" model="settings"/>
+    }
 }

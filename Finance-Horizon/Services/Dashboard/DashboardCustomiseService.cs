@@ -1,5 +1,8 @@
 using FH.Data.Models;
+using Finance_Horizon.Helpers.Dashboard;
 using Finance_Horizon.Models.Dashboard;
+using Finance_Horizon.Models.InputModels;
+using Finance_Horizon.Services.Reports;
 using JC.Core.Models;
 using JC.Core.Services.DataRepositories;
 using JC.Web.UI.Helpers;
@@ -24,16 +27,19 @@ public class DashboardCustomiseService
     private readonly IUserInfo _userInfo;
     private readonly DashboardService _dashboard;
     private readonly PanelCatalogue _catalogue;
+    private readonly ReportService _reports;
 
     public DashboardCustomiseService(IRepositoryManager repos,
         IUserInfo userInfo,
         DashboardService dashboard,
-        PanelCatalogue catalogue)
+        PanelCatalogue catalogue,
+        ReportService reports)
     {
         _repos = repos;
         _userInfo = userInfo;
         _dashboard = dashboard;
         _catalogue = catalogue;
+        _reports = reports;
     }
 
     /// <summary>
@@ -73,6 +79,42 @@ public class DashboardCustomiseService
 
         panel.Kind = target.Kind;
         panel.TargetId = target.Id;
+
+        //What the panel was pinned to belonged to the report that is going away. The new one starts at its own
+        //defaults, which its settings can then change.
+        panel.Options = null;
+
+        await _repos.GetRepository<DashboardPanel>()
+            .UpdateAsync(panel);
+        return true;
+    }
+
+    /// <summary>
+    /// Pins a report panel to a range and to the report's own choices, or back to its defaults.
+    /// </summary>
+    /// <remarks>
+    /// Only a report has anything to pin: a verdict and the trend tiles take no filter. What is stored has already been
+    /// checked against the report's definition by <see cref="PanelOptionsHelper"/>, so nothing invalid reaches the
+    /// column.
+    /// </remarks>
+    public async Task<bool> TrySetOptions(PanelKey key, ReportFilterInput input, ModelStateWrapper modelState)
+    {
+        if (await FindPanel(key, modelState) is not { } panel)
+            return false;
+
+        if (panel.Kind != PanelKind.Report || _catalogue.Find(panel) is null)
+        {
+            modelState.AddModelError(string.Empty, "That panel has no settings to change.");
+            return false;
+        }
+
+        if (_reports.Find(panel.TargetId!) is not { } definition)
+        {
+            modelState.AddModelError(string.Empty, "That report is no longer available.");
+            return false;
+        }
+
+        panel.Options = PanelOptionsHelper.Serialise(definition, input);
 
         await _repos.GetRepository<DashboardPanel>()
             .UpdateAsync(panel);

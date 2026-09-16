@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
@@ -38,12 +38,15 @@ public class TrendOrBlipQuestion : VerdictQuestion
         SignalIdDictionary.UnusualMonths
     ];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats);
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats)
+        with { Framing = DimensionFraming.Persistence };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats);
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats)
+        with { Framing = DimensionFraming.Persistence };
 
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats);
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats)
+        with { Framing = DimensionFraming.Persistence };
 
     private static readonly VerdictReading RealTrend = new("real-trend", "Real trend",
         "The recent change looks like a real trend.");

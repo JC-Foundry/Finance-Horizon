@@ -1,5 +1,6 @@
 using FH.Data.Models;
 using Finance_Horizon.Models.Dashboard;
+using Finance_Horizon.Models.InputModels;
 using Finance_Horizon.Services.Dashboard;
 using JC.Web.UI.Helpers;
 using Microsoft.AspNetCore.Mvc;
@@ -53,6 +54,7 @@ public class DashboardModel : PageModel
             : await _layout.GetLayout();
     }
 
+    /// <remarks>A new row changes which rows there are, so the whole grid is redrawn rather than one row.</remarks>
     public async Task<IActionResult> OnPostAddPanelAsync(ushort? row, string? target, PanelSpan span)
         => await Act(async modelState =>
         {
@@ -60,7 +62,7 @@ public class DashboardModel : PageModel
                 return false;
 
             return await _customise.TryAddPanel(row, resolved, span, modelState);
-        });
+        }, row);
 
     public async Task<IActionResult> OnPostChangeTargetAsync(ushort row, ushort column, string? target)
         => await Act(async modelState =>
@@ -69,13 +71,24 @@ public class DashboardModel : PageModel
                 return false;
 
             return await _customise.TryChangePanelTarget(new PanelKey(row, column), resolved, modelState);
-        });
+        }, row);
+
+    /// <remarks>
+    /// The filter binds without a prefix, exactly as a report's own filter form posts it, so the panel's settings and
+    /// the report's filter stay one shape.
+    /// </remarks>
+    public async Task<IActionResult> OnPostSetOptionsAsync(ushort row, ushort column, ReportFilterInput input)
+        => await Act(modelState => _customise.TrySetOptions(new PanelKey(row, column), input, modelState), row);
 
     public async Task<IActionResult> OnPostSetSpanAsync(ushort row, ushort column, PanelSpan span)
-        => await Act(modelState => _customise.TrySetSpan(new PanelKey(row, column), span, modelState));
+        => await Act(modelState => _customise.TrySetSpan(new PanelKey(row, column), span, modelState), row);
 
+    /// <remarks>
+    /// Removing the last panel in a row takes the row with it, so which rows there are has changed and the grid is
+    /// redrawn. <see cref="Fragment"/> settles that by looking for the row afterwards rather than by predicting it.
+    /// </remarks>
     public async Task<IActionResult> OnPostDeletePanelAsync(ushort row, ushort column)
-        => await Act(modelState => _customise.TryDeletePanel(new PanelKey(row, column), modelState));
+        => await Act(modelState => _customise.TryDeletePanel(new PanelKey(row, column), modelState), row);
 
     #region Private Methods
 
@@ -83,22 +96,61 @@ public class DashboardModel : PageModel
         => string.Equals(mode, CustomiseMode, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Runs one edit, then either returns to the editor or draws it again with the reason it could not.
+    /// Runs one edit, then answers with the part of the page that changed.
     /// </summary>
+    /// <param name="row">The row the edit was aimed at, or null where it was aimed at the dashboard as a whole.</param>
     /// <remarks>
-    /// Redirecting on success rather than rendering, so a refresh does not repeat the edit. A refusal renders instead,
-    /// since a redirect would lose the message with it.
+    /// The editor posts through <c>wwwroot/js/dashboard.js</c>, which swaps in what comes back rather than reloading:
+    /// a whole page would rebuild and redraw every panel to change one. Without that script the form posts normally and
+    /// is answered with a redirect, so the editor still works, it just costs a page load.
+    /// <para>
+    /// A refusal answers with its reason as plain text rather than with markup, so the user is told which edit failed
+    /// and why. Redirecting instead would lose the message with it.
+    /// </para>
     /// </remarks>
-    private async Task<IActionResult> Act(Func<ModelStateWrapper, Task<bool>> edit)
+    private async Task<IActionResult> Act(Func<ModelStateWrapper, Task<bool>> edit, ushort? row)
     {
         var modelState = new ModelStateWrapper(ModelState, ignorePrefix: true);
+        var isFetch = Request.Headers.XRequestedWith == "fetch";
 
-        if (await edit(modelState))
-            return RedirectToPage(new { mode = CustomiseMode });
+        if (!await edit(modelState))
+        {
+            if (!isFetch)
+            {
+                IsCustomising = true;
+                Layout = await _layout.GetStoredLayout();
+                return Page();
+            }
 
-        IsCustomising = true;
-        Layout = await _layout.GetStoredLayout();
-        return Page();
+            var reason = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault();
+
+            return BadRequest(reason ?? "That change could not be made.");
+        }
+
+        return isFetch
+            ? await Fragment(row)
+            : RedirectToPage(new { mode = CustomiseMode });
+    }
+
+    /// <summary>
+    /// The row the edit changed, or the whole grid where it changed which rows there are.
+    /// </summary>
+    /// <remarks>
+    /// Decided by looking for the row afterwards rather than by predicting it, so adding a row and emptying one both
+    /// fall out of the same check without either being special-cased.
+    /// </remarks>
+    private async Task<IActionResult> Fragment(ushort? row)
+    {
+        var layout = await _layout.GetStoredLayout();
+
+        if (row is { } wanted && layout.Rows.FirstOrDefault(r => r.Row == wanted) is { } found)
+            return Partial("Dashboard/_PanelRow", new DashboardRowView(found, IsCustomising: true, IsRefresh: true));
+
+        return Partial("Dashboard/_DashboardGrid",
+            new DashboardGridView(layout, IsCustomising: true, IsRefresh: true));
     }
 
     /// <summary>

@@ -1,0 +1,30 @@
+@using Finance_Horizon.Models.Dashboard
+@model DashboardGridView
+@{
+    var addRowPicker = new PanelPickerView("add-new-row", "Add a row", "AddPanel", "Add panel")
+    {
+        ShowSpan = true
+    };
+}
+
+@* Every row. Redrawn whole in place of a single row where an edit changes which rows there are; see
+   wwwroot/js/dashboard.js. *@
+<div class="flex flex-col gap-6" data-dashboard-grid>
+    @foreach (var row in Model.Layout.Rows)
+    {
+        <partial name="Dashboard/_PanelRow"
+                 model="new DashboardRowView(row, Model.IsCustomising, Model.IsRefresh)"/>
+    }
+
+    @if (Model.IsCustomising)
+    {
+        <button type="button" data-modal-open="add-new-row"
+                class="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-edge
+                       py-8 text-sm text-fg-muted hover:border-fg-muted">
+            <i class="bi bi-plus-circle text-xl" aria-hidden="true"></i>
+            Add a row
+        </button>
+
+        <partial name="Dashboard/_PanelPicker" model="addRowPicker"/>
+    }
+</div>

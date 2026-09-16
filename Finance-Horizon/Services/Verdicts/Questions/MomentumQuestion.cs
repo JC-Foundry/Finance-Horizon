@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
@@ -38,9 +38,12 @@ public class MomentumQuestion : VerdictQuestion
         SignalIdDictionary.ProjectedDirection
     ];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes);
-    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes);
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes);
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.Pace };
+    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.Pace };
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.Pace };
 
     private static readonly VerdictReading Improving = new("momentum-improving", "Gaining momentum",
         "Your financial momentum is improving.") { Sentiment = VerdictSentiment.Good };

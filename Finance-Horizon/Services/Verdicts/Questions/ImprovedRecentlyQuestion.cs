@@ -24,9 +24,17 @@ public class ImprovedRecentlyQuestion : VerdictQuestion
         SignalIdDictionary.MonthlyMovement
     ];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes);
-    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes);
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes);
+    // Each subject is described by the comparison this question turns on, not by which way it is heading, so the answer
+    // reads as one about the last six months rather than as the same three sentences every other question prints
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = RecentMonths };
+
+    private static readonly VerdictDimension CurrentAccounts =
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes)
+            with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = RecentMonths };
+
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes)
+        with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = RecentMonths };
 
     private static readonly VerdictReading Improved = new("improved", "Improved",
         "Your financial position has improved over the last 6 months.") { Sentiment = VerdictSentiment.Good };

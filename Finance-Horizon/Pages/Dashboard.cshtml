@@ -10,37 +10,29 @@
 
     // No rail: the dashboard is the overview and needs no drill-down. Reports is where that lives.
     ViewData.SetSection(ViewSection.Dashboard);
-
-    // A row draws as many columns as its panels' spans add up to, plus a narrow track for the add box while the editor
-    // is open. Written out rather than interpolated: Tailwind generates utilities from the markup it scans and it does
-    // not scan C#, so grid-cols-@row.Columns would compile, render, and silently stack every row.
-    string GridFor(DashboardRow row) => (Model.IsCustomising && row.Columns < DashboardRow.ColumnLimit, row.Columns)
-        switch
-        {
-            (true, 1) => "lg:grid-cols-[1fr_auto]",
-            (true, _) => "lg:grid-cols-[repeat(2,1fr)_auto]",
-            (false, 3) => "lg:grid-cols-3",
-            (false, 2) => "lg:grid-cols-2",
-            _ => "lg:grid-cols-1"
-        };
-
-    var addRowPicker = new PanelPickerView("add-new-row", "Add a row", "AddPanel", "Add panel")
-    {
-        ShowSpan = true
-    };
 }
 
-@* The charting library, only where a panel actually needs it. The section is declared unconditionally because a
-   section cannot sit inside an if; its contents are what the condition decides. The layout renders it into the head,
-   which <ejs-scripts> at the end of the body then needs in order to create anything. *@
+@* The charting library, only where a panel actually needs it, and the editor's own script only while it is open. The
+   section is declared unconditionally because a section cannot sit inside an if; its contents are what the conditions
+   decide. Both have to be in the head: <ejs-scripts> at the end of the body creates the components, and a panel
+   arriving from an edit brings the scripts that create its own. *@
 @section Head {
     @if (Model.Layout.HasCharts)
     {
         <partial name="Reports/_ReportScripts"/>
     }
+
+    @if (Model.IsCustomising)
+    {
+        <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    }
 }
 
-<div class="page-header">
+@* Pinned below the top bar while the editor is open, so Done is always in reach however far the page runs. The offset
+   is the top bar's own token rather than a repeated measurement, as the History year banner does it. *@
+<div class="page-header @(Model.IsCustomising
+                            ? "sticky top-[var(--app-topbar-height)] z-20 bg-canvas pt-3"
+                            : null)">
     <div>
         <h1 class="page-header__title">Dashboard</h1>
         <p class="page-header__subtitle">
@@ -67,8 +59,8 @@
     </div>
 </div>
 
-@* Anything a panel action refused, such as a row with no room left in it. *@
-<div asp-validation-summary="All" class="mb-6"></div>
+@* Shown by dashboard.js when an edit is refused, which leaves the dashboard as it was. *@
+<div class="alert alert-accent alert-danger mb-6" role="alert" data-dashboard-error hidden></div>
 
 @if (Model.IsCustomising && Model.Layout.IsEmpty)
 {
@@ -88,52 +80,5 @@ else if (Model.Layout.IsEmpty)
     </div>
 }
 
-<div class="flex flex-col gap-6">
-    @foreach (var row in Model.Layout.Rows)
-    {
-        var hasRoom = row.Columns < DashboardRow.ColumnLimit;
-        var addModalId = $"add-row-{row.Row}";
-
-        var addPicker = new PanelPickerView(addModalId, "Add a panel to this row", "AddPanel", "Add panel")
-        {
-            Row = row.Row,
-            ShowSpan = true
-        };
-
-        @* Stretched rather than aligned to the top, so every card in a row reaches the same height. *@
-        <div class="grid gap-6 @GridFor(row)">
-            @foreach (var panel in row.Panels)
-            {
-                <div class="@(panel.Span == PanelSpan.Wide ? "lg:col-span-2" : null)">
-                    <partial name="Dashboard/_Panel" model="new DashboardPanelDisplay(panel, Model.IsCustomising)"/>
-                </div>
-            }
-
-            @if (Model.IsCustomising && hasRoom)
-            {
-                <button type="button" aria-label="Add a panel to this row" data-modal-open="@addModalId"
-                        class="flex h-full items-center justify-center rounded-xl border-2 border-dashed border-edge
-                               px-5 text-fg-muted hover:border-fg-muted">
-                    <i class="bi bi-plus-circle text-2xl" aria-hidden="true"></i>
-                </button>
-            }
-        </div>
-
-        @if (Model.IsCustomising && hasRoom)
-        {
-            <partial name="Dashboard/_PanelPicker" model="addPicker"/>
-        }
-    }
-
-    @if (Model.IsCustomising)
-    {
-        <button type="button" data-modal-open="add-new-row"
-                class="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-edge
-                       py-8 text-sm text-fg-muted hover:border-fg-muted">
-            <i class="bi bi-plus-circle text-xl" aria-hidden="true"></i>
-            Add a row
-        </button>
-
-        <partial name="Dashboard/_PanelPicker" model="addRowPicker"/>
-    }
-</div>
+<partial name="Dashboard/_DashboardGrid"
+         model="new DashboardGridView(Model.Layout, Model.IsCustomising)"/>

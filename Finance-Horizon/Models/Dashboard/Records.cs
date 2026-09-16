@@ -38,7 +38,26 @@ public sealed record PanelEntry(
 }
 
 /// <summary>A panel as a page draws it, and whether the editor is open around it.</summary>
-public sealed record DashboardPanelDisplay(DashboardPanelView Panel, bool IsCustomising);
+/// <param name="IsRefresh">
+/// Whether it is drawn on its own in answer to an edit, rather than as part of a whole page. Only then does a report
+/// panel bring its own component scripts, since on a whole page the layout's script manager already runs them.
+/// </param>
+public sealed record DashboardPanelDisplay(DashboardPanelView Panel, bool IsCustomising, bool IsRefresh = false);
+
+/// <summary>One row, and everything the editor puts around it.</summary>
+/// <remarks>
+/// The unit an edit redraws. A row is the smallest thing that can answer for its own state: widening a panel changes
+/// how many columns the row draws, and adding or removing one decides whether the add box belongs there at all, so
+/// neither can be settled by looking at a panel alone.
+/// </remarks>
+public sealed record DashboardRowView(DashboardRow Row, bool IsCustomising, bool IsRefresh = false);
+
+/// <summary>Every row, and the control that adds another.</summary>
+/// <remarks>
+/// Redrawn in place of a single row where an edit changes which rows there are: adding one, or emptying one by removing
+/// its last panel.
+/// </remarks>
+public sealed record DashboardGridView(DashboardLayout Layout, bool IsCustomising, bool IsRefresh = false);
 
 /// <summary>
 /// A modal that picks what a panel shows, used both for adding one and for changing one.
@@ -62,6 +81,16 @@ public sealed record PanelPickerView(string ModalId, string Title, string Handle
     /// <summary>What to have selected when the modal opens.</summary>
     public string? SelectedToken { get; init; }
 }
+
+/// <summary>
+/// A modal that pins a report panel to a range and to the report's own choices.
+/// </summary>
+/// <remarks>
+/// Takes the built report rather than a definition, because its filter already holds what the panel is showing now,
+/// defaults filled in. The fields depend on which report it is, which is why this sits on an existing panel rather than
+/// in the modal that adds one: there the target is not known until the form is submitted.
+/// </remarks>
+public sealed record PanelSettingsView(string ModalId, PanelKey Key, ReportResult Report);
 
 /// <summary>One panel, resolved and built, as the dashboard draws it.</summary>
 /// <remarks>

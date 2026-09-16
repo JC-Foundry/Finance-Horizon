@@ -68,9 +68,16 @@ public static class VerdictWording
         var framed = FramedClause(result, subject);
 
         // A framing that could not read what it wanted falls back to the direction, which here says nothing new
-        return framed == DirectionClause(result, subject)
-            ? RecentClause(result, subject)
-            : $", though {framed}";
+        if (framed == DirectionClause(result, subject))
+            return RecentClause(result, subject);
+
+        // A framed clause opens with the subject, which has already been named by the half of the sentence before this
+        // one: "your savings show no clear direction, though your savings are set to hold steady" names them twice.
+        var clause = framed.StartsWith(subject.Phrase, StringComparison.Ordinal)
+            ? string.Concat(subject.IsPlural ? "they" : "it", framed.AsSpan(subject.Phrase.Length))
+            : framed;
+
+        return $", though {clause}";
     }
 
     #region Framings

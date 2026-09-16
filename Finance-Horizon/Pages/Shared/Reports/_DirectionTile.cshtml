@@ -64,6 +64,10 @@
         <p class="m-0 mt-1 text-sm text-fg-muted">
             @ReportTooltips.Signed(judgement.Change) over @judgement.MonthsJudged @(judgement.MonthsJudged == 1 ? "month" : "months")
         </p>
+
+        @* What this is, so it does not read as the verdict sitting beside it. A tile is one measurement of one series;
+           a verdict weighs many, and the two can differ without either being wrong. *@
+        <p class="m-0 mt-1 text-xs text-fg-subtle">Smoothed month to month</p>
     }
 
     @* Drawn inline rather than by the charting library, so the Dashboard loads no charting bundle for three small lines.

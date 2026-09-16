@@ -5,8 +5,15 @@
 @using Finance_Horizon.Models.Dashboard
 @model DashboardModel
 @{
-    ViewData.SetTitle("Dashboard");
-    ViewData.SetDescription("Where you stand, month after month.");
+    // Said once, since the tab and the heading are the same words
+    var title = Model.IsCustomising ? "Customise your Dashboard" : "Dashboard";
+
+    ViewData.SetTitle(title);
+
+    // No subtitle in the ordinary view: what the page shows is whatever the user put on it, so a line claiming to
+    // describe it would be wrong as soon as they changed anything. The editor is the exception, where there is a job
+    // to explain rather than contents to describe.
+    ViewData.SetDescription("Your financial dashboard, built around the reports and conclusions that matter to you.");
 
     // No rail: the dashboard is the overview and needs no drill-down. Reports is where that lives.
     ViewData.SetSection(ViewSection.Dashboard);
@@ -34,10 +41,12 @@
                             ? "sticky top-[var(--app-topbar-height)] z-20 bg-canvas pt-3"
                             : null)">
     <div>
-        <h1 class="page-header__title">Dashboard</h1>
-        <p class="page-header__subtitle">
-            @(Model.IsCustomising ? "Add, change and remove panels." : "Are you doing okay?")
-        </p>
+        <h1 class="page-header__title">@title</h1>
+
+        @if (Model.IsCustomising)
+        {
+            <p class="page-header__subtitle">Add, change and remove panels.</p>
+        }
     </div>
 
     <div class="page-header__actions">

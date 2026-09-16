@@ -17,8 +17,15 @@ public class TrendService
     // read as a trend
     private const int SmoothingMonths = SeriesAnalysis.SmoothingMonths;
 
-    // The fixed window direction is judged over
-    private const int DirectionWindowMonths = 6;
+    /// <summary>
+    /// The fixed window direction is judged over.
+    /// </summary>
+    /// <remarks>
+    /// A year rather than six months, so a tile reads the same stretch a verdict's settled run does and the two sit
+    /// beside each other on the Dashboard without appearing to disagree. A tile is still one measurement where a verdict
+    /// weighs many, which is what the tile says of itself.
+    /// </remarks>
+    private const int DirectionWindowMonths = 12;
 
     private readonly PositionsCache _positions;
 

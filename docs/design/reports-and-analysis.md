@@ -217,7 +217,9 @@ month is not recorded yet it is simply not plotted, like any other gap.
 
 Within a yearly range:
 
-- a **balance** is read from the anchor month in each year, with a gap where that month is missing
+- a **balance** is read every month up to 5 years, and every third month beyond that, with a gap where a month read
+  is missing. The years are what the range is *measured* between, not what a balance line draws: a movement across a
+  year and a commitment totalled over one need the two ends, but a balance has a figure for every month in between
 - a **commitment** is the total across the rolling year
 - a **movement** is the change between the year's two ends
 
@@ -226,10 +228,20 @@ Within a yearly range:
 
 - **6 months:** a balance line runs from March to September, seven points, and a movement chart has six bars,
   April to September, the first measured from March
-- **3 years:** a balance line runs from September 2023 to September 2026, four points, a movement chart has
+- **3 years:** a balance line runs from September 2023 to September 2026, **37 points, one a month**, a movement chart has
   three bars, and commitments are totalled over three rolling years, each October to September
+- **10 years:** a balance line runs from September 2016 to September 2026, **41 points, one every third month**
 
 A balance chart and a movement chart of the same range therefore cover exactly the same stretch of time.
+
+**How densely a balance is drawn, and what it is measured between, are different things.** They were the same list
+until a yearly range was seen with real history behind it: a three year chart drew four points and threw away
+thirty-three recorded months. Up to 5 years every month is drawn; beyond that every third, which is the only place a
+recorded figure is passed over and is what keeps a decade readable rather than noisy. The step counts back from the
+open window, so the latest month is never the one dropped.
+
+The axis is unaffected: a balance is drawn against dates and labels itself a year apart whatever it plots between
+them, which is why this costs the charts nothing.
 
 **Subject.** Depending on the report, a filter narrows to an account or to a recurring payment. Which reports
 take which is settled with each report.

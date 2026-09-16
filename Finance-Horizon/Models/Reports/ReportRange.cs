@@ -58,24 +58,65 @@ public sealed record ReportRange
         _ => throw new InvalidOperationException($"Range kind {Kind} has no display name.")
     };
 
+    /// <summary>How many months apart a figure is plotted where a range is too long to draw every one.</summary>
+    private const int LongRangePlotStep = 3;
+
+    /// <summary>The longest rolling range still plotted every month.</summary>
+    private const int DenselyPlottedYears = 5;
+
     /// <summary>
     /// The months this range reads, ending at the open window's month.
     /// </summary>
     /// <param name="openWindow">The month the application is asking for. Any day within it will do.</param>
+    /// <remarks>
+    /// <b>The anchors a range is measured between are not the months it draws.</b> A rolling year range is anchored a
+    /// year apart, because a movement across it is the change between the year's two ends and a commitment is the total
+    /// across it, but a balance has a figure for every month in between and drawing only the anchors threw almost all of
+    /// them away: three years drew four points from thirty-seven recorded months.
+    /// <para>
+    /// So the spans are built from the anchors and the readings are not. Up to
+    /// <see cref="DenselyPlottedYears"/> years every month is drawn; beyond that every third, which keeps a decade
+    /// readable rather than noisy and is the only place any figure is passed over.
+    /// </para>
+    /// <para>
+    /// The step is counted back from the open window, so the latest month is never the one dropped and the grid moves
+    /// with the window rather than with the calendar.
+    /// </para>
+    /// </remarks>
     public ReportPeriods GetPeriods(DateTime openWindow)
     {
         var end = new DateTime(openWindow.Year, openWindow.Month, 1);
 
-        // Count + 1 readings, so the count is the time covered: six months back from September is March
-        var readings = Enumerable.Range(0, Count + 1)
+        // Count + 1 anchors, so the count is the time covered: six months back from September is March
+        var anchors = Enumerable.Range(0, Count + 1)
             .Select(i => StepFrom(end, i - Count))
             .ToList();
 
-        var spans = readings
-            .Zip(readings.Skip(1), (from, to) => new ReportSpan(from, to))
+        var spans = anchors
+            .Zip(anchors.Skip(1), (from, to) => new ReportSpan(from, to))
             .ToList();
 
-        return new ReportPeriods(readings.AsReadOnly(), spans.AsReadOnly());
+        return new ReportPeriods(ReadingsFrom(anchors[0], end), spans.AsReadOnly());
+    }
+
+    /// <summary>
+    /// Every month a figure is read at, oldest first.
+    /// </summary>
+    /// <remarks>
+    /// Walked backwards from the open window and turned round, so the newest month is always read whatever the step
+    /// leaves out. Both long ranges divide exactly by the step, so the oldest reading still lands on the range's first
+    /// anchor.
+    /// </remarks>
+    private IReadOnlyList<DateTime> ReadingsFrom(DateTime first, DateTime last)
+    {
+        var step = Kind == ReportRangeKind.RollingYears && Count > DenselyPlottedYears ? LongRangePlotStep : 1;
+        var readings = new List<DateTime>();
+
+        for (var month = last; month >= first; month = month.AddMonths(-step))
+            readings.Add(month);
+
+        readings.Reverse();
+        return readings.AsReadOnly();
     }
 
     // AddMonths and AddYears rather than arithmetic on the month number, so January rolls back into December. Every

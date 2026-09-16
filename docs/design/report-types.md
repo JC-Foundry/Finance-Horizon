@@ -399,7 +399,12 @@ in Reports.
 ### B) Grouping and filters
 
 - **None.** The Dashboard has nothing to configure, so the verdict takes no filters at all.
-- **A fixed window** for judging direction. *(Proposed)* 6 months.
+- **A fixed window** for judging direction: **12 months**. Six until the Dashboard began carrying verdicts as well as
+  tiles, when a tile judging six months sat beside a verdict weighing a year and the two appeared to contradict each
+  other. A year is the same stretch a verdict's settled run reads.
+- **A tile says what it is**, in a line beneath its figure. It is one measurement of one smoothed series, where a
+  verdict weighs a dozen findings across four horizons, so the two can differ without either being wrong. Saying so is
+  what keeps a quick read from being mistaken for the considered one.
 - **No account filter.** The verdict is about all of someone's money, and excluding an account would weaken it.
 - **"Not enough history yet"** until there are enough monthly movements to judge by, around six.
 
@@ -415,8 +420,9 @@ in Reports.
 - **The standard deviation is of the movements, not the values.** A savings total climbing steadily has values spread
   far apart purely because it is climbing, so measuring against the values would call a strong trend flat. The spread
   of the movements measures how much the figure normally wobbles from one month to the next.
-- **The wobble is measured over a longer baseline than the window**, the last 12 months, because a short window holds
-  too few movements for a stable measure.
+- **The wobble is measured over the last 12 months**, never less, because a short window holds too few movements for a
+  stable measure. The tile's window is now that same year, so the two coincide here; elsewhere, where a shorter window
+  is judged, the baseline is still the full year behind it.
 - **One standard deviation is a starting point**, to be tuned against real data.
 
 Worked through:

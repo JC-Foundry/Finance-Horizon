@@ -7,7 +7,12 @@
 @{
     Layout = "_SidebarLayout";
     ViewData.SetTitle(Model.ReportPage.Title);
-    ViewData.SetDescription("Where each kind of money could be heading over the coming months.");
+    // Said once: the page's description and the line beneath its heading are the same sentence, and drifting apart is
+    // what happens when they are written out twice.
+    const string description = "Where your finances could be heading if current patterns continue, and how cancelling " +
+                               "certain commitments would change your financial trajectory.";
+
+    ViewData.SetDescription(description);
     ViewData.SetSection(ViewSection.Reports);
 }
 
@@ -18,7 +23,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-header__title">@Model.ReportPage.Title</h1>
-        <p class="page-header__subtitle">Where each kind of money could be heading over the coming months.</p>
+        <p class="page-header__subtitle">@description</p>
     </div>
 </div>
 

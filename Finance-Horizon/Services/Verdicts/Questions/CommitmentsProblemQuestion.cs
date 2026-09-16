@@ -33,16 +33,20 @@ public class CommitmentsProblemQuestion : VerdictQuestion
 
     private static readonly VerdictReading MayBeBecomingAProblem = new("may-be-becoming-a-problem",
         "May be becoming a problem",
-        "Your recurring payments are rising while your accounts weaken, so they may be becoming a problem.");
+        "Your recurring payments are rising while your accounts weaken, so they may be becoming a problem.")
+        { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading RisingNotPressing = new("rising-not-pressing", "Rising, not pressing yet",
-        "Your recurring payments are rising, though your accounts are not weakening yet.");
+        // Says which reading of weakening this is, since question 12 counts a recent turn as weakening too and the two
+        // answers sit on one page
+        "Your recurring payments are rising, though your accounts are not weakening over the longer run.");
 
     private static readonly VerdictReading NotAProblem = new("not-a-problem", "Not a problem",
-        "Your recurring payments are holding steady, so they are not becoming a problem.");
+        "Your recurring payments are holding steady, so they are not becoming a problem.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading ComingDown = new("coming-down", "Coming down",
-        "Your recurring payments are coming down.");
+        "Your recurring payments are coming down.") { Sentiment = VerdictSentiment.Good };
 
     public CommitmentsProblemQuestion(SignalFindings findings)
         : base(findings)

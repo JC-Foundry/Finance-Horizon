@@ -67,7 +67,24 @@ public sealed record ReportResult(ReportDefinition Definition, ReportFilter Filt
 /// Whether it is drawn on its own in answer to a filter change, rather than as part of a whole page. Only then does it
 /// bring its own component scripts, since on a whole page the layout's script manager already runs them.
 /// </param>
-public sealed record ReportView(ReportResult Report, bool IsRefresh);
+/// <param name="ShowFilters">
+/// Whether the report brings its own range and option pickers. False on the dashboard, where a panel shows a report at
+/// its defaults: a filter there would either make the dashboard a second Reports section, or reset on every visit,
+/// since filters travel with a refresh rather than being stored.
+/// </param>
+public sealed record ReportView(ReportResult Report, bool IsRefresh, bool ShowFilters = true)
+{
+    /// <summary>
+    /// The view data key the chart partials read to know their own pickers and toggles are not wanted.
+    /// </summary>
+    /// <remarks>
+    /// A report's filters are not all in one place: the range and its options sit above it, but each chart carries its
+    /// own account picker, and a projection carries the payments it can be asked to cancel. Those are inside the blocks,
+    /// several partials down, so the answer travels in view data rather than through the model of every block there is.
+    /// Always set, never merely left absent, so it cannot be read as false by accident.
+    /// </remarks>
+    public const string HideFiltersKey = "ReportHideFilters";
+}
 
 /// <summary>
 /// The months a range reads, counted back from the open window's month.

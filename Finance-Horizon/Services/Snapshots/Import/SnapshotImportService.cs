@@ -68,7 +68,8 @@ public class SnapshotImportService
         var accounts = (await _accounts.GetFinanceAccountEntities())
             .ToDictionary(a => a.Id, StringComparer.Ordinal);
 
-        var openWindow = DateHelper.GetSnapshotPeriod(await _settings.GetSnapshotSettings());
+        var snapshotSettings = await _settings.GetSnapshotSettings();
+        var openWindow = DateHelper.GetSnapshotPeriod(snapshotSettings);
         var recorded = await GetRecordedPeriods(rows);
 
         var errors = new List<SnapshotImportError>();
@@ -93,7 +94,8 @@ public class SnapshotImportService
                 continue;
             }
 
-            if (!TryReadRow(row, rowNumber, accounts, openWindow, errors, out var account, out var period, out var value))
+            if (!TryReadRow(row, rowNumber, accounts, openWindow, snapshotSettings, errors, out var account,
+                    out var period, out var value))
                 continue;
 
             var key = (period.Year, period.Month, account.Id);
@@ -193,6 +195,7 @@ public class SnapshotImportService
         int rowNumber,
         IReadOnlyDictionary<string, FinanceAccount> accounts,
         DateTime openWindow,
+        SnapshotSettings settings,
         List<SnapshotImportError> errors,
         out FinanceAccount account,
         out (ushort Year, ushort Month) period,
@@ -222,6 +225,15 @@ public class SnapshotImportService
         {
             errors.Add(new SnapshotImportError(rowNumber,
                 $"{row.AccountName ?? "That account"} is not one of your open accounts."));
+            return false;
+        }
+
+        // The template leaves these lines out, so one only arrives where a row was added by hand or the date
+        // opened was set after the file was generated
+        if (!AccountsService.IsAskedAbout(account, year, month, settings))
+        {
+            errors.Add(new SnapshotImportError(rowNumber,
+                $"{account.Name} was not open in {DateHelper.GetMonthDisplay(month)} {year}."));
             return false;
         }
 

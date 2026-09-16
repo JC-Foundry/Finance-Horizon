@@ -21,7 +21,9 @@ public static class NavHelper
     public const string ReportsMovementPage = "/Reports/Movement";
     public const string ReportsRecurringPaymentsPage = "/Reports/Recurring-Payments/Index";
     public const string ReportsProjectionsPage = "/Reports/Projections";
-    public const string ReportsVerdictsPage = "/Reports/Verdicts";
+
+    // A section of its own rather than a page of Reports, so it sits at the root
+    public const string VerdictsPage = "/Verdicts";
     public const string HistoryIndexPage = "/History/Index";
     public const string ImportHistoryPage = "/History/Import";
     public const string ManageHistoryPage = "/History/Manage";
@@ -34,11 +36,19 @@ public static class NavHelper
     // Behind the top bar's Record Snapshot button: the overview, which leads into the recorder itself.
     public const string SnapshotsIndexPage = "/Snapshots/Index";
 
-    /// <summary>The four sections in the top bar, in order.</summary>
+    /// <summary>The sections in the top bar, in order.</summary>
+    /// <remarks>
+    /// Financial Verdicts sits beside Reports because it answers questions rather than listing figures, and like the
+    /// Dashboard it carries no rail. It is a section rather than a page of Reports so that reaching it is never a
+    /// drill-down.
+    /// </remarks>
     public static IReadOnlyList<NavLink> Sections { get; } =
     [
-        new("Dashboard", "bi bi-speedometer2", DashboardPage),
+        // Declares its route values in full, so returning from the editor's own address drops the mode rather than
+        // regenerating it. Link generation otherwise reuses what is already on the address.
+        new("Dashboard", "bi bi-speedometer2", DashboardPage) { ExactRouteValues = true },
         new("Reports", "bi bi-bar-chart-line", ReportsIndexPage),
+        new("Financial Verdicts", "bi bi-patch-question", VerdictsPage),
         new("History", "bi bi-clock-history", HistoryIndexPage),
         new("Settings", "bi bi-gear", SettingsIndexPage)
     ];
@@ -68,7 +78,6 @@ public static class NavHelper
         ViewSection.Reports =>
         [
             new("Overview", "bi bi-grid", ReportsIndexPage),
-            new("Verdicts", "bi bi-patch-question", ReportsVerdictsPage),
             ..Models.Reports.ReportPages.All.Select(page => new NavLink(page.Title, page.Icon, page.Page))
         ],
         ViewSection.History => HistoryRail(routeValues),
@@ -269,6 +278,7 @@ public static class NavHelper
     {
         DashboardPage => current is ViewSection.Dashboard,
         ReportsIndexPage => current is ViewSection.Reports,
+        VerdictsPage => current is ViewSection.Verdicts,
         HistoryIndexPage => current is ViewSection.History,
         SettingsIndexPage => current is ViewSection.Settings,
         _ => false

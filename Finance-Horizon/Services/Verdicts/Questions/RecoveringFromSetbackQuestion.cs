@@ -47,16 +47,16 @@ public class RecoveringFromSetbackQuestion : VerdictQuestion
     private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats);
 
     private static readonly VerdictReading Recovering = new("recovering", "Recovering",
-        "You appear to be recovering from a recent setback.");
+        "You appear to be recovering from a recent setback.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading NotRecovering = new("not-recovering", "Not recovering yet",
-        "You do not appear to be recovering from a recent setback yet.");
+        "You do not appear to be recovering from a recent setback yet.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading TooSoon = new("too-soon", "Too soon to tell",
         "It is too soon to tell whether you are recovering from a recent setback.");
 
     private static readonly VerdictReading NoSetback = new("no-setback", "No recent setback",
-        "There has been no setback in the last year to recover from.");
+        "There has been no setback in the last year to recover from.") { Sentiment = VerdictSentiment.Good };
 
     public RecoveringFromSetbackQuestion(SignalFindings findings)
         : base(findings)

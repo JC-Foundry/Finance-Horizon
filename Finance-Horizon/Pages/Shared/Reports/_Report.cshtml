@@ -5,11 +5,25 @@
     var report = Model.Report;
     var definition = report.Definition;
     var filter = report.Filter;
+
+    // Read by the chart partials below, which carry filters of their own: an account picker each, and the payments a
+    // projection can be asked to cancel. None of them can do anything on a dashboard panel, which never refreshes.
+    ViewData[ReportView.HideFiltersKey] = !Model.ShowFilters;
 }
 
 @* One report, with its own filters. Changing one posts this report's filter and swaps this section for the answer;
    see wwwroot/js/reports.js. The pickers beside each chart are read from their components rather than this form. *@
-<section class="mb-12" data-report="@definition.Id">
+<section class="@(Model.ShowFilters ? "mb-12" : null)" data-report="@definition.Id">
+    @* The heading is the report's own wherever it is drawn. Only the pickers go, on a dashboard panel. *@
+    @if (!Model.ShowFilters)
+    {
+        <div class="mb-4">
+            <h2 class="m-0 text-lg">@definition.Title</h2>
+            <p class="m-0 mt-1 text-sm text-fg-muted">@definition.Question</p>
+        </div>
+    }
+    else
+    {
     <form method="post" asp-page-handler="Report" data-report-form
           class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-edge pb-4">
         <input type="hidden" name="@nameof(ReportFilterInput.ReportId)" value="@definition.Id"/>
@@ -55,10 +69,12 @@
         </div>
     </form>
 
-    @* Shown by reports.js when a refresh fails, which leaves the report as it was. *@
+    @* Shown by reports.js when a refresh fails, which leaves the report as it was. Only where there is something that
+       could fail: a panel with no pickers never refreshes. *@
     <div class="alert alert-accent alert-danger" role="alert" data-report-error hidden>
         This report could not be updated. Please try again.
     </div>
+    }
 
     @if (report.Blocks.Count == 0)
     {

@@ -37,6 +37,7 @@ public class FinancialHorizonDbContext : DataDbContext, IEmailDbContext, INotifi
     public DbSet<CreditSnapshot> CreditSnapshots { get; set; }
     public DbSet<SnapshotNote> SnapshotNotes { get; set; }
     public DbSet<ApplicationSettings> ApplicationSettings { get; set; }
+    public DbSet<DashboardPanel> DashboardPanels { get; set; }
 
     //JC.Communication Email DB Tables
     public DbSet<EmailLog> EmailLogs { get; set; }

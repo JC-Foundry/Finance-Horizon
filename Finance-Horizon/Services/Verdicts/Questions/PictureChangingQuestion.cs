@@ -50,10 +50,10 @@ public class PictureChangingQuestion : VerdictQuestion
     private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats);
 
     private static readonly VerdictReading ChangingForTheBetter = new("changing-for-the-better", "Changing for the better",
-        "Your financial picture is genuinely changing, for the better.");
+        "Your financial picture is genuinely changing, for the better.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading ChangingForTheWorse = new("changing-for-the-worse", "Changing for the worse",
-        "Your financial picture is genuinely changing, for the worse.");
+        "Your financial picture is genuinely changing, for the worse.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading Changing = new("changing", "Changing",
         "Your financial picture is genuinely changing, though not all one way.");

@@ -128,8 +128,12 @@
         }
     </div>
 
-    @* Shown even when the chart is empty, since what was chosen may be why it is. *@
-    <partial name="Reports/_ReportPickers" model="Model.Pickers"/>
+    @* Shown even when the chart is empty, since what was chosen may be why it is. Left out on a dashboard panel, which
+       has no refresh to answer a change. *@
+    @if (ViewData[ReportView.HideFiltersKey] is not true)
+    {
+        <partial name="Reports/_ReportPickers" model="Model.Pickers"/>
+    }
 
     @if (Model.Notice is not null)
     {
@@ -225,7 +229,9 @@
         </div>
     }
 
-    @if (Model.Toggles is not null)
+    @* The what-ifs change what the projection draws, which is a filter by another name and belongs with the report
+       rather than on a dashboard panel. *@
+    @if (Model.Toggles is not null && ViewData[ReportView.HideFiltersKey] is not true)
     {
         <partial name="Reports/_ReportToggles" model="Model.Toggles"/>
     }

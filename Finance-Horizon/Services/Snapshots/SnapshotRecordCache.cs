@@ -55,7 +55,15 @@ public class SnapshotRecordCache
         var dayFromNow = DateTimeOffset.Now.Add(_cacheDuration);
         var expiresAt = nextOpening < dayFromNow ? nextOpening : dayFromNow;
 
-        var accounts = await _accounts.GetFinanceAccountEntities();
+        //An account opened after the window's month has no position to record for it. Every account here is open,
+        //so only the date opened can rule one out, but the check is shared so there is one definition of what a
+        //month asks about.
+        var openWindow = DateHelper.GetSnapshotPeriod(snapshotSettings);
+        var accounts = (await _accounts.GetFinanceAccountEntities())
+            .Where(a => AccountsService.IsAskedAbout(a, (ushort)openWindow.Year, (ushort)openWindow.Month,
+                snapshotSettings))
+            .ToList();
+
         var accountIds = accounts.Where(a => a.AccountType.IsAccount())
             .Select(a => a.Id).ToList();
         var creditIds = accounts.Where(a => a.AccountType.IsCredit())

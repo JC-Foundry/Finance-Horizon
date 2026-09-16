@@ -26,6 +26,19 @@ public class VerdictService
     /// <summary>Every question there is, in the order they were registered.</summary>
     public IReadOnlyList<QuestionDefinition> Catalogue { get; }
 
+    /// <summary>One question answered, or null where no question has that id.</summary>
+    /// <remarks>
+    /// For the dashboard, where a panel shows a single question. Answering all fifteen to show two would measure every
+    /// signal the other thirteen draw on.
+    /// </remarks>
+    public async Task<VerdictAnswer?> Answer(string questionId)
+    {
+        var question = _questions.FirstOrDefault(q =>
+            string.Equals(q.Definition.Id, questionId, StringComparison.Ordinal));
+
+        return question is null ? null : await question.Answer();
+    }
+
     /// <summary>Every question answered, in catalogue order.</summary>
     public async Task<IReadOnlyList<VerdictAnswer>> AnswerAll()
     {

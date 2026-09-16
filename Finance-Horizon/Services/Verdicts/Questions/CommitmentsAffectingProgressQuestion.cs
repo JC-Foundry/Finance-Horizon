@@ -31,13 +31,14 @@ public class CommitmentsAffectingProgressQuestion : VerdictQuestion
 
     private static readonly VerdictReading MayBeAffecting = new("may-be-affecting-progress", "May be affecting progress",
         "Your recurring payments are rising while your savings or current accounts weaken, so they may be holding back " +
-        "your progress.");
+        "your progress.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading NotAffectingYet = new("not-affecting-yet", "Not affecting progress yet",
         "Your recurring payments are rising, but your savings and current accounts are holding up.");
 
     private static readonly VerdictReading NotRising = new("commitments-not-rising", "Commitments not rising",
-        "Your recurring payments are not rising, so they are not holding back your progress.");
+        "Your recurring payments are not rising, so they are not holding back your progress.")
+        { Sentiment = VerdictSentiment.Good };
 
     public CommitmentsAffectingProgressQuestion(SignalFindings findings)
         : base(findings)

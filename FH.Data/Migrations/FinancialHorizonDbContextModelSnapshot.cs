@@ -72,6 +72,64 @@ namespace FH.Data.Migrations
                     b.ToTable("ApplicationSettings");
                 });
 
+            modelBuilder.Entity("FH.Data.Models.DashboardPanel", b =>
+                {
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<ushort>("Row")
+                        .HasColumnType("smallint unsigned");
+
+                    b.Property<ushort>("Column")
+                        .HasColumnType("smallint unsigned");
+
+                    b.Property<string>("CreatedById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DeletedById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("DeletedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastModifiedById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("LastModifiedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Options")
+                        .HasMaxLength(2048)
+                        .HasColumnType("varchar(2048)");
+
+                    b.Property<string>("RestoredById")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("RestoredUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Span")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TargetId")
+                        .HasMaxLength(256)
+                        .HasColumnType("varchar(256)");
+
+                    b.HasKey("OwnerId", "Row", "Column");
+
+                    b.ToTable("DashboardPanels");
+                });
+
             modelBuilder.Entity("FH.Data.Models.FinanceAccount", b =>
                 {
                     b.Property<string>("Id")
@@ -85,6 +143,9 @@ namespace FH.Data.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("DateOpened")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("DeletedById")

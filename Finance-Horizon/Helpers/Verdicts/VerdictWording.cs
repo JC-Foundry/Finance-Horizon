@@ -46,7 +46,8 @@ public static class VerdictWording
                 $"{Uncapitalise(NotEnoughReason(result))}.",
             DimensionOutcome.Mixed => bySwing
                 ? $"{Capitalise(subject.Phrase)} {subject.Show} no clear change in how much {subject.TheySwing}."
-                : $"{Capitalise(subject.Phrase)} {subject.Show} no clear direction.",
+                : $"{Capitalise(subject.Phrase)} {subject.Show} no clear direction" +
+                  $"{RecentClause(result, subject)}.",
             _ => $"{Capitalise(bySwing ? SwingClause(result, subject) : DirectionClause(result, subject))}."
         };
     }
@@ -98,14 +99,16 @@ public static class VerdictWording
             ? $" by about {Math.Abs(change.Amount):C} a month"
             : string.Empty;
 
-        var clause = $"{opening}{amount} over the last {months} months";
-
-        if (result.RecentDirection is { } recent)
-            clause += $", though {subject.TheyAppear} to have {PastTenseOf(recent)} over the last " +
-                      $"{VerdictAnalysis.RecentHorizonMonths} months";
-
-        return clause;
+        return $"{opening}{amount} over the last {months} months{RecentClause(result, subject)}";
     }
+
+    // What the last few months did, where they carry a direction of their own. Said whether or not the longer run
+    // settled on one, since a subject pulling several ways over the year has still gone somewhere lately.
+    private static string RecentClause(DimensionResult result, Subject subject)
+        => result.RecentDirection is { } recent
+            ? $", though {subject.TheyAppear} to have {PastTenseOf(recent)} over the last " +
+              $"{VerdictAnalysis.RecentHorizonMonths} months"
+            : string.Empty;
 
     // How a dimension judged on how much it swings reads, against the same months a year earlier
     private static string SwingClause(DimensionResult result, Subject subject)
@@ -130,7 +133,7 @@ public static class VerdictWording
     // plainly. The longest horizon first, then the weightiest signal.
     private static SignalFinding? HeadlineOf(DimensionResult result, TrendDirection direction)
         => result.Used
-            .Where(f => f.HorizonMonths > VerdictAnalysis.RecentHorizonMonths
+            .Where(f => IsSettled(f.HorizonMonths)
                         && f.Change is { Unit: SignalChangeUnit.PerMonth }
                         && VerdictAnalysis.DirectionOf(f.Conclusion) == direction)
             .OrderByDescending(f => f.HorizonMonths)
@@ -140,9 +143,44 @@ public static class VerdictWording
     private static int LongestHorizonOf(DimensionResult result)
         => result.Used
             .Select(f => f.HorizonMonths)
-            .Where(months => months > VerdictAnalysis.RecentHorizonMonths)
+            .Where(IsSettled)
             .DefaultIfEmpty(VerdictAnalysis.RecentHorizonMonths)
             .Max();
+
+    // The stretch a dimension's direction is taken from, so a sentence about where things are heading cannot quote a
+    // figure from a comparison reaching years further back than the direction it is describing
+    private static bool IsSettled(int months)
+        => months > VerdictAnalysis.RecentHorizonMonths && months <= VerdictAnalysis.SettledHorizonMonths;
+
+    /// <summary>
+    /// A sentence about the years behind the settled run, where they point a different way from it. Null otherwise.
+    /// </summary>
+    /// <remarks>
+    /// Said only where it differs, since a long run agreeing with the settled one adds nothing a reader does not already
+    /// have. It never decides a reading: it says what the years before the recent ones look like, no more.
+    /// </remarks>
+    public static string? LongRunSentence(DimensionResult result)
+    {
+        if (result.LongRunDirection is not { } longRun || result.LongRunMonths is not { } months
+            || !result.HasDirection || VerdictAnalysis.DirectionOf(result.Outcome) == longRun)
+            return null;
+
+        var comparison = longRun switch
+        {
+            TrendDirection.Rising => "higher than",
+            TrendDirection.Falling => "lower than",
+            _ => null
+        };
+
+        if (comparison is null)
+            return null;
+
+        var subject = SubjectOf(result.Dimension.Subject);
+        var stretch = StretchOf(months);
+
+        return $"Over {stretch} {subject.Phrase} {subject.Are} {comparison} " +
+               $"{stretch.Replace("the last ", "the ")} before.";
+    }
 
     // Why the weightiest finding set aside could not count, as the likeliest reason there is not enough to say
     private static string NotEnoughReason(DimensionResult result)
@@ -178,6 +216,21 @@ public static class VerdictWording
     }
 
     /// <summary>
+    /// The design system tone an answer is shown in: success where it is good news, danger where it is bad, and primary
+    /// where it is neither or the question could not be settled.
+    /// </summary>
+    /// <remarks>
+    /// A component class from the design system, which ships in the bundle whole, so it is safe to build from an answer.
+    /// A colour utility would not be: Tailwind generates those from the markup it scans, and it does not scan C#.
+    /// </remarks>
+    public static string ToneOf(VerdictSentiment sentiment) => sentiment switch
+    {
+        VerdictSentiment.Good => "success",
+        VerdictSentiment.Bad => "danger",
+        _ => "primary"
+    };
+
+    /// <summary>
     /// The design system tone a result is shown in: success where its direction is good news for the question, danger
     /// where it is not, and secondary where it has no direction.
     /// </summary>
@@ -204,7 +257,15 @@ public static class VerdictWording
     };
 
     /// <summary>How far back a finding looked.</summary>
-    public static string HorizonOf(SignalFinding finding) => $"Over {finding.HorizonMonths} months";
+    public static string HorizonOf(SignalFinding finding) => $"Over {StretchOf(finding.HorizonMonths)}";
+
+    /// <summary>A stretch of months as a reader would say it, such as "the last 12 months" or "the last 3 years".</summary>
+    public static string StretchOf(int months)
+        => months > MonthsInYear && months % MonthsInYear == 0
+            ? $"the last {months / MonthsInYear} years"
+            : $"the last {months} months";
+
+    private const int MonthsInYear = 12;
 
     /// <summary>Why a finding could not count, in what it means rather than how it was measured.</summary>
     public static string SetAsideLine(SetAsideFinding setAside)
@@ -218,6 +279,7 @@ public static class VerdictWording
         {
             ConfidenceComponent.Coverage => "Not every month was recorded",
             ConfidenceComponent.Length => "There is not enough history yet",
+            ConfidenceComponent.Comparability => "Not every account was being tracked across all of these months",
             _ => finding.Evidence.LatestMonth is { } latest
                 ? $"The latest figures are from {latest.ToString(ReportTooltips.MonthFormat)}"
                 : "There are no recent figures"

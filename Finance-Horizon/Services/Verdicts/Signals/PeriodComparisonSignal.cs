@@ -24,8 +24,9 @@ public class PeriodComparisonSignal : PositionSignal
         // A comparison loses nothing about the months it compares, so it weighs most
         SignalWeight.High,
         // Not twelve: the twelve months before the last twelve are the same months a year earlier, which
-        // SameMonthsLastYear already compares, and counting it twice would give one measurement two votes
-        SignalHorizons.ThreeAndSix)
+        // SameMonthsLastYear already compares, and counting it twice would give one measurement two votes. Two and three
+        // years are here because nothing else can reach them without comparing months with themselves.
+        SignalHorizons.ShortAndLongRun)
     {
         ReportId = ReportIdDictionary.AccountValue
     };
@@ -34,7 +35,6 @@ public class PeriodComparisonSignal : PositionSignal
     {
         var earlierLast = context.OpenWindow.AddMonths(-context.HorizonMonths);
 
-        return MeasureComparison(context, earlierLast.AddMonths(1 - context.HorizonMonths), earlierLast,
-            $"the {context.HorizonMonths} months before");
+        return MeasureComparison(context, earlierLast.AddMonths(1 - context.HorizonMonths), earlierLast);
     }
 }

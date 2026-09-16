@@ -1,0 +1,111 @@
+@using FH.Data.Models
+@using Finance_Horizon.Helpers.Verdicts
+@using Finance_Horizon.Models.Dashboard
+@using Finance_Horizon.Models.Reports
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@model DashboardPanelDisplay
+@{
+    var panel = Model.Panel;
+    var key = panel.Key;
+
+    // The card is drawn here rather than by what it holds, so every panel is one card whatever is inside it. A verdict
+    // carries its answer's colour on the card's top edge; nothing else has a sentiment to show.
+    var accent = panel.Verdict is { } answer
+        ? $"card-accent tone-{VerdictWording.ToneOf(answer.Sentiment)}"
+        : null;
+
+    // One question can sit on a dashboard twice, so its modal needs an id of its own
+    var suffix = $"-r{key.Row}c{key.Column}";
+
+    var verdictViewData = new ViewDataDictionary(ViewData) { ["PanelSuffix"] = suffix };
+
+    var isWide = panel.Span == PanelSpan.Wide;
+    var changeModalId = $"change{suffix}";
+
+    var changePicker = new PanelPickerView(changeModalId, "Change what this panel shows", "ChangeTarget", "Change")
+    {
+        Key = key,
+        SelectedToken = panel.Entry.Token
+    };
+}
+
+@* h-full so every card in a row reaches the same height: the grid stretches the cell, and this fills it. *@
+<div class="card h-full @accent">
+    @if (Model.IsCustomising)
+    {
+        <div class="mb-4 flex flex-wrap items-center gap-2 border-b border-edge pb-3">
+            <span class="text-sm font-medium text-fg-muted">@panel.Entry.Title</span>
+
+            <span class="ml-auto flex flex-wrap items-center gap-2">
+                <button type="button" class="btn btn-soft" data-modal-open="@changeModalId">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    Change
+                </button>
+
+                @* Widening is the one edit that can push a row past what it holds, so the service may refuse it. *@
+                <form method="post" asp-page-handler="SetSpan" asp-route-mode="@DashboardModel.CustomiseMode">
+                    <input type="hidden" name="row" value="@key.Row"/>
+                    <input type="hidden" name="column" value="@key.Column"/>
+                    <input type="hidden" name="span" value="@(isWide ? PanelSpan.Auto : PanelSpan.Wide)"/>
+
+                    <button type="submit" class="btn btn-soft">
+                        <i class="bi @(isWide ? "bi-arrows-angle-contract" : "bi-arrows-angle-expand")"
+                           aria-hidden="true"></i>
+                        @(isWide ? "Narrow" : "Widen")
+                    </button>
+                </form>
+
+                @* The layout's own confirmation dialog, as Manage History uses. No modal of its own. *@
+                <form method="post" asp-page-handler="DeletePanel" asp-route-mode="@DashboardModel.CustomiseMode"
+                      data-confirm="This panel will be removed from your dashboard."
+                      data-confirm-title="Remove this panel?" data-confirm-ok="Remove">
+                    <input type="hidden" name="row" value="@key.Row"/>
+                    <input type="hidden" name="column" value="@key.Column"/>
+
+                    <button type="submit" class="btn btn-soft">
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                        Remove
+                    </button>
+                </form>
+            </span>
+        </div>
+    }
+
+    @switch (panel.Entry.Kind)
+    {
+        case PanelKind.Trend:
+            <h2 class="m-0 mb-4 text-lg">@panel.Entry.Title</h2>
+
+            @* Never added across types, as everywhere else. *@
+            <div class="grid gap-4 md:grid-cols-3">
+                @foreach (var tile in panel.Tiles)
+                {
+                    <partial name="Reports/_DirectionTile" model="tile"/>
+                }
+            </div>
+            break;
+
+        case PanelKind.Report:
+            @* At its defaults and without its pickers: a filter here would reset on every visit, since filters travel
+               with a refresh rather than being stored. *@
+            <partial name="Reports/_Report"
+                     model="new ReportView(panel.Report!, IsRefresh: false, ShowFilters: false)"/>
+            break;
+
+        case PanelKind.Verdict:
+            <partial name="Verdicts/_Verdict" model="panel.Verdict!" view-data="verdictViewData"/>
+            break;
+    }
+
+    @if (panel.Entry.Page is not null && !Model.IsCustomising)
+    {
+        <a class="mt-4 inline-block text-sm" href="@Url.Page(panel.Entry.Page)">
+            @(panel.Entry.Kind == PanelKind.Report ? "See the full report" : "See every verdict")
+        </a>
+    }
+</div>
+
+@if (Model.IsCustomising)
+{
+    <partial name="Dashboard/_PanelPicker" model="changePicker"/>
+}

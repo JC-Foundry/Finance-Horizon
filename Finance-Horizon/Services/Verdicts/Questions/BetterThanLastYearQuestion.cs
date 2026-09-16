@@ -24,10 +24,10 @@ public class BetterThanLastYearQuestion : VerdictQuestion
     private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes);
 
     private static readonly VerdictReading BetterOff = new("better-off", "Better off",
-        "You are better off than this time last year.");
+        "You are better off than this time last year.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading WorseOff = new("worse-off", "Worse off",
-        "You are worse off than this time last year.");
+        "You are worse off than this time last year.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading BetterAndWorse = new("better-and-worse", "Better and worse",
         "You are better off than this time last year in some ways, and worse off in others.");

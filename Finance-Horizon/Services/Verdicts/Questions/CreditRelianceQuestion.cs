@@ -26,25 +26,28 @@ public class CreditRelianceQuestion : VerdictQuestion
         ]) with { IsRequired = true };
 
     private static readonly VerdictReading MoreReliant = new("more-reliant", "More reliant",
-        "You are becoming more reliant on credit: what you owe on cards has been rising month after month.");
+        "You are becoming more reliant on credit: what you owe on cards has been rising month after month.")
+        { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading OwingMoreUnevenly = new("owing-more-unevenly", "Owing more, unevenly",
-        "What you owe on cards has risen, though not month after month.");
+        "What you owe on cards has risen, though not month after month.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading OwingMore = new("owing-more", "Owing more",
-        "What you owe on cards has risen.");
+        "What you owe on cards has risen.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading UpForTheTimeOfYear = new("up-for-the-time-of-year", "Up for the time of year",
         "What you owe on cards has risen lately, but no more than at this time last year.");
 
     private static readonly VerdictReading RecentlyRising = new("recently-rising", "Recently rising",
-        "What you owe on cards has started rising over the last few months.");
+        "What you owe on cards has started rising over the last few months.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading LessReliant = new("less-reliant", "Less reliant",
-        "You are becoming less reliant on credit: what you owe on cards is coming down.");
+        "You are becoming less reliant on credit: what you owe on cards is coming down.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading NotMoreReliant = new("not-more-reliant", "Not more reliant",
-        "You are not becoming more reliant on credit: what you owe on cards is holding steady.");
+        "You are not becoming more reliant on credit: what you owe on cards is holding steady.")
+        { Sentiment = VerdictSentiment.Good };
 
     public CreditRelianceQuestion(SignalFindings findings)
         : base(findings)

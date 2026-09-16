@@ -29,13 +29,14 @@ public class ImprovedRecentlyQuestion : VerdictQuestion
     private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes);
 
     private static readonly VerdictReading Improved = new("improved", "Improved",
-        "Your financial position has improved over the last 6 months.");
+        "Your financial position has improved over the last 6 months.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading BetterNotYetATrend = new("better-not-yet-a-trend", "Better, not yet a trend",
-        "Your last 6 months are better than the 6 before, though the longer trend does not back it up yet.");
+        "Your last 6 months are better than the 6 before, though the longer trend does not back it up yet.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading Weakened = new("weakened", "Weakened",
-        "Your financial position has weakened over the last 6 months.");
+        "Your financial position has weakened over the last 6 months.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading ImprovedAndWeakened = new("improved-and-weakened", "Better and worse",
         "Your financial position has improved in some ways and weakened in others over the last 6 months.");

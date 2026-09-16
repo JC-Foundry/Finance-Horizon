@@ -57,7 +57,8 @@ public class SnapshotImportGeneration
 
         // The open window and anything after it belong to Record Snapshot, whose cache would not hear about
         // a snapshot arriving through a file
-        var openWindow = DateHelper.GetSnapshotPeriod(await _settings.GetSnapshotSettings());
+        var snapshotSettings = await _settings.GetSnapshotSettings();
+        var openWindow = DateHelper.GetSnapshotPeriod(snapshotSettings);
         var latest = openWindow.AddMonths(-1);
 
         if (from > latest)
@@ -84,8 +85,11 @@ public class SnapshotImportGeneration
             var year = (ushort)period.Year;
             var month = (ushort)period.Month;
 
+            // A month before an account opened is left out for the same reason an already-recorded one is: the
+            // importer would refuse the line, so offering it invites someone to fill it in for nothing
             rows.AddRange(accounts
-                .Where(a => !recorded.Contains((year, month, a.Id)))
+                .Where(a => AccountsService.IsAskedAbout(a, year, month, snapshotSettings)
+                            && !recorded.Contains((year, month, a.Id)))
                 .Select(a => new SnapshotImport(year, month, a)));
         }
 

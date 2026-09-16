@@ -104,18 +104,37 @@ public class AccountsService
     /// time. Changing the snapshot day therefore moves it for every account already closed, which shows up as
     /// a month changing between complete and part recorded with no snapshot having been touched.
     /// </para>
+    /// <para>
+    /// <b>Opening is measured by the calendar month instead, and deliberately not by the window.</b> Closing is
+    /// an instruction about what the application should ask for next, so the window it was asking for is the
+    /// right frame. A date opened is a fact about the world: an account opened in August has no position in
+    /// July whatever window happened to be open that day. Without a date opened nothing is assumed, and every
+    /// month back to <see cref="DateHelper.MinYear"/> is asked about, as it always was.
+    /// </para>
+    /// <para>
+    /// Only what is asked about, never what is kept. A snapshot already recorded for a month before the account
+    /// opened stays, and stays visible; it simply stops being chased.
+    /// </para>
     /// </remarks>
     public static bool IsAskedAbout(FinanceAccount account, ushort year, ushort month, SnapshotSettings settings)
-        => !account.IsDeleted
-           || (account.DeletedUtc is { } closedUtc
-               && new DateTime(year, month, 1) < DateHelper.GetSnapshotPeriod(settings, closedUtc.ToLocalTime()));
+    {
+        var period = new DateTime(year, month, 1);
+
+        if (account.DateOpened is { } opened && period < new DateTime(opened.Year, opened.Month, 1))
+            return false;
+
+        return !account.IsDeleted
+               || (account.DeletedUtc is { } closedUtc
+                   && period < DateHelper.GetSnapshotPeriod(settings, closedUtc.ToLocalTime()));
+    }
 
     /// <summary>
     /// The accounts a month should ask about, in the same order as every other account list.
     /// </summary>
     /// <remarks>
-    /// Accounts added after the month still appear. The date an account was added here is not when it was
-    /// opened, since accounts are often added precisely to fill in the months before.
+    /// Accounts added after the month still appear, unless they carry a date opened. When an account was added
+    /// is not when it was opened, since accounts are often added precisely to fill in the months before, which
+    /// is what the date opened is there to tell apart.
     /// <para>
     /// The query narrows to a rough superset and <see cref="IsAskedAbout"/> settles it, because the real rule
     /// turns on a snapshot window worked out per account and does not translate to SQL.
@@ -181,6 +200,29 @@ public class AccountsService
         
         if(!Enum.IsDefined(account.AccountType))
             modelState.AddModelError(nameof(account.AccountType), "Account type is required.");
+
+        ValidateDateOpened(account, modelState);
+    }
+
+    /// <summary>
+    /// A date opened has to be a day that has happened, and cannot come after the account was closed.
+    /// </summary>
+    /// <remarks>
+    /// A date before <see cref="DateHelper.MinYear"/> is left alone rather than refused: it asks about every
+    /// month the application holds, which is what leaving it blank already does.
+    /// </remarks>
+    private static void ValidateDateOpened(FinanceAccount account, ModelStateWrapper modelState)
+    {
+        if (account.DateOpened is not { } opened)
+            return;
+
+        //Local, as the snapshot window is: a day is a day where the person is
+        if (opened.Date > DateTime.Today)
+            modelState.AddModelError(nameof(account.DateOpened), "The date opened cannot be in the future.");
+
+        if (account.DeletedUtc is { } closed && opened.Date > closed.ToLocalTime().Date)
+            modelState.AddModelError(nameof(account.DateOpened),
+                "The date opened cannot be after the account was closed.");
     }
 
     public async Task<bool> TryCreateAccount(FinanceAccount account, ModelStateWrapper modelState)

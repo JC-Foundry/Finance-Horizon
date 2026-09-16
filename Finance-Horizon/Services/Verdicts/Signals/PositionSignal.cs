@@ -54,12 +54,13 @@ public abstract class PositionSignal : ISignal
                 .ToList()
                 .AsReadOnly();
 
-            // Once for the type, since every horizon reads the same total
+            // Once for the type, since every horizon reads the same total and the same months stood out
             var total = PositionAnalysis.Total(accounts).Totals;
+            var stoodOut = MonthsThatStoodOut(total, data.OpenWindow);
 
             foreach (var horizon in Definition.Horizons)
                 findings.Add(MeasureFor(new PositionSignalContext(type, accounts, closed, total, data.OpenWindow,
-                    horizon)));
+                    horizon, stoodOut)));
         }
 
         return findings.AsReadOnly();
@@ -67,6 +68,27 @@ public abstract class PositionSignal : ISignal
 
     /// <summary>The finding for one type at one horizon.</summary>
     protected abstract SignalFinding MeasureFor(PositionSignalContext context);
+
+    /// <summary>
+    /// The months whose movement stood out, over the two years up to the open window.
+    /// </summary>
+    /// <remarks>
+    /// Read exactly as the unusual months signal reads them, so the months a verdict names are the months its usual
+    /// swing leaves out. Two years, since steadiness sets the last year against the same months the year before and has
+    /// to leave them out on both sides.
+    /// </remarks>
+    private static IReadOnlySet<DateTime> MonthsThatStoodOut(MonthlySeries total, DateTime openWindow)
+    {
+        var first = openWindow.AddMonths(1 - SeriesAnalysis.WobbleBaselineMonths).AddYears(-1);
+
+        // Every month judged, and the year before each of them that it is judged against
+        var spans = SeriesAnalysis.MonthlySpans(first.AddMonths(-SeriesAnalysis.WobbleBaselineMonths), openWindow);
+
+        return SeriesAnalysis
+            .FlagUnusual(SeriesAnalysis.Movements(total, spans), first, openWindow, SeriesAnalysis.UnusualDeviations)
+            .Select(u => u.Movement.Span.To)
+            .ToHashSet();
+    }
 
     protected SignalFinding Finding(PositionSignalContext context, SignalConclusion conclusion,
         SignalEvidence evidence, SignalConfidence confidence)
@@ -89,9 +111,13 @@ public abstract class PositionSignal : ISignal
     /// The last stretch of the horizon's months against an earlier stretch: the type's average total over each, with its
     /// usual monthly swing as the line for about the same.
     /// </summary>
-    /// <param name="earlierStretch">How the earlier stretch reads in a sentence, such as "the 6 months before".</param>
+    /// <remarks>
+    /// Both stretches are named by their own months rather than described, since "the same months a year earlier" and
+    /// "the 12 months before" are the same months at a twelve month horizon, and a reader cannot check a comparison
+    /// whose windows are never stated.
+    /// </remarks>
     protected SignalFinding MeasureComparison(PositionSignalContext context, DateTime earlierFirst,
-        DateTime earlierLast, string earlierStretch)
+        DateTime earlierLast)
     {
         var laterFirst = context.OpenWindow.AddMonths(1 - context.HorizonMonths);
         var laterLast = context.OpenWindow;
@@ -108,7 +134,7 @@ public abstract class PositionSignal : ISignal
         if (laterTotals.Count == 0 || earlierTotals.Count == 0)
             return NotEnough(context, evidence, length, "Nothing was recorded in one of the two stretches of months.");
 
-        if (SeriesAnalysis.SteadyWobble(baseline) is not { } wobble)
+        if (SeriesAnalysis.WobbleWithout(baseline, context.StoodOut) is not { } wobble)
             return NotEnough(context, evidence, length, TooLittleMovement);
 
         var later = laterTotals.Average();
@@ -119,18 +145,60 @@ public abstract class PositionSignal : ISignal
             : change > 0 ? SignalConclusion.Higher
             : SignalConclusion.Lower;
 
+        // An account first recorded part way through is in one side of the comparison and not the other. Measured by the
+        // figures it contributes rather than by counting accounts, so a small account opened recently costs a comparison
+        // far less than a card that has carried most of the total since it started.
+        var startedLater = context.Accounts
+            .Where(a => a.Snapshots.FirstMonth is { } first && first > earlierFirst && first <= laterLast)
+            .ToList();
+
+        // Only the months actually compared: the two stretches, not the gap a year-earlier comparison leaves between them
+        var months = MonthsFrom(earlierFirst, earlierLast)
+            .Concat(MonthsFrom(laterFirst, laterLast))
+            .Distinct()
+            .ToList();
+
+        var figures = 0;
+        var figuresStartedLater = 0;
+
+        foreach (var account in context.Accounts)
+        {
+            var recorded = months.Count(month => account.Snapshots.TryGetValue(month, out _));
+            figures += recorded;
+
+            if (startedLater.Contains(account))
+                figuresStartedLater += recorded;
+        }
+
+        var lines = new List<string>
+        {
+            $"Averaged {later:C} over {MonthRange(laterFirst, laterLast)}, against {earlier:C} over {MonthRange(earlierFirst, earlierLast)}"
+        };
+
+        if (startedLater.Count > 0)
+            lines.Add(StartedLaterLine(startedLater));
+
         return Finding(context, conclusion, evidence,
                 new SignalConfidence(evidence.Coverage, length, Freshness(evidence, context),
-                    ClarityAgainstLine(change, wobble)))
+                    ClarityAgainstLine(change, wobble))
+                {
+                    Comparability = figures == 0 ? 0 : Share(figures - figuresStartedLater, figures)
+                })
             with
             {
                 Change = new SignalChange(change, SignalChangeUnit.BetweenAverages),
-                Details =
-                [
-                    $"Averaged {later:C} over the last {context.HorizonMonths} months, against {earlier:C} over {earlierStretch}",
-                    UsualSwingLine(wobble)
-                ]
+                Details = lines.AsReadOnly(),
+                Context = UsualSwingLine(wobble)
             };
+    }
+
+    /// <summary>That an account was not being tracked across both stretches, so the two do not count the same accounts.</summary>
+    private static string StartedLaterLine(IReadOnlyList<PositionAccount> accounts)
+    {
+        var named = string.Join(" and ",
+            accounts.Select(a => $"{a.Name} was only tracked from {a.Snapshots.FirstMonth!.Value:MMM yyyy}"));
+
+        return $"{named}, so the earlier months do not include {(accounts.Count == 1 ? "it" : "them")}";
     }
 
     /// <summary>
@@ -138,7 +206,9 @@ public abstract class PositionSignal : ISignal
     /// usually swings across the year, judged as the Dashboard's trend tiles judge direction.
     /// </summary>
     /// <param name="series">What to judge: the type's total, or its rolling average.</param>
-    protected SignalFinding MeasureDirection(PositionSignalContext context, MonthlySeries series)
+    /// <param name="swingOpening">How the usual swing line opens, where the series is not the plain total.</param>
+    protected SignalFinding MeasureDirection(PositionSignalContext context, MonthlySeries series,
+        string swingOpening = "Usually swings")
     {
         var openWindow = context.OpenWindow;
 
@@ -148,11 +218,14 @@ public abstract class PositionSignal : ISignal
         var movements = SeriesAnalysis.Movements(series, spans);
 
         var evidence = EvidenceFor(context, (openWindow.AddMonths(-context.HorizonMonths), openWindow));
-        var judgement = SeriesAnalysis.JudgeDirection(movements, openWindow, context.HorizonMonths,
-            SeriesAnalysis.SteadyWobble);
+
+        decimal? WobbleOf(IReadOnlyCollection<Movement> measured)
+            => SeriesAnalysis.WobbleWithout(measured, context.StoodOut);
+
+        var judgement = SeriesAnalysis.JudgeDirection(movements, openWindow, context.HorizonMonths, WobbleOf);
 
         // The same year of movements the judgement measured its wobble over, measured the same way, so the two agree
-        if (judgement is null || SeriesAnalysis.SteadyWobble(movements) is not { } wobble)
+        if (judgement is null || WobbleOf(movements) is not { } wobble)
             return NotEnough(context, evidence, Share(movements.Count, SeriesAnalysis.WobbleBaselineMonths),
                 TooLittleMovement);
 
@@ -167,13 +240,16 @@ public abstract class PositionSignal : ISignal
             _ => SignalConclusion.Flat
         };
 
+        // Against the same line the judgement used, so how clear a finding is cannot disagree with what it concluded
         return Finding(context, conclusion, evidence,
                 new SignalConfidence(evidence.Coverage, length, Freshness(evidence, context),
-                    ClarityAgainstLine(average, wobble)))
+                    ClarityAgainstLine(judgement.Change,
+                        SeriesAnalysis.DirectionLine(wobble, judgement.MonthsJudged))))
             with
             {
                 Change = new SignalChange(average, SignalChangeUnit.PerMonth),
-                Details = [MovementLine(average, judgement.MonthsJudged), UsualSwingLine(wobble)]
+                Details = [MovementLine(average, judgement.MonthsJudged)],
+                Context = UsualSwingLine(wobble, swingOpening)
             };
     }
 
@@ -301,12 +377,21 @@ public abstract class PositionSignal : ISignal
             .Select(v => v.Value)
             .ToList();
 
+    /// <summary>A stretch of months as a reader would name it, such as "Sep 2025 to Aug 2026".</summary>
+    protected static string MonthRange(DateTime first, DateTime last)
+        => first == last ? first.ToString("MMM yyyy") : $"{first:MMM yyyy} to {last:MMM yyyy}";
+
     protected static string MovementLine(decimal average, int months) => average == 0
         ? $"Did not move on average over {months} months"
         : $"Moved {ReportTooltips.Signed(average)} a month on average over {months} months";
 
-    protected static string UsualSwingLine(decimal wobble)
-        => $"Usually swings by about {wobble:C} a month, leaving aside months that stood out";
+    /// <param name="opening">
+    /// How the line opens, where the figure is not the subject's plain month to month swing. A signal reading a series
+    /// of its own has to say so: two swing figures for one subject with nothing to tell them apart read as a
+    /// contradiction rather than as two ways of looking at it.
+    /// </param>
+    protected static string UsualSwingLine(decimal wobble, string opening = "Usually swings")
+        => $"{opening} by about {wobble:C} a month, leaving aside months that stood out";
 
     #endregion
 }

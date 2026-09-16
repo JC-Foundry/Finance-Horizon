@@ -10,6 +10,12 @@ public enum ViewSection
     Public,
     Dashboard,
     Reports,
+
+    /// <summary>
+    /// Plain answers to questions about someone's money. A section of its own rather than a page of Reports: it
+    /// interprets rather than drills down, and like the Dashboard it has nothing to configure and so needs no rail.
+    /// </summary>
+    Verdicts,
     History,
     Settings,
 

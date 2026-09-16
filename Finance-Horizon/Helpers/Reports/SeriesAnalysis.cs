@@ -136,38 +136,51 @@ public static class SeriesAnalysis
     }
 
     /// <summary>
-    /// How much some figures usually spread: their sample standard deviation, measured again without any figure more than
-    /// <see cref="UnusualDeviations"/> standard deviations from their mean. Null where there are fewer than two.
+    /// How much some movements usually spread, leaving out the months named as having stood out. Null where there are
+    /// fewer than two movements altogether.
     /// </summary>
+    /// <param name="stoodOut">The months to leave out, as <see cref="FlagUnusual"/> names them.</param>
     /// <remarks>
     /// One exceptional month, such as a December bonus, widens an ordinary standard deviation across every month it sits
-    /// among, until real movement reads as ordinary. Leaving it out says how much things usually move. Where leaving the
-    /// outliers out would leave fewer than two figures, the ordinary spread is kept.
+    /// among, until real movement reads as ordinary. Leaving it out says how much things usually move.
     /// <para>
-    /// For verdicts only. The reports and the Dashboard's trend tiles measure the ordinary spread.
+    /// The months are named by the caller rather than found here, so that whatever a verdict tells someone stood out is
+    /// exactly what its usual swing left out. Measuring the outliers again by a rule of its own gave two different
+    /// answers on the same card.
+    /// </para>
+    /// <para>
+    /// Where leaving them out would leave fewer than two movements, the ordinary spread is kept. For verdicts only: the
+    /// reports and the Dashboard's trend tiles measure the ordinary spread.
     /// </para>
     /// </remarks>
-    public static decimal? SteadySpread(IReadOnlyCollection<decimal> values)
+    public static decimal? SpreadWithout(IReadOnlyCollection<Movement> movements, IReadOnlySet<DateTime> stoodOut)
     {
-        if (SampleStandardDeviation(values) is not { } ordinary || ordinary == 0)
-            return SampleStandardDeviation(values);
+        var all = movements.Select(m => m.Change).ToList();
+        var kept = movements.Where(m => !stoodOut.Contains(m.Span.To)).Select(m => m.Change).ToList();
 
-        var mean = values.Average();
-        var usual = values.Where(v => Math.Abs(v - mean) <= ordinary * UnusualDeviations).ToList();
-
-        return usual.Count < 2 || usual.Count == values.Count
-            ? ordinary
-            : SampleStandardDeviation(usual);
+        return kept.Count < 2 ? SampleStandardDeviation(all) : SampleStandardDeviation(kept);
     }
 
     /// <summary>
-    /// How much a figure usually wobbles, leaving out the movements that stood out. Null where there are too few to say.
+    /// How much a figure usually wobbles, leaving out the months that stood out. Null where there are too few to say.
     /// </summary>
-    /// <remarks>As <see cref="Wobble"/>, measured by <see cref="SteadySpread"/>. For verdicts only.</remarks>
-    public static decimal? SteadyWobble(IReadOnlyCollection<Movement> movements)
-        => movements.Count < MinimumWobbleMovements
-            ? null
-            : SteadySpread(movements.Select(m => m.Change).ToList());
+    /// <remarks>As <see cref="Wobble"/>, measured by <see cref="SpreadWithout"/>. For verdicts only.</remarks>
+    public static decimal? WobbleWithout(IReadOnlyCollection<Movement> movements, IReadOnlySet<DateTime> stoodOut)
+        => movements.Count < MinimumWobbleMovements ? null : SpreadWithout(movements, stoodOut);
+
+    /// <summary>
+    /// How far a figure has to move across a stretch of months before it has actually gone anywhere: its usual monthly
+    /// swing, widened by the square root of the months.
+    /// </summary>
+    /// <remarks>
+    /// Wobble builds up with the square root of the months rather than in step with them, which is how a projection's
+    /// band widens. Setting an average monthly movement against a single month's swing asks instead for the whole move
+    /// to beat that swing once for every month in the window, so the bar rises the longer the window and a real drift
+    /// can never be called anything but flat. A savings total swinging by £565 a month would have had to move £6,787
+    /// across a year before it counted as heading anywhere.
+    /// </remarks>
+    public static decimal DirectionLine(decimal wobble, int months)
+        => months <= 1 ? wobble : wobble * (decimal)Math.Sqrt(months);
 
     /// <summary>
     /// Whether a figure is rising, flat or falling as at a month, or null where there is too little history to say.
@@ -180,9 +193,9 @@ public static class SeriesAnalysis
     /// How the usual wobble is measured from the last twelve months' movements, where not <see cref="Wobble"/>.
     /// </param>
     /// <remarks>
-    /// Rising or falling only where the average movement over the window is larger than one standard deviation of the
-    /// movements over the last twelve months; otherwise flat. A steady saver reads as rising and a current account
-    /// swinging with the pay cycle reads as flat, without a threshold set by hand for either.
+    /// Rising or falling only where the figure moved further across the window than <see cref="DirectionLine"/> allows
+    /// for; otherwise flat. A steady saver reads as rising and a current account swinging with the pay cycle reads as
+    /// flat, without a threshold set by hand for either.
     /// </remarks>
     public static DirectionJudgement? JudgeDirection(IReadOnlyList<Movement> movements, DateTime asAt, int windowMonths,
         Func<IReadOnlyCollection<Movement>, decimal?>? wobbleOf = null)
@@ -194,12 +207,15 @@ public static class SeriesAnalysis
         if (window.Count == 0 || measure(baseline) is not { } wobble)
             return null;
 
-        var average = window.Average(m => m.Change);
-        var direction = Math.Abs(average) <= wobble ? TrendDirection.Flat
-            : average > 0 ? TrendDirection.Rising
+        // The whole move across the window, against what the months could have wobbled to on their own
+        var change = window.Sum(m => m.Change);
+        var line = DirectionLine(wobble, window.Count);
+
+        var direction = Math.Abs(change) <= line ? TrendDirection.Flat
+            : change > 0 ? TrendDirection.Rising
             : TrendDirection.Falling;
 
-        return new DirectionJudgement(direction, window.Sum(m => m.Change), window.Count);
+        return new DirectionJudgement(direction, change, window.Count);
     }
 
     /// <summary>

@@ -36,11 +36,12 @@ public class WealthAccumulatingQuestion : VerdictQuestion
         QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats);
 
     private static readonly VerdictReading Accumulating = new("accumulating", "Accumulating",
-        "Your wealth is accumulating.");
+        "Your wealth is accumulating.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading AccumulatingLessSettled = new("accumulating-less-settled",
         "Accumulating, less settled",
-        "Your wealth is accumulating, though your current accounts are swinging more than they were.");
+        "Your wealth is accumulating, though your current accounts are swinging more than they were.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading SavingsGrowingCurrentFalling = new("savings-growing-current-falling",
         "Savings growing, current accounts falling",
@@ -50,10 +51,11 @@ public class WealthAccumulatingQuestion : VerdictQuestion
         "Your wealth is holding steady rather than accumulating.");
 
     private static readonly VerdictReading Slipping = new("slipping", "Slipping",
-        "Your current accounts are running down while your savings stand still.");
+        "Your current accounts are running down while your savings stand still.")
+        { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading NotAccumulating = new("not-accumulating", "Not accumulating",
-        "You are drawing on your savings.");
+        "You are drawing on your savings.") { Sentiment = VerdictSentiment.Bad };
 
     public WealthAccumulatingQuestion(SignalFindings findings)
         : base(findings)

@@ -1,5 +1,6 @@
 using Finance_Horizon.Abstractions;
 using Finance_Horizon.Services;
+using Finance_Horizon.Services.Dashboard;
 using Finance_Horizon.Services.DueNotifier;
 using Finance_Horizon.Services.Reports;
 using Finance_Horizon.Services.Reports.Builders;
@@ -55,6 +56,12 @@ public static class ServiceRegistration
 
         // The Dashboard's verdict, which is not in the report catalogue
         services.AddScoped<TrendService>();
+
+        // The Dashboard itself: what can be a panel, the layout as drawn, and changing it
+        services.AddScoped<PanelCatalogue>();
+        services.AddScoped<DashboardService>();
+        services.AddScoped<DashboardLayoutService>();
+        services.AddScoped<DashboardCustomiseService>();
 
         // Every signal measures one thing about the data for any question to draw on, and the registered signals are the
         // catalogue, as the report builders are

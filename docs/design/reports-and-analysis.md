@@ -103,9 +103,16 @@ only says *that* they are.
 
 ### How a direction is judged
 
-A type is **rising or falling only when its average monthly movement over a window is larger than one standard
-deviation of its monthly movements**; otherwise it is flat. Both are read from the type's rolling average rather than
-its raw totals, and the standard deviation is measured over the last 12 months.
+A type is **rising or falling only when it moved further across the window than its usual monthly swing, widened by
+the square root of the months, allows for**; otherwise it is flat. Both are read from the type's rolling average
+rather than its raw totals, and the standard deviation is measured over the last 12 months.
+
+**The square root is how monthly wobble builds up**, as it is when a projection's band is drawn. An earlier form of
+this rule set the *average* monthly movement against a single month's swing, which asks for the whole move to beat
+that swing once for every month in the window. The bar therefore rose in step with the window, and a figure swinging
+by £565 a month had to move £6,787 across a year before it could be called anything but flat. Real year-long falls
+read as steady. Judged against the square root instead, a six month fall of £1,518 against a £566 swing is a fall,
+while the same figure ending the year where it started is still correctly flat.
 
 The spread is of the movements, not the values. A total climbing steadily has values spread far apart purely because
 it is climbing, so measuring against them would call a strong trend flat, whereas the spread of the movements is how

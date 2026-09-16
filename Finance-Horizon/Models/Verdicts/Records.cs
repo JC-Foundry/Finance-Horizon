@@ -49,6 +49,16 @@ public sealed record SignalFinding(
     /// <summary>What was measured, line by line, already written.</summary>
     public IReadOnlyList<string> Details { get; init; } = [];
 
+    /// <summary>
+    /// What the finding was measured against, such as how much the figure usually swings. Null where there is none.
+    /// </summary>
+    /// <remarks>
+    /// Kept apart from <see cref="Details"/> because several findings about one subject share it. Repeated under every
+    /// row it made each of them look like another separate reason for the same conclusion, so the detailed report shows
+    /// each distinct one once for the subject instead.
+    /// </remarks>
+    public string? Context { get; init; }
+
     /// <summary>The months that stood out over the horizon, for a signal about unusual months.</summary>
     public IReadOnlyList<FlaggedMonth> FlaggedMonths { get; init; } = [];
 
@@ -108,28 +118,41 @@ public sealed record SignalExclusion(string Name, SignalExclusionReason Reason);
 /// </remarks>
 public sealed record SignalConfidence(decimal Coverage, decimal Length, decimal Freshness, decimal Clarity)
 {
+    /// <summary>
+    /// Whether the same accounts were being tracked across everything the finding compares, from nothing to one. One
+    /// where they all were, which is the only case for a finding that compares nothing.
+    /// </summary>
+    /// <remarks>
+    /// A comparison spanning the month an account was first recorded sets a total holding that account against one that
+    /// never could have. A total adds up what was recorded, so the step is real and stays, but the comparison across it
+    /// is worth less than one between the same accounts throughout.
+    /// </remarks>
+    public decimal Comparability { get; init; } = 1;
+
     public decimal Score => Math.Min(DataScore, Clarity);
 
     /// <summary>
     /// How far the data behind the finding can be trusted, leaving aside how close to a line it sits: the weakest of
-    /// coverage, length and freshness.
+    /// coverage, length, freshness and comparability.
     /// </summary>
     /// <remarks>
     /// Kept apart from clarity, so a finding that sits near a line on plenty of data reads as close to call rather than as
     /// too little to go on.
     /// </remarks>
-    public decimal DataScore => Math.Min(Coverage, Math.Min(Length, Freshness));
+    public decimal DataScore => Math.Min(Math.Min(Coverage, Comparability), Math.Min(Length, Freshness));
 
     /// <summary>The part the score comes from, the first listed where two are equally weak.</summary>
     public ConfidenceComponent Weakest => Score == Coverage ? ConfidenceComponent.Coverage
         : Score == Length ? ConfidenceComponent.Length
         : Score == Freshness ? ConfidenceComponent.Freshness
+        : Score == Comparability ? ConfidenceComponent.Comparability
         : ConfidenceComponent.Clarity;
 
     /// <summary>The part the data score comes from, the first listed where two are equally weak.</summary>
     public ConfidenceComponent WeakestData => DataScore == Coverage ? ConfidenceComponent.Coverage
         : DataScore == Length ? ConfidenceComponent.Length
-        : ConfidenceComponent.Freshness;
+        : DataScore == Freshness ? ConfidenceComponent.Freshness
+        : ConfidenceComponent.Comparability;
 }
 
 /// <summary>One account type at one horizon, as a signal read from where accounts stand measures it.</summary>
@@ -140,13 +163,18 @@ public sealed record SignalConfidence(decimal Coverage, decimal Length, decimal 
 /// its first recorded snapshot.
 /// </param>
 /// <param name="OpenWindow">The month the application is asking for, which the finding is anchored on.</param>
+/// <param name="StoodOut">
+/// The months of the type's total that stood out, exactly as the unusual months signal names them. Every signal leaves
+/// these out of its usual swing, so what a card says stood out is what its swing left out.
+/// </param>
 public sealed record PositionSignalContext(
     AccountType Type,
     IReadOnlyList<PositionAccount> Accounts,
     IReadOnlyList<PositionAccount> Closed,
     MonthlySeries Total,
     DateTime OpenWindow,
-    int HorizonMonths)
+    int HorizonMonths,
+    IReadOnlySet<DateTime> StoodOut)
 {
     public SignalSubject Subject => Type switch
     {

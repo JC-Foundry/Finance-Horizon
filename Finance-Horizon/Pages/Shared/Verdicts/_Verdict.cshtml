@@ -1,7 +1,14 @@
 @using Finance_Horizon.Helpers.Reports
+@using Finance_Horizon.Helpers.Verdicts
 @using Finance_Horizon.Models.Verdicts
 @model VerdictAnswer
 @{
+    var tone = VerdictWording.ToneOf(Model.Sentiment);
+
+    // One question can sit on a dashboard more than once, so the panel around it passes what makes its modal id its
+    // own. On the Verdicts page each question appears once and the id needs nothing added.
+    var modalId = $"verdict-{Model.Question.Id}{ViewData["PanelSuffix"] as string}";
+
     // The link is written with Url.Page rather than asp-page, since a tag helper would force this function to be async
     void EvidenceList(string heading, IReadOnlyList<VerdictEvidence> items)
     {
@@ -36,64 +43,98 @@
             }
         </div>
     }
+
+    // The answer itself, drawn the same either way. On a dashboard the panel around it is the card, so this draws only
+    // what goes inside one.
+    void Answer()
+    {
+        <p class="m-0 text-sm text-fg-muted">As at @Model.AsAt.ToString(ReportTooltips.MonthFormat)</p>
+
+        @* The reading sits beside the question it answers, and drops beneath it where the line runs out of room. *@
+        <div class="mt-1 flex flex-wrap items-center gap-3">
+            <h2 class="m-0 text-xl">@Model.Question.Question</h2>
+
+            @if (Model.Reading is not null)
+            {
+                <span class="badge badge-soft tone-@tone">@Model.Reading.Name</span>
+            }
+        </div>
+
+        @* The short answer reads as one paragraph, its sentences written to follow on from one another. *@
+        <p class="m-0 mt-3">@string.Join(" ", Model.Summary)</p>
+
+        @if (Model.Sections.Count > 0)
+        {
+            <button type="button" class="btn btn-soft mt-6" data-modal-open="@modalId">
+                <i class="bi bi-list-check" aria-hidden="true"></i>
+                How this was reached
+            </button>
+        }
+    }
 }
 
-@* One question answered: the short answer, then how it was reached, closed until someone asks to see it. Every word was
-   written on the server; see Helpers/Verdicts/VerdictWording.cs. *@
-<section class="card">
-    <p class="m-0 text-sm text-fg-muted">As at @Model.AsAt.ToString(ReportTooltips.MonthFormat)</p>
-    @* The reading sits beside the question it answers, and drops beneath it where the line runs out of room. *@
-    <div class="mt-1 flex flex-wrap items-center gap-3">
-        <h2 class="m-0 text-xl">@Model.Question.Question</h2>
+@* One question answered: the short answer, with the workings a click away. Every word was written on the server; see
+   Helpers/Verdicts/VerdictWording.cs. *@
+@if (Model.IsDashboard)
+{
+    @* No card of its own: the dashboard panel around it draws that, and the accent that goes with it. *@
+    Answer();
+}
+else
+{
+    <section class="card">
+        @{ Answer(); }
+    </section>
+}
 
-        @if (Model.Reading is not null)
-        {
-            <span class="badge badge-soft tone-primary">@Model.Reading.Name</span>
-        }
-    </div>
+@if (Model.Sections.Count > 0)
+{
+    @* Outside the card, so nothing it sits in can clip it. The tone is a design system component class, which ships in
+       the bundle whole, so it is safe to build from the answer. The loop variable is not called section, which Razor
+       would read as the section directive. *@
+    <div class="modal-backdrop" id="@modalId">
+        <div class="modal modal--lg">
+            <h3 class="modal__title">How this was reached</h3>
+            <p class="m-0 mb-4 text-sm text-fg-muted">@Model.Question.Question</p>
 
-    @* The short answer reads as one paragraph, its sentences written to follow on from one another. *@
-    <p class="m-0 mt-3">@string.Join(" ", Model.Summary)</p>
+            <div class="modal__body max-h-[60vh] overflow-y-auto">
+                @foreach (var part in Model.Sections)
+                {
+                    <section class="mb-6">
+                        <div class="mb-3 flex flex-wrap items-center gap-3">
+                            <h3 class="m-0 text-lg">@part.Heading</h3>
+                            <span class="badge badge-soft tone-@part.Tone">@part.Result</span>
+                        </div>
 
-    @if (Model.Sections.Count > 0)
-    {
-        @* Native details, as Manage History uses: no script, and the workings stay closed until asked for. The tone is a
-           design system component class, which ships in the bundle whole, so it is safe to build from the answer. The loop
-           variable is not called section, which Razor would read as the section directive. *@
-        <div class="accordion mt-6">
-            <details class="accordion-item">
-                <summary>
-                    <span class="font-medium">How this was reached</span>
-                </summary>
+                        @* What everything below was measured against, said once rather than beneath every finding
+                           that used it. *@
+                        @foreach (var line in part.Context)
+                        {
+                            <p class="m-0 mb-1 text-sm text-fg-muted">@line</p>
+                        }
 
-                <div>
-                    @foreach (var part in Model.Sections)
-                    {
-                        <section class="mb-6">
-                            <div class="mb-3 flex flex-wrap items-center gap-3">
-                                <h3 class="m-0 text-lg">@part.Heading</h3>
-                                <span class="badge badge-soft tone-@part.Tone">@part.Result</span>
-                            </div>
+                        @{
+                            EvidenceList("What counted", part.Used);
+                            EvidenceList("Worth knowing", part.Caveats);
+                            EvidenceList("What could not count", part.SetAside);
+                        }
 
-                            @{
-                                EvidenceList("What counted", part.Used);
-                                EvidenceList("Worth knowing", part.Caveats);
-                                EvidenceList("What could not count", part.SetAside);
-                            }
+                        @if (part.LeftOut.Count > 0)
+                        {
+                            <h4 class="m-0 mb-2 text-sm font-semibold text-fg-muted">Left out</h4>
 
-                            @if (part.LeftOut.Count > 0)
+                            @foreach (var line in part.LeftOut)
                             {
-                                <h4 class="m-0 mb-2 text-sm font-semibold text-fg-muted">Left out</h4>
-
-                                @foreach (var line in part.LeftOut)
-                                {
-                                    <p class="m-0 text-sm text-fg-muted">@line</p>
-                                }
+                                <p class="m-0 text-sm text-fg-muted">@line</p>
                             }
-                        </section>
-                    }
-                </div>
-            </details>
+                        }
+                    </section>
+                }
+            </div>
+
+            <div class="modal__actions">
+                <button type="button" class="btn btn-soft" data-modal-close>Close</button>
+            </div>
         </div>
-    }
-</section>
+    </div>
+}

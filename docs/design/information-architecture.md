@@ -27,10 +27,14 @@ never sees the app's.
 
 ### Top bar
 
-Four sections, left to right: **Dashboard**, **Reports**, **History**, **Settings**. After them sits
-**Record Snapshot** as a hero button, then the account avatar.
+Five sections, left to right: **Dashboard**, **Reports**, **Financial Verdicts**, **History**,
+**Settings**. After them sits **Record Snapshot** as a hero button, then the account avatar.
 
-Record Snapshot is styled as a button rather than a fifth tab because it is the only verb among
+Financial Verdicts sits beside Reports because the two are the pair: Reports shows the figures, and
+Verdicts answers questions about them. It is a section rather than a page of Reports so that reaching
+it is never a drill-down, and because, like the Dashboard, it has nothing to configure.
+
+Record Snapshot is styled as a button rather than another tab because it is the only verb among
 nouns. The other four are places; this is the one job the application asks of you, and it should look
 like a job. It is always present, so there is always a way in regardless of whether anything is
 currently due.
@@ -43,6 +47,9 @@ so the bar stays the same width and the same shape however large the application
 Reports, History and Settings each own a rail listing the pages within that section. The rail is
 contextual: it belongs to the section you are standing in, rather than being permanent furniture.
 
+Neither the Dashboard nor Financial Verdicts has one. Both are a single page with nothing to
+configure, and the full width serves them better.
+
 The Dashboard has no rail. It needs no drill-down — that is what Reports is for — and the resulting
 reflow is deliberate rather than an inconsistency to be smoothed away. Losing the rail is the shell
 saying you have left the workshop and are looking at the thing itself, and it hands the dashboard the
@@ -51,7 +58,7 @@ full width for its charts.
 ### Mobile
 
 The top bar collapses to a burger, which opens a floating panel over a backdrop, following the
-pattern the Admin Portal already uses. Inside the panel the four sections appear as a list at the
+pattern the Admin Portal already uses. Inside the panel the sections appear as a list at the
 top, and the current section's rail sits beneath them. One panel carries both levels of navigation,
 so there is never a second menu to find.
 
@@ -126,7 +133,25 @@ choosing a range, filtering accounts or modelling a change belongs in Reports.
 It carries no rail, no drill-down, and nothing configurable.
 
 Its first settled block is **the verdict**: whether savings, debit and credit are each rising, flat or
-falling, judged over a fixed window. It appears nowhere in Reports. See [Report Types](report-types.md).
+falling, judged over a fixed window. It appears nowhere in Reports, and is repeated at the top of
+Financial Verdicts, where the same three trajectories are what every answer below is read against. See
+[Report Types](report-types.md).
+
+---
+
+## Financial Verdicts
+
+Plain answers to plain questions: whether wealth is accumulating, whether savings are really growing,
+whether credit reliance is rising. Each answer carries the reasoning that produced it, closed until
+asked for.
+
+Where Reports shows the figures and lets someone filter them, this states what the figures amount to.
+That is why it is not a page of Reports: it interprets rather than drills down, it takes no filters,
+and arriving at it should never require passing through a catalogue first.
+
+It opens with the Dashboard's three direction tiles, then the questions. Read-only, like Reports.
+The catalogue of questions, and how each is answered, is in
+[Question Catalogue](question-catalogue.md).
 
 ---
 

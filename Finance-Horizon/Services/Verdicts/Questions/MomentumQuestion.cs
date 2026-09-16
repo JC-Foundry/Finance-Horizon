@@ -43,10 +43,10 @@ public class MomentumQuestion : VerdictQuestion
     private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes);
 
     private static readonly VerdictReading Improving = new("momentum-improving", "Gaining momentum",
-        "Your financial momentum is improving.");
+        "Your financial momentum is improving.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading Weakening = new("momentum-weakening", "Losing momentum",
-        "Your financial momentum is weakening.");
+        "Your financial momentum is weakening.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading ImprovingAndWeakening = new("momentum-mixed", "Gaining and losing momentum",
         "Your momentum is improving in some ways and weakening in others.");

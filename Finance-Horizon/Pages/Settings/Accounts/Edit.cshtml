@@ -59,6 +59,18 @@
                 }
             </div>
 
+            <div>
+                <label asp-for="Input.DateOpened" class="form-label"></label>
+                @* Not @DateTime.Today:yyyy-MM-dd — Razor reads the colon onwards as literal text, not a format. *@
+                <input asp-for="Input.DateOpened" class="form-control" type="date"
+                       max="@DateTime.Today.ToString("yyyy-MM-dd")"/>
+                <span class="form-text">
+                    Months before this are not asked for, and cannot be recorded. Leave it blank and every month
+                    is asked about, as before. Anything already recorded is kept either way.
+                </span>
+                <span asp-validation-for="Input.DateOpened"></span>
+            </div>
+
             <div class="md:col-span-2">
                 <label asp-for="Input.Description" class="form-label"></label>
                 <textarea asp-for="Input.Description" class="form-control" rows="4" maxlength="10240"></textarea>

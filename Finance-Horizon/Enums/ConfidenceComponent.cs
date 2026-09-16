@@ -12,6 +12,9 @@ public enum ConfidenceComponent
     /// <summary>How current the figures are.</summary>
     Freshness,
 
+    /// <summary>Whether the same accounts were being tracked across everything the finding compares.</summary>
+    Comparability,
+
     /// <summary>How far past the line between two conclusions the finding sits.</summary>
     Clarity
 }

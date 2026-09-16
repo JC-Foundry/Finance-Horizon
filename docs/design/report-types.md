@@ -407,8 +407,11 @@ in Reports.
 
 - **On the rolling average** from report 8a, not the raw totals, so debit's swings with the pay cycle are smoothed
   first.
-- **Rising or falling only when the average monthly movement over the window is larger than one standard deviation of
-  the type's monthly movements.** Otherwise it is flat.
+- **Rising or falling only when the type moved further across the window than its usual monthly swing, widened by the
+  square root of the months, allows for.** Otherwise it is flat. The square root is how monthly wobble builds up, as
+  it is when a projection's band is drawn: setting the average movement against a single month's swing instead asks
+  the whole move to beat that swing once for every month, so the bar rises with the window and a real year-long drift
+  reads as flat.
 - **The standard deviation is of the movements, not the values.** A savings total climbing steadily has values spread
   far apart purely because it is climbing, so measuring against the values would call a strong trend flat. The spread
   of the movements measures how much the figure normally wobbles from one month to the next.
@@ -418,10 +421,12 @@ in Reports.
 
 Worked through:
 
-| Type | Monthly movements | Average movement | Typical wobble | Direction |
-|---|---|---|---|---|
-| Savings | +£180, +£220, +£200 | +£200 | £40 | Rising: the movement is five times the wobble. |
-| Debit | +£300, −£250, +£100 | +£50 | £280 | Flat: the movement is lost in the wobble. |
+| Type | Monthly movements | Moved in all | Typical wobble | Has to beat | Direction |
+|---|---|---|---|---|---|
+| Savings | +£180, +£220, +£200 | +£600 | £40 | £69 | Rising: it moved far further than three months of wobble. |
+| Debit | +£300, −£250, +£100 | +£150 | £280 | £485 | Flat: the move is lost in the wobble. |
+
+Three months of wobble is the swing widened by the square root of three, so £40 becomes £69 and £280 becomes £485.
 
 A steady saver reads as rising and a current account swinging with the pay cycle reads as flat, with nothing tuned by
 hand for either.

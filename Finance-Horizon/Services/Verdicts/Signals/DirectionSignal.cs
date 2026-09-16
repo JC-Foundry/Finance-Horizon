@@ -22,7 +22,7 @@ public class DirectionSignal : PositionSignal
     public override SignalDefinition Definition { get; } = new(
         SignalIdDictionary.Direction,
         "Direction",
-        "The average monthly movement over the last few months, against how much it usually swings in a month.",
+        "How far the total moved over the last few months, against how far its usual monthly swing alone could have carried it.",
         SignalKind.Direction,
         // An average gives up how the months ran, but reads them unsmoothed, so it sits between a comparison and the rest
         SignalWeight.Medium,

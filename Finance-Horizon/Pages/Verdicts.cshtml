@@ -1,0 +1,52 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@model VerdictsModel
+@{
+    ViewData.SetTitle("Financial Verdicts");
+    ViewData.SetDescription("Plain answers to questions about your money.");
+
+    // No rail, as the Dashboard has none: nothing here is configurable, so there is nothing to drill down into.
+    ViewData.SetSection(ViewSection.Verdicts);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Financial Verdicts</h1>
+        <p class="page-header__subtitle">Plain answers to questions about your money, and how each was reached.</p>
+    </div>
+</div>
+
+@* The same tiles the Dashboard opens with: which way each kind of money is heading, kept apart by type and never added
+   into one figure. They set the scene the answers below are read against. *@
+<section class="mb-8">
+    <h2 class="m-0 mb-4 text-lg">Which way things are heading</h2>
+
+    @if (Model.Tiles.Count == 0)
+    {
+        <div class="empty-state">
+            <i class="bi bi-wallet2 empty-state__icon" aria-hidden="true"></i>
+            <p class="m-0">Add an account and record a few months to see which way your money is heading.</p>
+        </div>
+    }
+    else
+    {
+        <div class="grid gap-4 md:grid-cols-3">
+            @foreach (var tile in Model.Tiles)
+            {
+                <partial name="Reports/_DirectionTile" model="tile"/>
+            }
+        </div>
+    }
+</section>
+
+<section>
+    <h2 class="m-0 mb-4 text-lg">The questions</h2>
+
+    <div class="grid items-start gap-6 md:grid-cols-2">
+        @foreach (var answer in Model.Answers)
+        {
+            <partial name="Verdicts/_Verdict" model="answer"/>
+        }
+    </div>
+</section>

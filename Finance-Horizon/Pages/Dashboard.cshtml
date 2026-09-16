@@ -1,6 +1,8 @@
-@page
+@* The mode is a route value rather than a query string, so the editor has an address of its own. *@
+@page "{mode?}"
 @using Finance_Horizon.Enums
 @using Finance_Horizon.Extensions
+@using Finance_Horizon.Models.Dashboard
 @model DashboardModel
 @{
     ViewData.SetTitle("Dashboard");
@@ -8,33 +10,130 @@
 
     // No rail: the dashboard is the overview and needs no drill-down. Reports is where that lives.
     ViewData.SetSection(ViewSection.Dashboard);
+
+    // A row draws as many columns as its panels' spans add up to, plus a narrow track for the add box while the editor
+    // is open. Written out rather than interpolated: Tailwind generates utilities from the markup it scans and it does
+    // not scan C#, so grid-cols-@row.Columns would compile, render, and silently stack every row.
+    string GridFor(DashboardRow row) => (Model.IsCustomising && row.Columns < DashboardRow.ColumnLimit, row.Columns)
+        switch
+        {
+            (true, 1) => "lg:grid-cols-[1fr_auto]",
+            (true, _) => "lg:grid-cols-[repeat(2,1fr)_auto]",
+            (false, 3) => "lg:grid-cols-3",
+            (false, 2) => "lg:grid-cols-2",
+            _ => "lg:grid-cols-1"
+        };
+
+    var addRowPicker = new PanelPickerView("add-new-row", "Add a row", "AddPanel", "Add panel")
+    {
+        ShowSpan = true
+    };
+}
+
+@* The charting library, only where a panel actually needs it. The section is declared unconditionally because a
+   section cannot sit inside an if; its contents are what the condition decides. The layout renders it into the head,
+   which <ejs-scripts> at the end of the body then needs in order to create anything. *@
+@section Head {
+    @if (Model.Layout.HasCharts)
+    {
+        <partial name="Reports/_ReportScripts"/>
+    }
 }
 
 <div class="page-header">
     <div>
         <h1 class="page-header__title">Dashboard</h1>
-        <p class="page-header__subtitle">Are you doing okay?</p>
+        <p class="page-header__subtitle">
+            @(Model.IsCustomising ? "Add, change and remove panels." : "Are you doing okay?")
+        </p>
+    </div>
+
+    <div class="page-header__actions">
+        @if (Model.IsCustomising)
+        {
+            @* An empty route value drops the optional segment, which is what returns to the plain address. *@
+            <a class="btn btn-solid" asp-page="/Dashboard" asp-route-mode="">
+                <i class="bi bi-check-lg" aria-hidden="true"></i>
+                Done
+            </a>
+        }
+        else
+        {
+            <a class="btn btn-soft" asp-page="/Dashboard" asp-route-mode="@DashboardModel.CustomiseMode">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+                Customise dashboard
+            </a>
+        }
     </div>
 </div>
 
-@* The verdict: which way each kind of money is heading. Kept apart by type, and never added into one figure. *@
-<section>
-    <h2 class="m-0 mb-4 text-lg">Which way things are heading</h2>
+@* Anything a panel action refused, such as a row with no room left in it. *@
+<div asp-validation-summary="All" class="mb-6"></div>
 
-    @if (Model.Tiles.Count == 0)
+@if (Model.IsCustomising && Model.Layout.IsEmpty)
+{
+    <div class="empty-state">
+        <i class="bi bi-grid-1x2 empty-state__icon" aria-hidden="true"></i>
+        <p class="m-0">
+            You have not built a dashboard yet, so you are being shown a standard one. Add a row to make it your own.
+        </p>
+    </div>
+}
+else if (Model.Layout.IsEmpty)
+{
+    @* Only reachable where every stored panel points at something that no longer exists. *@
+    <div class="empty-state">
+        <i class="bi bi-grid-1x2 empty-state__icon" aria-hidden="true"></i>
+        <p class="m-0">There is nothing on your dashboard yet.</p>
+    </div>
+}
+
+<div class="flex flex-col gap-6">
+    @foreach (var row in Model.Layout.Rows)
     {
-        <div class="empty-state">
-            <i class="bi bi-wallet2 empty-state__icon" aria-hidden="true"></i>
-            <p class="m-0">Add an account and record a few months to see which way your money is heading.</p>
-        </div>
-    }
-    else
-    {
-        <div class="grid gap-4 md:grid-cols-3">
-            @foreach (var tile in Model.Tiles)
+        var hasRoom = row.Columns < DashboardRow.ColumnLimit;
+        var addModalId = $"add-row-{row.Row}";
+
+        var addPicker = new PanelPickerView(addModalId, "Add a panel to this row", "AddPanel", "Add panel")
+        {
+            Row = row.Row,
+            ShowSpan = true
+        };
+
+        @* Stretched rather than aligned to the top, so every card in a row reaches the same height. *@
+        <div class="grid gap-6 @GridFor(row)">
+            @foreach (var panel in row.Panels)
             {
-                <partial name="Reports/_DirectionTile" model="tile"/>
+                <div class="@(panel.Span == PanelSpan.Wide ? "lg:col-span-2" : null)">
+                    <partial name="Dashboard/_Panel" model="new DashboardPanelDisplay(panel, Model.IsCustomising)"/>
+                </div>
+            }
+
+            @if (Model.IsCustomising && hasRoom)
+            {
+                <button type="button" aria-label="Add a panel to this row" data-modal-open="@addModalId"
+                        class="flex h-full items-center justify-center rounded-xl border-2 border-dashed border-edge
+                               px-5 text-fg-muted hover:border-fg-muted">
+                    <i class="bi bi-plus-circle text-2xl" aria-hidden="true"></i>
+                </button>
             }
         </div>
+
+        @if (Model.IsCustomising && hasRoom)
+        {
+            <partial name="Dashboard/_PanelPicker" model="addPicker"/>
+        }
     }
-</section>
+
+    @if (Model.IsCustomising)
+    {
+        <button type="button" data-modal-open="add-new-row"
+                class="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-edge
+                       py-8 text-sm text-fg-muted hover:border-fg-muted">
+            <i class="bi bi-plus-circle text-xl" aria-hidden="true"></i>
+            Add a row
+        </button>
+
+        <partial name="Dashboard/_PanelPicker" model="addRowPicker"/>
+    }
+</div>

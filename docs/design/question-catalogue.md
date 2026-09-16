@@ -60,7 +60,8 @@ they are.
 | `VerdictService` | `Services/Verdicts` | The question catalogue: the registered questions |
 | `_Verdict` | `Pages/Shared/Verdicts` | The short answer, with how it was reached beneath it |
 
-Answers are shown on the Verdicts page in the Reports rail.
+Answers are shown on **Financial Verdicts**, a section of its own in the top bar beside Reports, which carries no rail
+and opens with the Dashboard's three direction tiles above the questions.
 
 ### Adding a question
 
@@ -69,8 +70,9 @@ Answers are shown on the Verdicts page in the Reports rail.
    - its **dimensions**, from `QuestionDimensions`: for each, a role, the signals that vote and the signals read
      alongside as caveats, and `with { IsRequired = true }` where the question needs the subject at all
    - its **readings**: how the dimensions' results come to a named reading, each with the sentence its short answer opens
-     with. A question reading one subject switches over its result. A question reading several usually says what each
-     type came to, such as a trend or a blip, and names a reading from those.
+     with, and whether that reading is **good news, bad news or neither**. A question reading one subject switches over
+     its result. A question reading several usually says what each type came to, such as a trend or a blip, and names a
+     reading from those.
 2. **One registration** as an `IVerdictQuestion`.
 
 Nothing else changes. Readings are code rather than a rules engine, since a `switch` is easier to read, check and
@@ -94,7 +96,7 @@ A way of reading that a second question needs joins these helpers rather than be
 
 | Signal | Kind | Weight | Horizons | Seen in report |
 |---|---|---|---|---|
-| `PeriodComparison` | Comparison | High | 3, 6 | 1 |
+| `PeriodComparison` | Comparison | High | 3, 6, 24, 36 | 1 |
 | `SameMonthsLastYear` | Comparison | High | 3, 6, 12 | 4 |
 | `Direction` | Direction | Medium | 3, 6, 12 | 3 |
 | `SmoothedDirection` | Direction | Low | 6, 12 | 8a |
@@ -107,8 +109,14 @@ A way of reading that a second question needs joins these helpers rather than be
 Every signal but `CommitmentCost` is measured for each account type the user has open accounts of; `CommitmentCost` is
 measured for recurring payments as a whole.
 
-**`PeriodComparison` has no 12 month horizon.** The last 12 months against the 12 before are the same months
-`SameMonthsLastYear` compares, so a 12 month finding would count the same comparison twice.
+**`PeriodComparison` has no 12 month horizon, and carries the long run instead.** The last 12 months against the 12
+before are the same months `SameMonthsLastYear` compares, so a 12 month finding would count the same comparison twice.
+Two and three years are read here because nothing else can reach them: `SameMonthsLastYear` shifts its earlier stretch
+back exactly one year, so any horizon past twelve would overlap the stretch it is compared with and set months against
+themselves. A comparison against the months immediately before has no such limit.
+
+Without them nothing reached further back than two years, whatever was recorded, so a current account that had climbed
+out of an overdraft over four years had no signal that could see it.
 
 **`Steadiness` votes only where a question judges how much something swings.** Everywhere else it is read alongside.
 
@@ -122,17 +130,32 @@ month missing one account's snapshot dips. `ProjectedDirection` is the exception
 works per account by its own design.
 
 **The usual swing leaves out the months that stood out.** The line between about the same and a real change is the
-spread of a year's movements, measured again without any month more than two usual swings from the average, so one
+spread of a year's movements, measured again without the months `UnusualMonths` names as having stood out, so one
 exceptional month, such as a December bonus, does not make a year of real movement read as ordinary. `Steadiness`
-measures swing the same way, so one exceptional month does not read as swinging more. This is for verdicts only: the
+measures swing the same way, on both sides of its comparison, so one exceptional month does not read as swinging more.
+
+**The months left out are the months the answer names.** They are taken from `UnusualMonths` rather than found again by
+a rule of its own. Measuring the outliers separately gave two answers on one card: it named October and December as
+having stood out and then quoted a usual swing that had only left December aside. This is for verdicts only: the
 reports and the Dashboard's trend tiles keep the ordinary measure, and `UnusualMonths` and `ProjectedDirection` keep their
 reports' own, so a verdict's usual swing can be narrower than report 8c's usual range.
 
+**A direction's line widens with the stretch it judges.** For a comparison, the usual swing is the line as it stands.
+For a direction, what matters is how far the figure moved in all across the window, so the line is the usual swing
+widened by the square root of the months, as
+[Reports and Analysis](reports-and-analysis.md#how-a-direction-is-judged) sets out. Otherwise the whole move has to
+beat a single month's swing once for every month in the window, which no real drift ever does.
+
 A finding's **weighted confidence** is its signal's fixed weight multiplied by its confidence. Confidence is the weakest
-of four parts, each from nothing to one: **coverage** (how much of what could have been recorded was), **length** (enough
-history for the method), **freshness** (how current the figures are) and **clarity** (how far past the line between two
-conclusions the finding sits). The first three together are the finding's **data**: how far what it rests on can be
-trusted, however close to a line it sits.
+of five parts, each from nothing to one: **coverage** (how much of what could have been recorded was), **length** (enough
+history for the method), **freshness** (how current the figures are), **comparability** (whether the same accounts were
+being tracked across everything the finding compares) and **clarity** (how far past the line between two conclusions the
+finding sits). The first four together are the finding's **data**: how far what it rests on can be trusted, however close
+to a line it sits.
+
+**Comparability is what an account starting part way through costs a comparison.** A total adds up what was recorded, so
+a card first tracked in October is genuinely in one stretch and not the other, and the step stays. The comparison across
+it is still worth less than one between the same accounts throughout, and says so rather than reading as debt growing.
 
 **Every signal is neutral.** Rising is never good news on its own: savings rising is wealth, and what is owed on a card
 rising is not. The question decides.
@@ -179,17 +202,23 @@ the same number of months before them and the same months a year earlier, which 
    terms, and is left out otherwise.
 2. **Put conclusions on one axis.** Rising and higher count as rising, flat and about the same as flat, falling and lower
    as falling. For swing, swinging more counts as rising, as steady as flat, and steadier as falling.
-3. **Weigh them.** Each finding that votes adds its weighted confidence to its direction, so one close to its line counts
-   for little rather than nothing.
-4. **Read the recent months apart.** The 3 month findings are weighed on their own, and the 6 and 12 month findings
-   together, so a turn in the last few months is not averaged away by the year before it.
+3. **Weigh them, a signal's weight once between its horizons.** Each finding that votes adds its weighted confidence to
+   its direction, so one close to its line counts for little rather than nothing. A signal measuring the same subject at
+   several horizons shares its weight between them, so three overlapping views of one movement carry one signal's weight
+   between them rather than one each. Every horizon still votes, so where a signal's own horizons disagree the
+   disagreement is kept rather than settled by picking one of them.
+4. **Read three stretches apart.** The 3 month findings are weighed on their own, the 6 and 12 month findings together as
+   the **settled run**, and anything longer as the **long run** behind it. A turn in the last few months is not averaged
+   away by the year before it, and a comparison reaching back three years does not decide an answer about where things
+   are heading now.
 5. **Settle the result:**
 
 | Result | When |
 |---|---|
-| **Rising**, **flat** or **falling** | The longer findings carry one direction |
+| **Rising**, **flat** or **falling** | The settled run's findings carry one direction |
 | **Recent change** | As above, and the recent findings carry a different direction |
 | **Mixed** | Enough was recorded, but no direction is carried, as when the findings are close to call |
+| | A mixed result still carries the recent months' direction where they have one, and says so |
 | **Not enough to say** | Too little was recorded |
 | **Absent** | The user has none of the subject |
 
@@ -218,6 +247,12 @@ Every threshold is a constant in `VerdictAnalysis`, and a starting point to tune
 
 A dimension with a recent change is read by its longer direction, and its sentence adds what changed recently.
 
+**A mixed dimension still says what the last few months did.** A subject can be higher than a year ago, flat across the
+year and falling now, all truthfully, so nothing carries the settled run. Reporting only that it cannot be summed up
+threw away the one part that was clear. The recent direction is carried through and the sentence reads "Your savings show
+no clear direction, though they appear to have fallen over the last 3 months." It still names no reading, since the
+dimension reached no direction.
+
 ### Writing it
 
 **The short answer:**
@@ -228,22 +263,46 @@ A dimension with a recent change is read by its longer direction, and its senten
    average monthly movement where one points that way, such as "Your savings have grown by about £200.00 a month over the
    last 12 months", and adds a recent change where there is one. A dimension judged by swing says how it swings against a
    year ago, such as "Your savings are steadier than a year ago".
-3. A sentence naming the months that stood out, where any did.
+3. Where the long run points a different way from the settled run, a sentence saying so, such as "Over the last 3 years
+   your current accounts are higher than the 3 years before." Only where it differs, and it never names a reading: it
+   says what the years behind the recent ones look like, no more.
+4. A sentence naming the months that stood out, where any did.
 
 Steadiness is not mentioned in the short answer unless a reading uses it or a dimension is judged by it; it is shown in
 the detailed report.
 
+**Every reading says whether it is good news.** Good shows green, bad red, and neither the application's own accent, on
+the reading's badge and as a top border on the card. The border is the design system's card accent, which takes its
+colour from the tone class beside it. The hero treatments are not used for this: they fill the element with a tone
+gradient, and their padding and their fill are the same class, so there is no way to take one without the other. It is declared by the reading rather than worked out
+from its dimensions, because the same directions mean different things to different questions.
+
+Two questions leave every reading neutral, deliberately. **Trend or blip** asks whether a change is real, not whether it
+was welcome, and **sustainable trajectory** asks whether what is happening will carry on: a figure falling and set to
+keep falling is set to continue. Colouring either would say something the question never asked.
+
+An answer that reached no reading is never coloured. Partly answered, no clear answer and not enough to say all mean the
+question could not be settled, which is not itself good or bad news.
+
 **The detailed report**, closed until asked for, gives for each dimension the user has:
 
 - its result, coloured by whether it is good news for the question
+- **what it was measured against**, such as how much the subject usually swings, said once above the findings rather
+  than repeated beneath every one of them. Only where more than one signal shares it: a measure only one signal uses
+  stays on that signal's own findings, and names the series it read, since two swing figures standing side by side under
+  one subject with nothing to tell them apart read as a contradiction rather than as two ways of looking at it
 - **what counted**: each finding that voted, what it concluded, what it measured and over how long, most counted first,
-  and whether it was close to call
+  and whether it was close to call. A comparison names its own months, such as "Averaged £1,332.85 over Sep 2025 to Aug
+  2026, against £53.67 over Sep 2024 to Aug 2025", since a reader cannot check a comparison whose stretches are only
+  described
 - **worth knowing**: the caveats that reached a conclusion
 - **what could not count**: each finding set aside, what it concluded, and why
 - **left out**: closed accounts, and accounts with nothing recorded
 - a link from each finding to the report page that shows what it measures
 
-Both say what they are **as at**: the open window's month.
+Both say what they are **as at**: the open window's month, which is the earliest anchor among the findings wherever an
+account was read. Taking the latest instead put a card that also reads recurring payments, whose prices run to today, a
+month ahead of the account figures beside it and a month ahead of every other card on the page.
 
 **Wording rules:**
 
@@ -262,6 +321,7 @@ Both say what they are **as at**: the open window's month.
 | Coverage | "Not every month was recorded" |
 | Length | "There is not enough history yet" |
 | Freshness | "The latest figures are from {month}" |
+| Comparability | "Not every account was being tracked across all of these months" |
 
 A signal that found there was not enough to say gives its own reason instead. A finding that counted while close to its
 line says "Close to call, so it counted for little".
@@ -363,8 +423,12 @@ not erratic use.
 | 1 | Rising | Yes | **Rising and erratic** | "What you owe on cards is rising, and swinging more than it did." |
 | 2 | Rising | No | **Rising** | "What you owe on cards is rising, so it is not fully under control." |
 | 3 | Flat or falling | Yes | **Less settled** | "What you owe on cards is not rising, but it is swinging more than it did." |
-| 4 | Falling | No | **Under control, coming down** | "Your credit use looks under control: what you owe on cards is coming down." |
-| 5 | Flat | No | **Under control** | "Your credit use looks under control: what you owe on cards is holding steady." |
+| 4 | Falling | No | **Under control, coming down** | "Your credit use looks under control." |
+| 5 | Flat | No | **Under control** | "Your credit use looks under control." |
+
+Readings 4 and 5 open without restating the direction, since the sentence that follows gives it with the figures behind
+it. An opening that answered the question and then said the same thing again made the answer read as two sentences of
+one fact.
 
 With no credit cards, the question does not apply, as for question 3.
 
@@ -535,10 +599,14 @@ falling and set to keep falling is set to continue.
 **Every change in cost counts**, since prices are exact. Pressure on the accounts is current accounts or savings heading
 the way that is bad news for them.
 
+**Reading 2 says "over the longer run" deliberately.** This question reads only the longer direction while question 12
+counts a recent turn as weakening too, so on the same page one card said accounts were not weakening while the next said
+they were. The difference is intended; saying which reading each used is what stops it reading as a contradiction.
+
 | # | Recurring payments | Accounts | Reading | Opens with |
 |---|---|---|---|---|
 | 1 | Rising | Current accounts or savings falling | **May be becoming a problem** | "Your recurring payments are rising while your accounts weaken, so they may be becoming a problem." |
-| 2 | Rising | Anything else | **Rising, not pressing yet** | "Your recurring payments are rising, though your accounts are not weakening yet." |
+| 2 | Rising | Anything else | **Rising, not pressing yet** | "Your recurring payments are rising, though your accounts are not weakening over the longer run." |
 | 3 | Flat | | **Not a problem** | "Your recurring payments are holding steady, so they are not becoming a problem." |
 | 4 | Falling | | **Coming down** | "Your recurring payments are coming down." |
 
@@ -691,8 +759,8 @@ Recurring payments are not read: what they cost is its own question.
 5. **Question thresholds.** Beside the framework's own, each question's choices are starting points: momentum's pace
    picking up at half as much again, a setback in the last 3 months being too soon, 6 months for a month standing out in
    questions 8 and 10, and the projection read a year ahead before 6 months.
-6. **Placement.** Answers are on the Verdicts page in Reports for now; whether a short answer also belongs on the
-   Dashboard.
+6. **Placement, settled.** Answers have their own section, Financial Verdicts, beside Reports in the top bar, with the
+   Dashboard's direction tiles above them. Whether a short answer also belongs on the Dashboard itself is still open.
 7. **Short answer length.** Each dimension gets a sentence of its own rather than a clause, so a general question, with a
    sentence for every type and one for the months that stood out, runs long.
 8. **A level.** No signal reads where a figure stands, so a steadily overdrawn current account reads as healthy. Whether

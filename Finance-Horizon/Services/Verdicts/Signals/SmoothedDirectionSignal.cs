@@ -23,7 +23,7 @@ public class SmoothedDirectionSignal : PositionSignal
     public override SignalDefinition Definition { get; } = new(
         SignalIdDictionary.SmoothedDirection,
         "Smoothed direction",
-        "Which way the rolling average is heading, against how much it usually swings in a month.",
+        "Which way the rolling average is heading, against how far its usual monthly swing alone could have carried it.",
         SignalKind.Direction,
         // Smoothing blurs where a change happened and lags behind it, so it weighs least
         SignalWeight.Low,
@@ -39,7 +39,9 @@ public class SmoothedDirectionSignal : PositionSignal
             .Select(i => context.OpenWindow.AddMonths(i - SeriesAnalysis.WobbleBaselineMonths))
             .ToList();
 
+        // Says which series it swung by, since the total's own swing sits beside this one under the same subject
         return MeasureDirection(context,
-            SeriesAnalysis.RollingMean(context.Total, SeriesAnalysis.SmoothingMonths, months).Averages);
+            SeriesAnalysis.RollingMean(context.Total, SeriesAnalysis.SmoothingMonths, months).Averages,
+            $"Smoothed over {SeriesAnalysis.SmoothingMonths} months, usually swings");
     }
 }

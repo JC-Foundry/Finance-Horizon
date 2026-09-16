@@ -32,23 +32,25 @@ public class MoreStableQuestion : VerdictQuestion
         QuestionDimensions.Steadiness(SignalSubject.Credit, DimensionRole.Lead, Alongside);
 
     private static readonly VerdictReading MoreStable = new("more-stable", "More stable",
-        "Your finances are more stable than they were.");
+        "Your finances are more stable than they were.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading SteadierMoreStoodOut = new("steadier-more-stood-out",
         "Steadier, more months stood out",
         "Your finances swing less than they did, though more months have stood out.");
 
     private static readonly VerdictReading LessStable = new("less-stable", "Less stable",
-        "Your finances are less stable than they were.");
+        "Your finances are less stable than they were.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading SteadierAndLessSteady = new("steadier-and-less-steady", "Steadier and less steady",
         "Some of your finances are steadier than they were, and some are swinging more.");
 
     private static readonly VerdictReading FewerStoodOut = new("fewer-stood-out", "Fewer months standing out",
-        "Your finances swing about as much as they did, with fewer months standing out.");
+        "Your finances swing about as much as they did, with fewer months standing out.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading MoreStoodOut = new("more-stood-out", "More months standing out",
-        "Your finances swing about as much as they did, but more months have stood out.");
+        "Your finances swing about as much as they did, but more months have stood out.")
+        { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading AsStable = new("as-stable", "As stable",
         "Your finances are about as stable as they were.");

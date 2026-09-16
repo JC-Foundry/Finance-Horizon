@@ -34,6 +34,5 @@ public class SameMonthsLastYearSignal : PositionSignal
     protected override SignalFinding MeasureFor(PositionSignalContext context)
         => MeasureComparison(context,
             context.OpenWindow.AddMonths(1 - context.HorizonMonths).AddYears(-1),
-            context.OpenWindow.AddYears(-1),
-            "the same months a year earlier");
+            context.OpenWindow.AddYears(-1));
 }

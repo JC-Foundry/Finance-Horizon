@@ -50,11 +50,12 @@ public class OnCourseToImproveQuestion : VerdictQuestion
         QuestionDimensions.RecurringPayments(DimensionRole.Supporting, [SignalIdDictionary.CommitmentCost]);
 
     private static readonly VerdictReading OnCourse = new("on-course", "On course to improve",
-        "You look on course to improve over the next year.");
+        "You look on course to improve over the next year.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading OnCourseCommitmentsRising = new("on-course-commitments-rising",
         "On course, commitments rising",
-        "You look on course to improve over the next year, though your recurring payments are creeping up.");
+        "You look on course to improve over the next year, though your recurring payments are creeping up.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading PartlyOnCourse = new("partly-on-course", "Partly on course",
         "Some of your finances look on course to improve over the next year, and some do not.");
@@ -63,7 +64,7 @@ public class OnCourseToImproveQuestion : VerdictQuestion
         "The projection points to improvement over the next year, but your recent months do not back it up yet.");
 
     private static readonly VerdictReading NotOnCourse = new("not-on-course", "Not on course",
-        "You do not look on course to improve over the next year.");
+        "You do not look on course to improve over the next year.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading HoldingSteady = new("holding-steady-ahead", "Holding steady",
         "You look set to hold steady over the next year rather than improve.");

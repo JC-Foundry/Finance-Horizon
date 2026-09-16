@@ -20,6 +20,17 @@ public class AccountInputModel
     [DisplayName("Account type")]
     public AccountType? AccountType { get; set; }
 
+    /// <summary>
+    /// When the account was opened, where the user knows it.
+    /// </summary>
+    /// <remarks>
+    /// Optional, and left blank means what it always did: every month back to the earliest the application holds
+    /// is asked about. Set, the months before it are not asked for and cannot be recorded.
+    /// </remarks>
+    [DataType(DataType.Date)]
+    [DisplayName("Date opened (optional)")]
+    public DateTime? DateOpened { get; set; }
+
     public AccountInputModel()
     {
     }
@@ -29,6 +40,7 @@ public class AccountInputModel
         Name = account.Name;
         Description = account.Description;
         AccountType = account.AccountType;
+        DateOpened = account.DateOpened;
     }
 
     /// <summary>
@@ -42,6 +54,9 @@ public class AccountInputModel
     {
         account.Name = Name;
         account.Description = Description;
+
+        //Unlike the type, this can be corrected later: someone may set it long after adding the account
+        account.DateOpened = DateOpened?.Date;
     }
 
     public void FillForNew(FinanceAccount account)

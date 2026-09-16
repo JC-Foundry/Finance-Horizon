@@ -21,7 +21,11 @@
         }
     </div>
 
-    <partial name="Reports/_ReportPickers" model="Model.Pickers"/>
+    @* Left out on a dashboard panel, which has no refresh to answer a change. *@
+    @if (ViewData[ReportView.HideFiltersKey] is not true)
+    {
+        <partial name="Reports/_ReportPickers" model="Model.Pickers"/>
+    }
 
     @foreach (var list in Model.Lists)
     {

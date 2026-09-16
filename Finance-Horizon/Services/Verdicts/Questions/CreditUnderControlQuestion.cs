@@ -18,19 +18,21 @@ public class CreditUnderControlQuestion : VerdictQuestion
         [SignalIdDictionary.Steadiness, SignalIdDictionary.UnusualMonths]) with { IsRequired = true };
 
     private static readonly VerdictReading RisingAndErratic = new("rising-and-erratic", "Rising and erratic",
-        "What you owe on cards is rising, and swinging more than it did.");
+        "What you owe on cards is rising, and swinging more than it did.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading Rising = new("rising", "Rising",
-        "What you owe on cards is rising, so it is not fully under control.");
+        "What you owe on cards is rising, so it is not fully under control.") { Sentiment = VerdictSentiment.Bad };
 
     private static readonly VerdictReading LessSettled = new("less-settled", "Less settled",
         "What you owe on cards is not rising, but it is swinging more than it did.");
 
     private static readonly VerdictReading ComingDown = new("coming-down", "Under control, coming down",
-        "Your credit use looks under control: what you owe on cards is coming down.");
+        // The sentence after this one gives the direction and the figures, so the opening answers the question instead
+        // of saying the same thing first
+        "Your credit use looks under control.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading UnderControl = new("under-control", "Under control",
-        "Your credit use looks under control: what you owe on cards is holding steady.");
+        "Your credit use looks under control.") { Sentiment = VerdictSentiment.Good };
 
     public CreditUnderControlQuestion(SignalFindings findings)
         : base(findings)

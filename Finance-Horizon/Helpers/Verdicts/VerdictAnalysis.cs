@@ -42,6 +42,16 @@ public static class VerdictAnalysis
     public const int RecentHorizonMonths = 3;
 
     /// <summary>
+    /// The longest horizon read as the settled run, which is what a dimension's direction is taken from. Anything longer
+    /// is the long run behind it.
+    /// </summary>
+    /// <remarks>
+    /// The long run is read apart rather than pooled with the settled run, so that reaching back several years adds what
+    /// the years before say without a three year comparison deciding an answer about where things are heading now.
+    /// </remarks>
+    public const int SettledHorizonMonths = 12;
+
+    /// <summary>
     /// What a dimension comes to from its findings.
     /// </summary>
     /// <param name="votes">Every finding about the dimension's subject from the signals that vote on it.</param>
@@ -83,22 +93,34 @@ public static class VerdictAnalysis
             .AsReadOnly();
 
         var usedSet = new HashSet<SignalFinding>(used, ReferenceEqualityComparer.Instance);
-        var longer = Tally.Of(votes.Where(f => f.HorizonMonths > RecentHorizonMonths), usedSet);
+        var settled = Tally.Of(
+            votes.Where(f => f.HorizonMonths > RecentHorizonMonths && f.HorizonMonths <= SettledHorizonMonths), usedSet);
         var recent = Tally.Of(votes.Where(f => f.HorizonMonths <= RecentHorizonMonths), usedSet);
+        var longRun = Tally.Of(votes.Where(f => f.HorizonMonths > SettledHorizonMonths), usedSet);
+
+        var voted = settled.Voting.Concat(recent.Voting).Concat(longRun.Voting).ToList().AsReadOnly();
 
         DimensionResult ResultOf(DimensionOutcome outcome, TrendDirection? recentDirection, ConfidenceLevel? confidence)
             => new(dimension, outcome, recentDirection, confidence, used.AsReadOnly(), setAside.AsReadOnly(),
-                readAlongside);
+                readAlongside)
+            {
+                Voted = voted,
+                LongRunDirection = longRun.Carried,
+                LongRunMonths = longRun.Voting.Count == 0 ? null : longRun.Voting.Max(f => f.HorizonMonths)
+            };
 
-        if (!longer.IsEnough)
+        if (!settled.IsEnough)
             return ResultOf(DimensionOutcome.NotEnoughToSay, null, null);
 
-        if (longer.Carried is not { } direction)
-            return ResultOf(DimensionOutcome.Mixed, null, null);
+        // A settled run pulling several ways still says nothing about where the last few months went. Carrying the recent
+        // direction through means a subject that is higher than a year ago, flat over the year and falling now says the
+        // falling part rather than only that it cannot be summed up.
+        if (settled.Carried is not { } direction)
+            return ResultOf(DimensionOutcome.Mixed, recent.Carried, null);
 
         TrendDirection? recentDirection = recent.Carried is { } turn && turn != direction ? turn : null;
 
-        var confidence = longer.Agreement >= ConfidentShare && longer.VotedShare >= ConfidentVotedShare
+        var confidence = settled.Agreement >= ConfidentShare && settled.VotedShare >= ConfidentVotedShare
             ? ConfidenceLevel.Confident
             : ConfidenceLevel.FairlyConfident;
 
@@ -149,29 +171,40 @@ public static class VerdictAnalysis
         decimal Evidence,
         decimal Voted,
         TrendDirection? Leading,
-        decimal LeadingWeight)
+        decimal LeadingWeight,
+        IReadOnlyList<SignalFinding> Voting)
     {
         public static Tally Of(IEnumerable<SignalFinding> group, IReadOnlySet<SignalFinding> used)
         {
             var findings = group.ToList();
-            var voting = findings.Where(used.Contains).ToList();
+            var voting = findings.Where(used.Contains).ToList().AsReadOnly();
 
-            // At full confidence, every finding in the group, voting or not, would carry its signal's whole weight
-            var possible = findings.Sum(f => (decimal)(int)f.Signal.Weight);
+            // At full confidence, each signal in the group, voting or not, would carry its whole weight once, however
+            // many horizons it measured over
+            var possible = findings.GroupBy(f => f.Signal.Id).Sum(g => (decimal)(int)g.First().Signal.Weight);
+
+            // A signal's weight is shared between the horizons it voted at, so several overlapping views of one movement
+            // carry one signal's weight between them rather than one each. Every horizon still votes, so where a signal's
+            // own horizons disagree that disagreement is kept rather than resolved by picking one of them.
+            var share = voting
+                .GroupBy(f => f.Signal.Id)
+                .ToDictionary(g => g.Key, g => 1m / g.Count());
+
+            decimal WeightOf(SignalFinding finding) => finding.WeightedConfidence * share[finding.Signal.Id];
 
             // What the data behind the voting findings carries, however close to a line each sits
-            var evidence = voting.Sum(f => (int)f.Signal.Weight * f.Confidence.DataScore);
+            var evidence = voting.Sum(f => (int)f.Signal.Weight * share[f.Signal.Id] * f.Confidence.DataScore);
 
             var byDirection = voting
                 .GroupBy(f => DirectionOf(f.Conclusion))
-                .Select(g => (Direction: g.Key, Weight: g.Sum(f => f.WeightedConfidence)))
+                .Select(g => (Direction: g.Key, Weight: g.Sum(WeightOf)))
                 .OrderByDescending(g => g.Weight)
                 .ToList();
 
             return byDirection.Count == 0
-                ? new Tally(possible, evidence, 0, null, 0)
+                ? new Tally(possible, evidence, 0, null, 0, voting)
                 : new Tally(possible, evidence, byDirection.Sum(g => g.Weight), byDirection[0].Direction,
-                    byDirection[0].Weight);
+                    byDirection[0].Weight, voting);
         }
 
         public bool IsEnough => Evidence > 0 && Evidence >= Possible * EnoughEvidenceShare;

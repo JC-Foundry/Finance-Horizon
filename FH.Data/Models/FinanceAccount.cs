@@ -22,6 +22,8 @@ public class FinanceAccount : AuditModel, IOwnership
     
     public AccountType AccountType { get; set; }
     
+    public DateTime? DateOpened { get; set; }
+    
     [Required]
     [MaxLength(255)]
     public string OwnerId { get; set; }

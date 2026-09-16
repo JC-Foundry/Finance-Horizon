@@ -61,9 +61,10 @@ public class SteadinessSignal : PositionSignal
             return NotEnough(context, evidence, length,
                 "Too few months moved, now or a year earlier, to compare how much it swings.");
 
-        // Both measured, since each side has at least the two figures a spread needs
-        var nowSwing = SeriesAnalysis.SteadySpread(now.Select(m => m.Change).ToList())!.Value;
-        var earlierSwing = SeriesAnalysis.SteadySpread(earlier.Select(m => m.Change).ToList())!.Value;
+        // Both measured, since each side has at least the two figures a spread needs. The months left aside are the ones
+        // the unusual months signal names, on both sides, so nothing swings more merely by standing out.
+        var nowSwing = SeriesAnalysis.SpreadWithout(now, context.StoodOut)!.Value;
+        var earlierSwing = SeriesAnalysis.SpreadWithout(earlier, context.StoodOut)!.Value;
 
         SignalConclusion conclusion;
         decimal clarity;

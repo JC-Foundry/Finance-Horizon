@@ -38,7 +38,17 @@ public sealed record VerdictDimension(
 }
 
 /// <summary>A reading a question can come to, and the sentence its short answer opens with.</summary>
-public sealed record VerdictReading(string Id, string Name, string Opening);
+public sealed record VerdictReading(string Id, string Name, string Opening)
+{
+    /// <summary>
+    /// Whether this reading is good news, bad news or neither, for the question it answers.
+    /// </summary>
+    /// <remarks>
+    /// Neutral unless a reading says otherwise, which is the safe way round: a reading nobody has judged shows in the
+    /// app's own colour rather than being coloured green or red by accident.
+    /// </remarks>
+    public VerdictSentiment Sentiment { get; init; } = VerdictSentiment.Neutral;
+}
 
 /// <summary>What one dimension came to: which way it is heading, and what that rests on.</summary>
 /// <param name="Outcome">The direction the longer run of findings carries, or why there is none.</param>
@@ -56,6 +66,21 @@ public sealed record DimensionResult(
     IReadOnlyList<SetAsideFinding> SetAside,
     IReadOnlyList<SignalFinding> Caveats)
 {
+    /// <summary>
+    /// The findings that actually carried the vote: one per signal in each stretch of months read.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Used"/> holds every finding eligible to vote, which the reading helpers still read across. Only these
+    /// were weighed, so only these are shown as what counted.
+    /// </remarks>
+    public IReadOnlyList<SignalFinding> Voted { get; init; } = [];
+
+    /// <summary>The direction the years behind the settled run carry, or null where they carry none or were not read.</summary>
+    public TrendDirection? LongRunDirection { get; init; }
+
+    /// <summary>How many months the long run reached back over, or null where none was read.</summary>
+    public int? LongRunMonths { get; init; }
+
     /// <summary>Whether the dimension reached a direction, a recent change included.</summary>
     public bool HasDirection => Outcome is DimensionOutcome.Rising or DimensionOutcome.Flat or DimensionOutcome.Falling;
 }
@@ -82,7 +107,18 @@ public sealed record VerdictAnswer(
     VerdictReading? Reading,
     IReadOnlyList<string> Summary,
     IReadOnlyList<VerdictSection> Sections,
-    DateTime AsAt);
+    DateTime AsAt,
+    bool IsDashboard = false)
+{
+    /// <summary>
+    /// Whether the answer is good news, bad news or neither: its reading's, or neutral where it reached none.
+    /// </summary>
+    /// <remarks>
+    /// An answer with no reading is never coloured. Partly answered, no clear answer and not enough to say all say the
+    /// application could not settle the question, which is not itself good or bad news.
+    /// </remarks>
+    public VerdictSentiment Sentiment => Reading?.Sentiment ?? VerdictSentiment.Neutral;
+}
 
 /// <summary>One dimension in a detailed report, already written.</summary>
 /// <param name="Result">What the dimension came to, such as "Rising, confident".</param>
@@ -94,6 +130,10 @@ public sealed record VerdictAnswer(
 /// <param name="Caveats">The findings worth knowing about that did not vote.</param>
 /// <param name="SetAside">The findings that could not count, each with why.</param>
 /// <param name="LeftOut">What was left out of every finding, such as a closed account.</param>
+/// <param name="Context">
+/// What the findings were measured against, such as how much the subject usually swings, each said once for the subject
+/// rather than repeated beneath every finding that used it.
+/// </param>
 public sealed record VerdictSection(
     string Heading,
     string Result,
@@ -101,7 +141,8 @@ public sealed record VerdictSection(
     IReadOnlyList<VerdictEvidence> Used,
     IReadOnlyList<VerdictEvidence> Caveats,
     IReadOnlyList<VerdictEvidence> SetAside,
-    IReadOnlyList<string> LeftOut);
+    IReadOnlyList<string> LeftOut,
+    IReadOnlyList<string> Context);
 
 /// <summary>One finding as the detailed report shows it.</summary>
 /// <param name="Conclusion">What it concluded, such as "Falling" or "About the same".</param>

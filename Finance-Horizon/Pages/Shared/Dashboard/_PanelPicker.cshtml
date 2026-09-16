@@ -1,0 +1,78 @@
+@using FH.Data.Models
+@using Finance_Horizon.Models.Dashboard
+@using Finance_Horizon.Pages
+@using Finance_Horizon.Services.Dashboard
+@inject PanelCatalogue Catalogue
+@model PanelPickerView
+@{
+    var targetId = $"{Model.ModalId}-target";
+    var spanId = $"{Model.ModalId}-span";
+
+    static string GroupLabel(PanelKind kind) => kind switch
+    {
+        PanelKind.Trend => "Overview",
+        PanelKind.Report => "Reports",
+        _ => "Verdicts"
+    };
+}
+
+@* Opened by data-modal-open, closed by the backdrop, Esc or the cancel button; see wwwroot/js/ui.js. *@
+<div class="modal-backdrop" id="@Model.ModalId">
+    <div class="modal">
+        <h3 class="modal__title">@Model.Title</h3>
+
+        <form method="post" asp-page-handler="@Model.Handler" asp-route-mode="@DashboardModel.CustomiseMode">
+            @if (Model.Key is { } key)
+            {
+                <input type="hidden" name="row" value="@key.Row"/>
+                <input type="hidden" name="column" value="@key.Column"/>
+            }
+            else if (Model.Row is { } row)
+            {
+                @* Absent entirely for a new row, which is what the handler reads as one. *@
+                <input type="hidden" name="row" value="@row"/>
+            }
+
+            <div class="modal__body">
+                <div class="form-group">
+                    <label class="form-label" for="@targetId">Show</label>
+
+                    <select class="form-select" id="@targetId" name="target">
+                        @foreach (var group in Catalogue.All.GroupBy(e => e.Kind))
+                        {
+                            <optgroup label="@GroupLabel(group.Key)">
+                                @foreach (var entry in group)
+                                {
+                                    <option value="@entry.Token" selected="@(entry.Token == Model.SelectedToken)">
+                                        @entry.Title
+                                    </option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </div>
+
+                @if (Model.ShowSpan)
+                {
+                    <div class="form-group">
+                        <label class="form-label" for="@spanId">Width</label>
+
+                        <select class="form-select" id="@spanId" name="span">
+                            <option value="@PanelSpan.Auto">Standard</option>
+                            <option value="@PanelSpan.Wide">Wide, two columns</option>
+                        </select>
+
+                        <span class="form-text">
+                            A row holds three columns in all, so a wide panel leaves room for one standard one beside it.
+                        </span>
+                    </div>
+                }
+            </div>
+
+            <div class="modal__actions">
+                <button type="button" class="btn btn-soft" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-solid">@Model.SubmitLabel</button>
+            </div>
+        </form>
+    </div>
+</div>

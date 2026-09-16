@@ -129,7 +129,11 @@ public abstract class VerdictQuestion : IVerdictQuestion
 
         var present = results.Where(r => r.Outcome != DimensionOutcome.Absent).ToList();
         var leads = present.Where(r => r.Dimension.Role == DimensionRole.Lead).ToList();
-        var sentences = present.Select(VerdictWording.DimensionSentence).OfType<string>().ToList();
+        // Each dimension's own sentence, followed by what the years behind it say where those differ
+        var sentences = present
+            .SelectMany(r => new[] { VerdictWording.DimensionSentence(r), VerdictWording.LongRunSentence(r) })
+            .OfType<string>()
+            .ToList();
 
         VerdictOutcome outcome;
         VerdictReading? reading = null;
@@ -205,22 +209,49 @@ public abstract class VerdictQuestion : IVerdictQuestion
             .ToList()
             .AsReadOnly();
 
+        var voted = new HashSet<SignalFinding>(result.Voted, ReferenceEqualityComparer.Instance);
+
+        // Read alongside: the caveats, and any finding eligible to vote whose signal carried its weight at another
+        // horizon. Listing those as what counted said a conclusion rested on measurements that were never weighed.
+        var alongside = result.Used.Where(f => !voted.Contains(f)).Concat(result.Caveats);
+
+        // A measure more than one signal shares belongs to the subject, so it is said once above them all. One that only
+        // a single signal uses stays on that signal's own findings: two swing figures standing side by side under a
+        // subject, with nothing saying which was which, read as a contradiction rather than as two ways of looking at it.
+        var shared = result.Used
+            .Concat(result.Caveats)
+            .Where(f => f.Context is not null)
+            .GroupBy(f => f.Context!)
+            .Where(g => g.DistinctBy(f => f.Signal.Id).Count() > 1)
+            .Select(g => g.Key)
+            .ToHashSet();
+
+        var context = result.Used
+            .Concat(result.Caveats)
+            .Select(f => f.Context)
+            .OfType<string>()
+            .Where(shared.Contains)
+            .Distinct()
+            .ToList()
+            .AsReadOnly();
+
         return new VerdictSection(result.Dimension.Name, VerdictWording.ResultOf(result), VerdictWording.ToneOf(result),
             // What actually counted most first, which a finding close to its line did not
-            result.Used
+            result.Voted
                 .OrderByDescending(f => f.WeightedConfidence)
                 .ThenByDescending(f => f.HorizonMonths)
-                .Select(f => EvidenceOf(f, LinesForUsed(f)))
+                .Select(f => EvidenceOf(f, LinesForUsed(f, shared)))
                 .ToList()
                 .AsReadOnly(),
-            Ordered(result.Caveats).Select(f => EvidenceOf(f, f.Details)).ToList().AsReadOnly(),
+            Ordered(alongside).Select(f => EvidenceOf(f, LinesFor(f, shared))).ToList().AsReadOnly(),
             result.SetAside
                 .OrderByDescending(s => s.Finding.Signal.Weight)
                 .ThenByDescending(s => s.Finding.HorizonMonths)
                 .Select(s => EvidenceOf(s.Finding, [VerdictWording.SetAsideLine(s)]))
                 .ToList()
                 .AsReadOnly(),
-            leftOut);
+            leftOut,
+            context);
     }
 
     // The weightiest signal first, then the longest horizon
@@ -230,9 +261,19 @@ public abstract class VerdictQuestion : IVerdictQuestion
             .ThenByDescending(f => f.HorizonMonths);
 
     // What a finding that counted measured, and whether it sat so close to its line that it counted for little
-    private static IEnumerable<string> LinesForUsed(SignalFinding finding)
-        => finding.Confidence.Clarity < VerdictAnalysis.MinimumConfidence
-            ? finding.Details.Append(VerdictWording.CloseToCall)
+    private static IEnumerable<string> LinesForUsed(SignalFinding finding, IReadOnlySet<string> shared)
+    {
+        var lines = LinesFor(finding, shared);
+
+        return finding.Confidence.Clarity < VerdictAnalysis.MinimumConfidence
+            ? lines.Append(VerdictWording.CloseToCall)
+            : lines;
+    }
+
+    // What a finding measured, and what it was measured against where no other signal shares that
+    private static IEnumerable<string> LinesFor(SignalFinding finding, IReadOnlySet<string> shared)
+        => finding.Context is { } context && !shared.Contains(context)
+            ? finding.Details.Append(context)
             : finding.Details;
 
     private static VerdictEvidence EvidenceOf(SignalFinding finding, IEnumerable<string> lines)
@@ -249,15 +290,17 @@ public abstract class VerdictQuestion : IVerdictQuestion
     private static string? PageFor(string? reportId)
         => reportId is null ? null : ReportPages.All.FirstOrDefault(p => p.ReportIds.Contains(reportId))?.Page;
 
-    // The latest anchor among the findings, which for accounts is the open window's month
+    // The earliest anchor among the findings, which is the open window wherever an account was read. Taking the latest
+    // put a card reading recurring payments, which run to today, a month ahead of the account figures beside it and a
+    // month ahead of every other card on the page.
     private static DateTime AsAtOf(IEnumerable<DimensionResult> results)
     {
-        var latest = results
+        var anchor = results
             .SelectMany(r => r.Used.Concat(r.SetAside.Select(s => s.Finding)).Concat(r.Caveats))
             .Select(f => f.AsAt)
             .DefaultIfEmpty(DateTime.Today)
-            .Max();
+            .Min();
 
-        return new DateTime(latest.Year, latest.Month, 1);
+        return new DateTime(anchor.Year, anchor.Month, 1);
     }
 }

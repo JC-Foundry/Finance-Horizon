@@ -26,22 +26,24 @@ public class SavingsGrowingQuestion : VerdictQuestion
         "Your savings have been growing, but not over the last few months.");
 
     private static readonly VerdictReading GrowingSteadily = new("growing-steadily", "Growing steadily",
-        "Your savings are growing steadily, month after month.");
+        "Your savings are growing steadily, month after month.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading GrowingUnevenly = new("growing-unevenly", "Growing unevenly",
-        "Your savings are growing, but not month after month: several months went the other way.");
+        "Your savings are growing, but not month after month: several months went the other way.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading Growing = new("growing", "Growing",
-        "Your savings are growing.");
+        "Your savings are growing.") { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading StartingToGrow = new("starting-to-grow", "Starting to grow",
-        "Your savings have started growing over the last few months, after a spell without growth.");
+        "Your savings have started growing over the last few months, after a spell without growth.")
+        { Sentiment = VerdictSentiment.Good };
 
     private static readonly VerdictReading NotGrowing = new("not-growing", "Not growing",
         "Your savings are holding steady rather than growing.");
 
     private static readonly VerdictReading Shrinking = new("shrinking", "Shrinking",
-        "Your savings are falling rather than growing.");
+        "Your savings are falling rather than growing.") { Sentiment = VerdictSentiment.Bad };
 
     public SavingsGrowingQuestion(SignalFindings findings)
         : base(findings)

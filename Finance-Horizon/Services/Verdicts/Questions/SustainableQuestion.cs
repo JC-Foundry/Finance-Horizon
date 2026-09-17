@@ -1,4 +1,5 @@
-﻿using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -26,32 +27,29 @@ public class SustainableQuestion : VerdictQuestion
         NotContinuing
     }
 
-    private static readonly IReadOnlyList<string> AccountVotes =
-    [
-        SignalIdDictionary.SmoothedDirection,
-        SignalIdDictionary.ProjectedDirection
-    ];
-
+    // The projection is read alongside rather than voting, so it is set against where things have been going rather than
+    // partly against itself
     private static readonly IReadOnlyList<string> AccountCaveats =
     [
+        SignalIdDictionary.ProjectedDirection,
         SignalIdDictionary.Steadiness,
         SignalIdDictionary.UnusualMonths
     ];
 
     private static readonly VerdictDimension Savings =
-        QuestionDimensions.Savings(DimensionRole.Lead, AccountVotes, AccountCaveats)
+        QuestionDimensions.Savings(DimensionRole.Lead, AccountCaveats)
         with { Framing = DimensionFraming.Projection };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, AccountVotes, AccountCaveats)
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, AccountCaveats)
         with { Framing = DimensionFraming.Projection };
 
     private static readonly VerdictDimension Cards =
-        QuestionDimensions.Cards(DimensionRole.Lead, AccountVotes, AccountCaveats)
+        QuestionDimensions.Cards(DimensionRole.Lead, AccountCaveats)
         with { Framing = DimensionFraming.Projection };
 
     private static readonly VerdictDimension Commitments =
-        QuestionDimensions.RecurringPayments(DimensionRole.Supporting, [SignalIdDictionary.CommitmentCost]);
+        QuestionDimensions.RecurringPayments(DimensionRole.Supporting);
 
     private static readonly VerdictReading SetToContinue = new("set-to-continue", "Set to continue",
         "Your current trajectory looks set to continue.");

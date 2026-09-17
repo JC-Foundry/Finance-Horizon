@@ -103,8 +103,8 @@ only says *that* they are.
 
 ### How a direction is judged
 
-A type is **rising or falling only when it moved further across the window than its usual monthly swing, widened by
-the square root of the months, allows for**; otherwise it is flat. Both are read from the type's rolling average
+A type is **rising or falling only when it moved further across the window than half its usual monthly swing, widened
+by the square root of the months, allows for**; otherwise it is flat. Both are read from the type's rolling average
 rather than its raw totals, and the standard deviation is measured over the last 12 months.
 
 **The square root is how monthly wobble builds up**, as it is when a projection's band is drawn. An earlier form of
@@ -117,8 +117,13 @@ while the same figure ending the year where it started is still correctly flat.
 The spread is of the movements, not the values. A total climbing steadily has values spread far apart purely because
 it is climbing, so measuring against them would call a strong trend flat, whereas the spread of the movements is how
 much the figure normally wobbles. A steady saver therefore reads as rising, and a current account swinging with the pay
-cycle reads as flat, without a threshold being set by hand for either. One standard deviation is a starting point, to
-be tuned against real data.
+cycle reads as flat, without a threshold being set by hand for either.
+
+**Half a standard deviation, not one.** At a whole standard deviation, cards owing £947 more across a year and £491 more
+across three months both read as steady, which is not what anyone looking at those figures would call them. Half is
+still a starting point, to be tuned against real data. It applies to direction only: comparisons keep the whole usual
+swing as their line, since setting an average over a stretch against a single month's swing already calls a difference
+readily, and an unusual month keeps two standard deviations, since at one it would be one month in three.
 
 ---
 

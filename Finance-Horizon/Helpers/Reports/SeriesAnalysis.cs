@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
 using Finance_Horizon.Models.Reports;
 
 namespace Finance_Horizon.Helpers.Reports;
@@ -24,6 +24,18 @@ public static class SeriesAnalysis
 
     /// <summary>How many standard deviations from its usual movement a month has to be to stand out.</summary>
     public const decimal UnusualDeviations = 2;
+
+    /// <summary>
+    /// How many standard deviations of its monthly movements, widened by the square root of the months, a figure has to
+    /// move across a stretch to be heading anywhere.
+    /// </summary>
+    /// <remarks>
+    /// Half rather than one. At a whole standard deviation, cards owing £947 more across a year and £491 more across three
+    /// months both read as steady, which is not what anyone looking at those figures would call them. The comparisons and
+    /// unusual months keep their own lines: comparisons are already quick to call a difference, and an unusual month at one
+    /// standard deviation would be one month in three.
+    /// </remarks>
+    public const decimal DirectionDeviations = 0.5m;
 
     /// <summary>
     /// A series' values at a range's readings. A reading with nothing recorded is left out.
@@ -169,8 +181,8 @@ public static class SeriesAnalysis
         => movements.Count < MinimumWobbleMovements ? null : SpreadWithout(movements, stoodOut);
 
     /// <summary>
-    /// How far a figure has to move across a stretch of months before it has actually gone anywhere: its usual monthly
-    /// swing, widened by the square root of the months.
+    /// How far a figure has to move across a stretch of months before it has actually gone anywhere:
+    /// <see cref="DirectionDeviations"/> of its usual monthly swing, widened by the square root of the months.
     /// </summary>
     /// <remarks>
     /// Wobble builds up with the square root of the months rather than in step with them, which is how a projection's
@@ -180,7 +192,7 @@ public static class SeriesAnalysis
     /// across a year before it counted as heading anywhere.
     /// </remarks>
     public static decimal DirectionLine(decimal wobble, int months)
-        => months <= 1 ? wobble : wobble * (decimal)Math.Sqrt(months);
+        => wobble * DirectionDeviations * (months <= 1 ? 1 : (decimal)Math.Sqrt(months));
 
     /// <summary>
     /// Whether a figure is rising, flat or falling as at a month, or null where there is too little history to say.

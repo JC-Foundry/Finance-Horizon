@@ -1,48 +1,42 @@
 using FH.Data.Enums;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Helpers.Reports;
+using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Reports;
+using Finance_Horizon.Services.Verdicts;
+using Finance_Horizon.Services.Verdicts.Questions;
 
 namespace Finance_Horizon.Services.Reports;
 
 /// <summary>
-/// Report 8b: whether each kind of money is rising, flat or falling, for the Dashboard.
+/// Report 8b: whether each kind of money is rising, flat or falling, as tiles for the Dashboard and Financial Verdicts.
 /// </summary>
 /// <remarks>
-/// Not in the report catalogue. The verdict appears on the Dashboard only, which has nothing to configure, so it takes
-/// no filter and judges over a fixed window.
+/// Judged exactly as every verdict judges the same type, from the same request's findings and the same votes, so a tile
+/// states the direction the answers beside it state. It used to be a measurement of its own, one smoothed series over a
+/// year, and read flat above cards that all said falling.
 /// </remarks>
 public class TrendService
 {
-    // Smoothed first, over the window report 8a starts at, so a current account's swings with the pay cycle are not
-    // read as a trend
-    private const int SmoothingMonths = SeriesAnalysis.SmoothingMonths;
-
-    /// <summary>
-    /// The fixed window direction is judged over.
-    /// </summary>
-    /// <remarks>
-    /// A year rather than six months, so a tile reads the same stretch a verdict's settled run does and the two sit
-    /// beside each other on the Dashboard without appearing to disagree. A tile is still one measurement where a verdict
-    /// weighs many, which is what the tile says of itself.
-    /// </remarks>
-    private const int DirectionWindowMonths = 12;
-
     private readonly PositionsCache _positions;
+    private readonly SignalFindings _findings;
 
-    public TrendService(PositionsCache positions)
+    public TrendService(PositionsCache positions,
+        SignalFindings findings)
     {
         _positions = positions;
+        _findings = findings;
     }
 
     /// <summary>A tile for each type with open accounts, in the order account types are listed everywhere else.</summary>
     public async Task<IReadOnlyList<DirectionTile>> GetTiles()
     {
         var data = await _positions.Get();
-        var asAt = data.OpenWindow;
 
-        // A year of movements ending at the open window, the first measured from the month before that year begins
-        var spans = SeriesAnalysis.MonthlySpans(asAt.AddMonths(1 - SeriesAnalysis.WobbleBaselineMonths), asAt);
-        var months = spans.Select(s => s.From).Append(asAt).ToList();
+        // The year up to the open window, each point averaging the months before it, for the sparkline's shape
+        var months = Enumerable.Range(0, SeriesAnalysis.WobbleBaselineMonths + 1)
+            .Select(i => data.OpenWindow.AddMonths(i - SeriesAnalysis.WobbleBaselineMonths))
+            .ToList();
 
         var tiles = new List<DirectionTile>();
 
@@ -52,14 +46,19 @@ public class TrendService
             if (accounts.Count == 0)
                 continue;
 
-            var smoothed = SeriesAnalysis
-                .RollingMean(PositionAnalysis.Total(accounts).Totals, SmoothingMonths, months)
-                .Averages;
+            // Nothing read alongside: what a type comes to rests on its votes alone
+            var dimension = QuestionDimensions.ForType(type, DimensionRole.Lead);
+            var result = VerdictAnalysis.Judge(dimension,
+                await _findings.For(dimension.Votes, dimension.Subject), []);
 
-            var judgement = SeriesAnalysis.JudgeDirection(SeriesAnalysis.Movements(smoothed, spans), asAt,
-                DirectionWindowMonths);
+            var sparkline = SeriesAnalysis
+                .RollingMean(PositionAnalysis.Total(accounts).Totals, SeriesAnalysis.SmoothingMonths, months)
+                .Averages.Values
+                .Select(v => v.Value)
+                .ToList()
+                .AsReadOnly();
 
-            tiles.Add(new DirectionTile(type, judgement, smoothed.Values.Select(v => v.Value).ToList().AsReadOnly()));
+            tiles.Add(new DirectionTile(type, result, sparkline));
         }
 
         return tiles.AsReadOnly();

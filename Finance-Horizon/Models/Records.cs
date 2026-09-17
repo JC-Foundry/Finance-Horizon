@@ -66,6 +66,27 @@ public record NavLink(string Label, string Icon, string? Page = null, string? Hr
 /// </param>
 public record YearNavigation(IReadOnlyList<int> Years, int ViewingYear, bool IsThisYear);
 
+/// <summary>
+/// A policy document, ready to render.
+/// </summary>
+/// <param name="Html">The document converted from Markdown and sanitised.</param>
+/// <param name="LastUpdated">
+/// When the file last changed, already written for a reader. Null where that could not be read from the file.
+/// </param>
+public record PolicyDocument(string Html, string? LastUpdated);
+
+/// <summary>
+/// What the snapshot prompt asks for: the open window's month, while any of its accounts still needs a snapshot.
+/// </summary>
+/// <param name="Period">The month being asked for, as the first day of that month.</param>
+/// <param name="RecordedCount">How many of the month's accounts have a snapshot for it.</param>
+/// <param name="AccountCount">How many accounts the month asks about.</param>
+/// <param name="LastDay">The last day the month can be recorded from Record Snapshot, before the window moves on.</param>
+public record SnapshotPrompt(DateTime Period, int RecordedCount, int AccountCount, DateTime LastDay)
+{
+    public bool IsStarted => RecordedCount > 0;
+}
+
 
 
 public record SnapshotKey(string? AccountId, ushort? Year, ushort? Month)

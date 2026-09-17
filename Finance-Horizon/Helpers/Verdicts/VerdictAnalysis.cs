@@ -1,4 +1,6 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Helpers.Verdicts;
@@ -13,6 +15,11 @@ namespace Finance_Horizon.Helpers.Verdicts;
 /// Whether there is enough to say and which way things point are kept apart. Enough rests on the data behind the findings,
 /// and the vote on how clearly each sits on one side of its line. Plenty recorded but close to call therefore reads as no
 /// clear direction, never as not enough to say.
+/// </para>
+/// <para>
+/// Where the settled run pulls several ways, the result leans on the recent months before calling it mixed. That is a
+/// judgement the evidence did not make on its own, so it is never confident and it is always said. A question about the
+/// longer run itself reads its own findings for that, rather than the result being judged differently for it.
 /// </para>
 /// </remarks>
 public static class VerdictAnalysis
@@ -52,6 +59,21 @@ public static class VerdictAnalysis
     public const int SettledHorizonMonths = 12;
 
     /// <summary>
+    /// How much a year-on-year comparison counts for where a mixed result leans on the recent months.
+    /// </summary>
+    /// <remarks>
+    /// Half rather than nothing. It reaches back a year however short its horizon, which should not be enough on its own to
+    /// hold a clear recent turn at mixed, but it is also what takes the season out, and a strong one can still do so.
+    /// </remarks>
+    public const decimal LeaningYearOnYearShare = 0.5m;
+
+    /// <summary>
+    /// How many times faster the recent pace has to be than the year's for momentum to pick up, or slower for it to ease
+    /// off.
+    /// </summary>
+    public const decimal PaceRatio = 1.5m;
+
+    /// <summary>
     /// What a dimension comes to from its findings.
     /// </summary>
     /// <param name="votes">Every finding about the dimension's subject from the signals that vote on it.</param>
@@ -59,6 +81,10 @@ public static class VerdictAnalysis
     /// <remarks>
     /// The longer run decides the direction. The recent months are weighed on their own, so a turn in the last few months
     /// is reported as one rather than being averaged away by the year before it.
+    /// <para>
+    /// What a dimension comes to depends only on its votes, never on what is read alongside it. Every question votes the
+    /// same signals for a subject, so a subject comes to the same result on every card and in the trend tiles.
+    /// </para>
     /// </remarks>
     public static DimensionResult Judge(VerdictDimension dimension, IReadOnlyList<SignalFinding> votes,
         IReadOnlyList<SignalFinding> caveats)
@@ -106,17 +132,38 @@ public static class VerdictAnalysis
             {
                 Voted = voted,
                 LongRunDirection = longRun.Carried,
-                LongRunMonths = longRun.Voting.Count == 0 ? null : longRun.Voting.Max(f => f.HorizonMonths)
+                // The longest stretch that says what the long run carried. The longest of all can say something else: a
+                // comparison over three years about the same, beside one over two years higher, carries higher.
+                LongRunMonths = longRun.Voting
+                    .Where(f => DirectionOf(f.Conclusion) == longRun.Carried)
+                    .Select(f => (int?)f.HorizonMonths)
+                    .Max()
             };
 
         if (!settled.IsEnough)
             return ResultOf(DimensionOutcome.NotEnoughToSay, null, null);
 
-        // A settled run pulling several ways still says nothing about where the last few months went. Carrying the recent
-        // direction through means a subject that is higher than a year ago, flat over the year and falling now says the
-        // falling part rather than only that it cannot be summed up.
         if (settled.Carried is not { } direction)
+        {
+            // The recent and settled findings voted again together, each signal's weight leaning towards its shorter
+            // horizons and a year-on-year comparison counting for less. Direction only: how much something swings is
+            // judged against a year earlier by nature, so there is nothing more recent to lean on.
+            if (dimension.Measure == DimensionMeasure.Direction
+                && Tally.Of(votes.Where(f => f.HorizonMonths <= SettledHorizonMonths), usedSet, RecencyWeight,
+                    LeaningScale).Carried is { } leaning)
+                return ResultOf(OutcomeOf(leaning),
+                        recent.Carried is { } recentTurn && recentTurn != leaning ? recentTurn : null,
+                        ConfidenceLevel.FairlyConfident)
+                    with
+                    {
+                        LeansOnRecent = true
+                    };
+
+            // Still pulling several ways, which says nothing about where the last few months went. Carrying the recent
+            // direction through means a subject that is higher than a year ago, flat over the year and falling now says
+            // the falling part rather than only that it cannot be summed up.
             return ResultOf(DimensionOutcome.Mixed, recent.Carried, null);
+        }
 
         TrendDirection? recentDirection = recent.Carried is { } turn && turn != direction ? turn : null;
 
@@ -155,6 +202,149 @@ public static class VerdictAnalysis
         _ => DimensionOutcome.Flat
     };
 
+    #region Reading a result
+
+    /// <summary>
+    /// A signal's findings about a dimension, from those that voted and those read alongside, at the horizon asked for or
+    /// at every horizon, longest first.
+    /// </summary>
+    public static IEnumerable<SignalFinding> FindingsOf(DimensionResult result, string signalId, int? horizonMonths)
+        => result.Used
+            .Concat(result.Caveats)
+            .Where(f => f.Signal.Id == signalId && (horizonMonths is null || f.HorizonMonths == horizonMonths))
+            .OrderByDescending(f => f.HorizonMonths);
+
+    /// <summary>
+    /// A signal's finding about a dimension, where it concluded clearly enough to rely on: over the horizon asked for, or
+    /// its longest. Null where there is no such finding.
+    /// </summary>
+    /// <remarks>A finding close to its line is no basis for naming a reading or giving a reason, so it is passed over.</remarks>
+    public static SignalFinding? ClearFinding(DimensionResult result, string signalId, int? horizonMonths = null)
+        => FindingsOf(result, signalId, horizonMonths)
+            .FirstOrDefault(f => f.Confidence.Score >= MinimumConfidence);
+
+    /// <summary>
+    /// Which way a signal clearly pointed for a dimension: at the first of the horizons given where it did, or at its
+    /// longest where none are given. Null where it pointed no way clearly.
+    /// </summary>
+    public static TrendDirection? ClearDirection(DimensionResult result, string signalId, params int[] horizonsMonths)
+    {
+        if (horizonsMonths.Length == 0)
+            return ClearFinding(result, signalId) is { } longest ? DirectionOf(longest.Conclusion) : null;
+
+        foreach (var horizon in horizonsMonths)
+            if (ClearFinding(result, signalId, horizon) is { } finding)
+                return DirectionOf(finding.Conclusion);
+
+        return null;
+    }
+
+    /// <summary>
+    /// The months that stood out for a dimension within its last few months, newest first. Empty where unusual months were
+    /// not read alongside it, or none stood out.
+    /// </summary>
+    public static IReadOnlyList<FlaggedMonth> StoodOutWithin(DimensionResult result, int months)
+        => FindingsOf(result, SignalIdDictionary.UnusualMonths, null).FirstOrDefault() is { } unusual
+            ? unusual.FlaggedMonths
+                .Where(f => f.Month > unusual.AsAt.AddMonths(-months))
+                .OrderByDescending(f => f.Month)
+                .ToList()
+                .AsReadOnly()
+            : [];
+
+    /// <summary>
+    /// Whether a dimension's recent change holds up over the months given, and where it does not, why.
+    /// </summary>
+    /// <remarks>
+    /// A recent change is the raw direction over the last 3 months, or failing that the months given, where it clearly rose
+    /// or fell. It holds where the smoothed direction agrees, the months one by one do not clearly go another way, and no
+    /// month in that stretch stood out, tested in that order. One rule for the question that asks and the sentence that
+    /// explains it, so a card cannot give one reason in its reading and another in its words.
+    /// </remarks>
+    public static RecentPersistence PersistenceOf(DimensionResult result, int months)
+    {
+        var raw = ClearDirection(result, SignalIdDictionary.Direction, RecentHorizonMonths, months);
+        if (raw is null or TrendDirection.Flat)
+            return RecentPersistence.NoChange;
+
+        if (ClearDirection(result, SignalIdDictionary.SmoothedDirection, months) != raw)
+            return RecentPersistence.FadesWhenSmoothed;
+
+        if (ClearDirection(result, SignalIdDictionary.MonthlyMovement, months) is { } byMonth && byMonth != raw)
+            return RecentPersistence.UnevenMonths;
+
+        return StoodOutWithin(result, months).Count > 0
+            ? RecentPersistence.RestsOnOneMonth
+            : RecentPersistence.Holds;
+    }
+
+    /// <summary>
+    /// How a dimension's last 3 months compare with its last 12, and whether that is good news for it.
+    /// </summary>
+    /// <remarks>
+    /// Each stretch is read from the direction signal where it concluded clearly there, and otherwise from the dimension's
+    /// recent change and direction. A turn to better or worse news is a change of momentum in itself. Heading the same way,
+    /// the pace picks up or eases off by <see cref="PaceRatio"/>, from figures pointing the way each stretch went. One rule
+    /// for the question that asks and the sentence that explains it, so a card cannot call momentum weakening while its
+    /// words describe a subject holding its pace.
+    /// </remarks>
+    public static DimensionMomentum MomentumOf(DimensionResult result)
+    {
+        // A direction reached only by leaning on the recent months is the recent months' own, so it can stand in for them
+        // but never for the longer run they are set against
+        var recent = ClearDirection(result, SignalIdDictionary.Direction, RecentHorizonMonths)
+                     ?? result.RecentDirection
+                     ?? (result.LeansOnRecent ? DirectionOf(result.Outcome) : null);
+        var longer = ClearDirection(result, SignalIdDictionary.Direction, SettledHorizonMonths)
+                     ?? (result.LeansOnRecent ? null : DirectionOf(result.Outcome));
+
+        if (recent is not { } now || longer is not { } before)
+            return new DimensionMomentum(MomentumChange.Unclear, VerdictSentiment.Neutral, recent, longer, null, null);
+
+        var recentPace = PaceOf(result, RecentHorizonMonths, now);
+        var longerPace = PaceOf(result, SettledHorizonMonths, before);
+
+        DimensionMomentum Momentum(MomentumChange change, VerdictSentiment sentiment)
+            => new(change, sentiment, now, before, recentPace, longerPace);
+
+        if (now != before)
+            return Momentum(MomentumChange.Turned, (RankOf(result, now) - RankOf(result, before)) switch
+            {
+                > 0 => VerdictSentiment.Good,
+                < 0 => VerdictSentiment.Bad,
+                _ => VerdictSentiment.Neutral
+            });
+
+        // Holding steady over both has no pace to compare
+        if (recentPace is not { } recentAmount || longerPace is not { } longerAmount)
+            return Momentum(MomentumChange.Holding, VerdictSentiment.Neutral);
+
+        var goodWay = RankOf(result, now) > 0;
+
+        if (Math.Abs(recentAmount) > Math.Abs(longerAmount) * PaceRatio)
+            return Momentum(MomentumChange.PickedUp, goodWay ? VerdictSentiment.Good : VerdictSentiment.Bad);
+
+        return Math.Abs(recentAmount) * PaceRatio < Math.Abs(longerAmount)
+            ? Momentum(MomentumChange.EasedOff, goodWay ? VerdictSentiment.Bad : VerdictSentiment.Good)
+            : Momentum(MomentumChange.Holding, VerdictSentiment.Neutral);
+    }
+
+    #endregion
+
+    // A stretch's average monthly movement where it moved, from the direction signal's finding there. Only one pointing the
+    // way the stretch is read as going, since a figure pointing another way would compare, and read, as a pace it did not
+    // have.
+    private static decimal? PaceOf(DimensionResult result, int months, TrendDirection direction)
+        => direction != TrendDirection.Flat
+           && FindingsOf(result, SignalIdDictionary.Direction, months).FirstOrDefault() is { Change: { } change } finding
+           && DirectionOf(finding.Conclusion) == direction
+            ? change.Amount
+            : null;
+
+    // Worse news, holding, or better news for a dimension
+    private static int RankOf(DimensionResult result, TrendDirection direction)
+        => direction == TrendDirection.Flat ? 0 : result.Dimension.GoodNews.Contains(direction) ? 1 : -1;
+
     // Direction and comparison signals vote on which way a subject is heading, and steadiness on how much it swings. A
     // signal with no weight never votes.
     private static bool CanVote(SignalDefinition signal, DimensionMeasure measure)
@@ -163,6 +353,15 @@ public static class VerdictAnalysis
             DimensionMeasure.Steadiness => signal.Kind == SignalKind.Steadiness,
             _ => signal.Kind is SignalKind.Direction or SignalKind.Comparison
         };
+
+    // Where a mixed result leans on the recent months, how much of its signal's weight a finding takes: more the fewer
+    // months it reaches back, so three months count four times what a year does and six months twice
+    private static decimal RecencyWeight(SignalFinding finding)
+        => (decimal)SettledHorizonMonths / finding.HorizonMonths;
+
+    // Where a mixed result leans on the recent months, how much of its weight a signal keeps
+    private static decimal LeaningScale(SignalDefinition signal)
+        => signal.IsYearOnYear ? LeaningYearOnYearShare : 1;
 
     // For a group of findings: the weight every one could have carried, what the data behind those voting carries, the
     // weight each direction was voted, and the direction carrying the most of it
@@ -174,26 +373,40 @@ public static class VerdictAnalysis
         decimal LeadingWeight,
         IReadOnlyList<SignalFinding> Voting)
     {
-        public static Tally Of(IEnumerable<SignalFinding> group, IReadOnlySet<SignalFinding> used)
+        /// <param name="horizonWeight">
+        /// How a signal's weight is shared between its horizons, relative to one another. Evenly where not given.
+        /// </param>
+        /// <param name="signalScale">How much of its weight each signal keeps. All of it where not given.</param>
+        public static Tally Of(IEnumerable<SignalFinding> group, IReadOnlySet<SignalFinding> used,
+            Func<SignalFinding, decimal>? horizonWeight = null, Func<SignalDefinition, decimal>? signalScale = null)
         {
             var findings = group.ToList();
             var voting = findings.Where(used.Contains).ToList().AsReadOnly();
 
+            var shareOfHorizons = horizonWeight ?? (_ => 1);
+            var kept = signalScale ?? (_ => 1);
+
+            decimal SignalWeightOf(SignalDefinition signal) => (int)signal.Weight * kept(signal);
+
             // At full confidence, each signal in the group, voting or not, would carry its whole weight once, however
             // many horizons it measured over
-            var possible = findings.GroupBy(f => f.Signal.Id).Sum(g => (decimal)(int)g.First().Signal.Weight);
+            var possible = findings.GroupBy(f => f.Signal.Id).Sum(g => SignalWeightOf(g.First().Signal));
 
             // A signal's weight is shared between the horizons it voted at, so several overlapping views of one movement
             // carry one signal's weight between them rather than one each. Every horizon still votes, so where a signal's
             // own horizons disagree that disagreement is kept rather than resolved by picking one of them.
-            var share = voting
-                .GroupBy(f => f.Signal.Id)
-                .ToDictionary(g => g.Key, g => 1m / g.Count());
+            var share = new Dictionary<SignalFinding, decimal>(ReferenceEqualityComparer.Instance);
+            foreach (var signal in voting.GroupBy(f => f.Signal.Id))
+            {
+                var total = signal.Sum(shareOfHorizons);
+                foreach (var finding in signal)
+                    share[finding] = shareOfHorizons(finding) / total;
+            }
 
-            decimal WeightOf(SignalFinding finding) => finding.WeightedConfidence * share[finding.Signal.Id];
+            decimal WeightOf(SignalFinding finding) => finding.WeightedConfidence * kept(finding.Signal) * share[finding];
 
             // What the data behind the voting findings carries, however close to a line each sits
-            var evidence = voting.Sum(f => (int)f.Signal.Weight * share[f.Signal.Id] * f.Confidence.DataScore);
+            var evidence = voting.Sum(f => SignalWeightOf(f.Signal) * share[f] * f.Confidence.DataScore);
 
             var byDirection = voting
                 .GroupBy(f => DirectionOf(f.Conclusion))

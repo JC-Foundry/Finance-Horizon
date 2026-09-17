@@ -1,4 +1,4 @@
-﻿using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -25,12 +25,6 @@ public class OnCourseToImproveQuestion : VerdictQuestion
         Worsening
     }
 
-    private static readonly IReadOnlyList<string> AccountVotes =
-    [
-        SignalIdDictionary.SmoothedDirection,
-        SignalIdDictionary.Direction
-    ];
-
     private static readonly IReadOnlyList<string> AccountCaveats =
     [
         SignalIdDictionary.ProjectedDirection,
@@ -38,19 +32,19 @@ public class OnCourseToImproveQuestion : VerdictQuestion
     ];
 
     private static readonly VerdictDimension Savings =
-        QuestionDimensions.Savings(DimensionRole.Lead, AccountVotes, AccountCaveats)
+        QuestionDimensions.Savings(DimensionRole.Lead, AccountCaveats)
         with { Framing = DimensionFraming.Projection };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, AccountVotes, AccountCaveats)
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, AccountCaveats)
         with { Framing = DimensionFraming.Projection };
 
     private static readonly VerdictDimension Cards =
-        QuestionDimensions.Cards(DimensionRole.Lead, AccountVotes, AccountCaveats)
+        QuestionDimensions.Cards(DimensionRole.Lead, AccountCaveats)
         with { Framing = DimensionFraming.Projection };
 
     private static readonly VerdictDimension Commitments =
-        QuestionDimensions.RecurringPayments(DimensionRole.Supporting, [SignalIdDictionary.CommitmentCost]);
+        QuestionDimensions.RecurringPayments(DimensionRole.Supporting);
 
     private static readonly VerdictReading OnCourse = new("on-course", "On course to improve",
         "You look on course to improve over the next year.") { Sentiment = VerdictSentiment.Good };

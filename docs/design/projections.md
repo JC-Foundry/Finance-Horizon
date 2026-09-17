@@ -319,8 +319,9 @@ A price change already entered is the only thing known about the future, and the
 - **The near months of different projections disagree**, since each measures its pace over a different stretch.
   Switching from 3 months to 12 moves the first three.
 - **Once a line reaches zero the shape no longer adds up to nothing**, since the months after carry on from zero.
-- **The Dashboard verdict and a projection can disagree.** The verdict smooths first and judges over six months, while a
-  projection's pace is not smoothed.
+- **The Dashboard verdict and a projection can disagree.** The verdict weighs how the recorded months have moved, while a
+  projection's pace rests on each account's two end readings and is not smoothed. The projection never votes on the
+  verdict, so the two are free to differ.
 - **A recently started payment's saving is overstated**, since its cost has barely reached the pace. Accepted, and said
   on the page.
 - **A yearly bill is spread evenly**, so cancelling one shows a steady rise rather than a step in the month it would have

@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FH.Data;
 
-public class FinancialHorizonDbContext : DataDbContext, IEmailDbContext, INotificationDbContext
+public class FinancialHorizonDbContext : DataDbContext, IEmailDbContext
 {
     private readonly IUserInfo _userInfo;
 
@@ -46,17 +46,11 @@ public class FinancialHorizonDbContext : DataDbContext, IEmailDbContext, INotifi
     public DbSet<EmailAttachmentLog> EmailAttachmentLogs { get; set; }
     public DbSet<EmailSentLog> EmailSentLogs { get; set; }
 
-    //JC.Communication Notifications DB Tables
-    public DbSet<Notification> Notifications { get; set; }
-    public DbSet<NotificationStyle> NotificationStyles { get; set; }
-    public DbSet<NotificationLog> NotificationLogs { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyEmailMappings();
-        modelBuilder.ApplyNotificationMappings();
 
         // SnapshotBase carries shared columns, not a table. Ignoring it keeps AccountSnapshot and
         // CreditSnapshot as two independent roots with their own tables, rather than leaving EF to

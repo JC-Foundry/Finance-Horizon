@@ -36,9 +36,10 @@
 }
 
 @* Pinned below the top bar while the editor is open, so Done is always in reach however far the page runs. The offset
-   is the top bar's own token rather than a repeated measurement, as the History year banner does it. *@
+   is the shell's own token rather than a repeated measurement, as the History year banner does it, and takes in the
+   snapshot prompt where that is pinned too. *@
 <div class="page-header @(Model.IsCustomising
-                            ? "sticky top-[var(--app-topbar-height)] z-20 bg-canvas pt-3"
+                            ? "sticky top-[var(--app-pinned-top)] z-20 bg-canvas pt-3"
                             : null)">
     <div>
         <h1 class="page-header__title">@title</h1>

@@ -1,4 +1,5 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -14,7 +15,6 @@ public class CreditUnderControlQuestion : VerdictQuestion
 {
     // Without a card there is nothing to keep under control
     private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead,
-        [SignalIdDictionary.SmoothedDirection, SignalIdDictionary.ProjectedDirection],
         [SignalIdDictionary.Steadiness, SignalIdDictionary.UnusualMonths]) with { IsRequired = true };
 
     private static readonly VerdictReading RisingAndErratic = new("rising-and-erratic", "Rising and erratic",

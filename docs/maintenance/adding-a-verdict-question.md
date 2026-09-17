@@ -38,11 +38,12 @@ In `Services/Verdicts/Questions`, deriving from `VerdictQuestion` and declaring 
 
 **Its definition**: the id, the question as the user reads it, and what it is really judging.
 
-**Its dimensions**, from `QuestionDimensions`, which settles each subject's name and what counts as good news once:
+**Its dimensions**, from `QuestionDimensions`, which settles each subject's name, what counts as good news, and what votes
+once:
 
 ```csharp
 private static readonly VerdictDimension Savings =
-    QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats)
+    QuestionDimensions.Savings(DimensionRole.Lead, Caveats)
     with { IsRequired = true, Framing = DimensionFraming.AgainstLastYear };
 ```
 
@@ -51,10 +52,15 @@ private static readonly VerdictDimension Savings =
 | `Lead` | without it a reading cannot be named wherever the user has the subject |
 | `Supporting` | adds a sentence and can turn one reading into another, but never stops an answer |
 | `IsRequired` | the question does not apply at all where the user has none of the subject |
-| `Votes` | the signals that decide the dimension's direction |
 | `Caveats` | read alongside for the detailed report, and usable as a condition, but never voting |
 | `Measure` | `Direction`, or `Steadiness` for a dimension judged by how much it swings |
 | `Framing` | how the short answer describes this subject **for this question** |
+| `FramingMonths` | the horizon the framing speaks from, which should be the one the reading judges |
+
+**The votes are not yours to choose.** Every question votes the same signals for a subject, set in
+`QuestionDimensions.AccountVotes` and `CommitmentVotes`, so a subject comes to one direction on every card and in the
+trend tiles. A question that needs a particular signal's view reads it in `Read()`, from the votes or from what it
+declares alongside, rather than by changing what decides the direction.
 
 **Its readings**: one `VerdictReading(Id, Name, Opening)` per named outcome, each declaring whether it is good news:
 
@@ -121,6 +127,11 @@ still answers as partly answered. Reading a dimension's `Outcome` directly in a 
 to answer at all when one subject is Mixed, which may be right, and is right for "Is my wealth accumulating?", but it
 should be a decision rather than an accident.
 
+**A direction may have leaned on the recent months.** Where a subject's settled run pulls several ways, the framework
+votes again leaning on the recent months before calling it mixed, and marks the result `LeansOnRecent`. A question about
+the longer run reads that mark rather than taking such a direction as settled: question 3 treats a rise reached that way
+as a recent rise rather than reliance, and question 9 never lets it stand in for the longer run.
+
 **Absent is not "not enough to say".** Someone with no credit card owes nothing on one, rather than an unknown amount.
 `IsRequired` is how a question says it does not apply.
 
@@ -182,10 +193,11 @@ Every sentence lives in `VerdictWording`. Nothing is generated.
 
 - [ ] Slug in `QuestionIdDictionary`
 - [ ] Class in `Services/Verdicts/Questions` declaring only its definition, dimensions, readings and `Read()`
-- [ ] Every voting signal carries a weight and suits its dimension's measure
+- [ ] Any signal it needs beyond the shared votes declared as a caveat, never added as a vote
 - [ ] Readings written as "any type that…", not assuming every lead resolved
 - [ ] Every reading's `Sentiment` considered, including the ones that are genuinely neutral
-- [ ] A framing chosen deliberately
+- [ ] A framing chosen deliberately, with `FramingMonths` matching the horizon the reading judges
+- [ ] A reading about the longer run checks `LeansOnRecent`
 - [ ] Registered as `IVerdictQuestion`
 - [ ] Read on the Verdicts page against real data, not just built
 - [ ] `docs/design/question-catalogue.md` updated, since that is the catalogue of record

@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -14,22 +14,15 @@ namespace Finance_Horizon.Services.Verdicts.Questions;
 /// </remarks>
 public class CommitmentsProblemQuestion : VerdictQuestion
 {
-    private static readonly IReadOnlyList<string> AccountVotes =
-    [
-        SignalIdDictionary.PeriodComparison,
-        SignalIdDictionary.Direction,
-        SignalIdDictionary.ProjectedDirection
-    ];
-
     // Without recurring payments there is nothing that could become a problem
-    private static readonly VerdictDimension Commitments = QuestionDimensions.RecurringPayments(DimensionRole.Lead,
-        [SignalIdDictionary.CommitmentCost]) with { IsRequired = true };
+    private static readonly VerdictDimension Commitments =
+        QuestionDimensions.RecurringPayments(DimensionRole.Lead) with { IsRequired = true };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Supporting, AccountVotes);
+        QuestionDimensions.CurrentAccounts(DimensionRole.Supporting);
 
     private static readonly VerdictDimension Savings =
-        QuestionDimensions.Savings(DimensionRole.Supporting, AccountVotes);
+        QuestionDimensions.Savings(DimensionRole.Supporting);
 
     private static readonly VerdictReading MayBeBecomingAProblem = new("may-be-becoming-a-problem",
         "May be becoming a problem",
@@ -62,6 +55,8 @@ public class CommitmentsProblemQuestion : VerdictQuestion
 
     protected override VerdictReading? Read(DimensionResults results)
     {
+        // The direction each account type came to, which is the direction every card states for it. Question 12 also counts
+        // a recent turn against a settled direction, which this does not, and reading 2 says so.
         var accountsWeakening = new[] { results[CurrentAccounts], results[Savings] }
             .Any(r => IsWorsening(r, DirectionOf(r)));
 

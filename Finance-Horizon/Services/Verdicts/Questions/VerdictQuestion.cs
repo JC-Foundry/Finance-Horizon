@@ -1,5 +1,7 @@
 using Finance_Horizon.Abstractions;
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Reports;
 using Finance_Horizon.Models.Verdicts;
@@ -32,8 +34,9 @@ public abstract class VerdictQuestion : IVerdictQuestion
     /// The reading a combination of results comes to, or null where none fits, which is answered as no clear answer.
     /// </summary>
     /// <remarks>
-    /// Only asked where every lead dimension the user has reached a direction. A dimension that changed recently is read
-    /// by its longer direction, since the answer adds what changed recently on its own.
+    /// Asked wherever any lead dimension the user has reached a direction, so a reading cannot assume every lead did. A
+    /// dimension that changed recently is read by its longer direction, since the answer adds what changed recently on its
+    /// own.
     /// </remarks>
     protected abstract VerdictReading? Read(DimensionResults results);
 
@@ -50,24 +53,14 @@ public abstract class VerdictQuestion : IVerdictQuestion
     /// </remarks>
     protected static SignalConclusion? ClearConclusion(DimensionResult result, string signalId,
         int? horizonMonths = null)
-        => FindingsOf(result, signalId, horizonMonths)
-            .FirstOrDefault(f => f.Confidence.Score >= VerdictAnalysis.MinimumConfidence)?.Conclusion;
+        => VerdictAnalysis.ClearFinding(result, signalId, horizonMonths)?.Conclusion;
 
     /// <summary>
     /// Which way a signal clearly pointed for a dimension: at the first of the horizons given where it did, or at its
     /// longest where none are given. Null where it pointed no way clearly.
     /// </summary>
     protected static TrendDirection? ClearDirection(DimensionResult result, string signalId, params int[] horizonsMonths)
-    {
-        if (horizonsMonths.Length == 0)
-            return ClearConclusion(result, signalId) is { } longest ? VerdictAnalysis.DirectionOf(longest) : null;
-
-        foreach (var horizon in horizonsMonths)
-            if (ClearConclusion(result, signalId, horizon) is { } conclusion)
-                return VerdictAnalysis.DirectionOf(conclusion);
-
-        return null;
-    }
+        => VerdictAnalysis.ClearDirection(result, signalId, horizonsMonths);
 
     /// <summary>
     /// A signal's finding about a dimension that counted, however clearly: over the horizon asked for, or its longest. Null
@@ -78,7 +71,7 @@ public abstract class VerdictQuestion : IVerdictQuestion
     /// Every finding that counted rests on enough data, whatever its clarity.
     /// </remarks>
     protected static SignalFinding? CountedFinding(DimensionResult result, string signalId, int? horizonMonths = null)
-        => FindingsOf(result, signalId, horizonMonths).FirstOrDefault();
+        => VerdictAnalysis.FindingsOf(result, signalId, horizonMonths).FirstOrDefault();
 
     /// <summary>The direction a dimension came to, or null where it came to none.</summary>
     protected static TrendDirection? DirectionOf(DimensionResult result)
@@ -97,24 +90,11 @@ public abstract class VerdictQuestion : IVerdictQuestion
     /// not read alongside it, or none stood out.
     /// </summary>
     protected static IReadOnlyList<FlaggedMonth> StoodOutWithin(DimensionResult result, int months)
-        => CountedFinding(result, SignalIdDictionary.UnusualMonths) is { } unusual
-            ? unusual.FlaggedMonths
-                .Where(f => f.Month > unusual.AsAt.AddMonths(-months))
-                .OrderByDescending(f => f.Month)
-                .ToList()
-                .AsReadOnly()
-            : [];
+        => VerdictAnalysis.StoodOutWithin(result, months);
 
     /// <summary>The results for the dimensions the user has, in the order the question declares them.</summary>
     protected static IReadOnlyList<DimensionResult> Present(DimensionResults results)
         => results.All.Where(r => r.Outcome != DimensionOutcome.Absent).ToList().AsReadOnly();
-
-    // A signal's findings about a dimension, from those that voted and those read alongside, longest horizon first
-    private static IEnumerable<SignalFinding> FindingsOf(DimensionResult result, string signalId, int? horizonMonths)
-        => result.Used
-            .Concat(result.Caveats)
-            .Where(f => f.Signal.Id == signalId && (horizonMonths is null || f.HorizonMonths == horizonMonths))
-            .OrderByDescending(f => f.HorizonMonths);
 
     #endregion
 
@@ -124,8 +104,8 @@ public abstract class VerdictQuestion : IVerdictQuestion
 
         foreach (var dimension in Dimensions)
             results.Add(VerdictAnalysis.Judge(dimension,
-                await FindingsFor(dimension.Votes, dimension.Subject),
-                await FindingsFor(dimension.Caveats, dimension.Subject)));
+                await _findings.For(dimension.Votes, dimension.Subject),
+                await _findings.For(dimension.Caveats, dimension.Subject)));
 
         var present = results.Where(r => r.Outcome != DimensionOutcome.Absent).ToList();
         var leads = present.Where(r => r.Dimension.Role == DimensionRole.Lead).ToList();
@@ -185,15 +165,6 @@ public abstract class VerdictQuestion : IVerdictQuestion
 
         return new VerdictAnswer(Definition, outcome, reading, summary.AsReadOnly(),
             present.Select(SectionFor).ToList().AsReadOnly(), AsAtOf(results));
-    }
-
-    private async Task<IReadOnlyList<SignalFinding>> FindingsFor(IEnumerable<string> signalIds, SignalSubject subject)
-    {
-        var findings = new List<SignalFinding>();
-        foreach (var signalId in signalIds)
-            findings.AddRange(await _findings.For(signalId, subject));
-
-        return findings.AsReadOnly();
     }
 
     private static VerdictSection SectionFor(DimensionResult result)

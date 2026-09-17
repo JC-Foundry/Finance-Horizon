@@ -31,8 +31,9 @@
         Anything you erase here is gone for good.
     </p>
     <p class="mt-1 mb-0 text-sm">
-        There is no undo, and we keep no copy. Your accounts, your recurring payments and your preferences
-        are untouched, so only the figures you have saved each month are at stake.
+        There is no undo, and we keep no copy, so download one below first if you might want any of it back.
+        Your accounts, your recurring payments and your preferences are untouched, so only the figures you have
+        saved each month are at stake.
     </p>
 </div>
 
@@ -83,6 +84,28 @@ else
     }
     else
     {
+        @* Ahead of everything that erases, since a copy is only any use if it is taken first. It follows the account
+           chooser like every scope below it. *@
+        <section class="card mb-10">
+            <h2 class="mt-0 mb-1 text-xl">
+                <i class="bi bi-download text-lg" aria-hidden="true"></i>
+                Download a copy
+            </h2>
+            <p class="mt-0 mb-4 text-sm text-fg-muted">
+                Every figure you have saved for @scope, @inventory.TotalSnapshots in all, with your notes, as a
+                spreadsheet. Import History can take it back later, apart from closed accounts and the month Record
+                Snapshot is asking for.
+            </p>
+
+            <form method="post" asp-page-handler="Export">
+                <input type="hidden" name="accountId" value="@Model.AccountId"/>
+                <button type="submit" class="btn btn-soft">
+                    <i class="bi bi-download" aria-hidden="true"></i>
+                    Download a copy
+                </button>
+            </form>
+        </section>
+
         <section class="mb-10">
             <h2 class="mt-0 mb-1 text-xl">By month or year</h2>
             <p class="mt-0 mb-4 text-sm text-fg-muted">

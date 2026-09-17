@@ -7,9 +7,9 @@
     ViewData.SetTitle("Record Snapshot");
     ViewData.SetDescription("See which of your accounts have a snapshot this month, and record the rest.");
 
-    // Belongs to no section: it is the action behind the top bar's Record Snapshot button, and where the
-    // snapshot due prompt will lead. So the app shell, but no rail.
-    ViewData.SetSection(ViewSection.Other);
+    // Not a top bar section: it is the action behind the top bar's Record Snapshot button, and where the
+    // snapshot prompt leads. So the app shell, but no rail, and no prompt of its own.
+    ViewData.SetSection(ViewSection.Snapshots);
 
     var run = Model.Run;
     var month = run?.Period.ToString("MMMM yyyy");

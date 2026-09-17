@@ -9,8 +9,8 @@ A verdict answers a plain question about someone's money with a short answer and
 answer.
 
 This document stands on its own. The rules every signal and question keep are those in
-[Reports and Analysis](reports-and-analysis.md). The Dashboard's trend tiles (report 8b) are not verdicts, and stay as
-they are.
+[Reports and Analysis](reports-and-analysis.md). The trend tiles (report 8b) state each account type's direction exactly as
+every verdict judges it; see [One direction per subject](#one-direction-per-subject).
 
 ---
 
@@ -40,8 +40,9 @@ they are.
 
 1. **Signals measure.** Every signal a question draws on returns a finding for each subject and horizon: a neutral
    conclusion, the figures it rests on, what it could have used and did use, and how confident it is.
-2. **The question interprets.** It groups findings into dimensions, decides for each what counts as good news, and
-   combines each dimension's findings into one result.
+2. **Each subject comes to one result.** Every dimension about a subject votes the same signals, so savings come to the
+   same direction on every card that reads them. The question decides what counts as good news and what it reads
+   alongside, never what the data is doing.
 3. **Dimensions become an answer.** The question reads its dimensions' results together into one of a fixed set of
    readings, or says how far it could answer.
 4. **Templates write it.** A short answer and a detailed report, from fixed sentences filled with figures from the
@@ -56,7 +57,7 @@ they are.
 | `VerdictAnalysis` | `Helpers/Verdicts` | Turns a dimension's findings into its result |
 | `VerdictWording` | `Helpers/Verdicts` | Every sentence and phrase an answer is written from |
 | `IVerdictQuestion` and `VerdictQuestion` | `Abstractions`, `Services/Verdicts/Questions` | Answers a question the shared way, from what the question declares |
-| `QuestionDimensions` | `Services/Verdicts/Questions` | Each subject's dimension, with its name and good news settled once |
+| `QuestionDimensions` | `Services/Verdicts/Questions` | Each subject's dimension, with its name, good news and votes settled once |
 | `VerdictService` | `Services/Verdicts` | The question catalogue: the registered questions |
 | `_Verdict` | `Pages/Shared/Verdicts` | The short answer, with how it was reached beneath it |
 
@@ -67,8 +68,8 @@ and opens with the Dashboard's three direction tiles above the questions.
 
 1. **A class deriving from `VerdictQuestion`**, in `Services/Verdicts/Questions`, declaring only:
    - its **definition**: an id from `QuestionIdDictionary`, the question, and what it is really judging
-   - its **dimensions**, from `QuestionDimensions`: for each, a role, the signals that vote and the signals read
-     alongside as caveats, and `with { IsRequired = true }` where the question needs the subject at all
+   - its **dimensions**, from `QuestionDimensions`: for each, a role, the signals read alongside as caveats, and
+     `with { IsRequired = true }` where the question needs the subject at all. The votes are not the question's to choose
    - its **readings**: how the dimensions' results come to a named reading, each with the sentence its short answer opens
      with, and whether that reading is **good news, bad news or neither**. A question reading one subject switches over
      its result. A question reading several usually says what each type came to, such as a trend or a blip, and names a
@@ -136,12 +137,12 @@ measures swing the same way, on both sides of its comparison, so one exceptional
 
 **The months left out are the months the answer names.** They are taken from `UnusualMonths` rather than found again by
 a rule of its own. Measuring the outliers separately gave two answers on one card: it named October and December as
-having stood out and then quoted a usual swing that had only left December aside. This is for verdicts only: the
-reports and the Dashboard's trend tiles keep the ordinary measure, and `UnusualMonths` and `ProjectedDirection` keep their
-reports' own, so a verdict's usual swing can be narrower than report 8c's usual range.
+having stood out and then quoted a usual swing that had only left December aside. This is for verdicts, and the trend
+tiles that state their direction, only: the reports keep the ordinary measure, and `UnusualMonths` and
+`ProjectedDirection` keep their reports' own, so a verdict's usual swing can be narrower than report 8c's usual range.
 
 **A direction's line widens with the stretch it judges.** For a comparison, the usual swing is the line as it stands.
-For a direction, what matters is how far the figure moved in all across the window, so the line is the usual swing
+For a direction, what matters is how far the figure moved in all across the window, so the line is half the usual swing
 widened by the square root of the months, as
 [Reports and Analysis](reports-and-analysis.md#how-a-direction-is-judged) sets out. Otherwise the whole move has to
 beat a single month's swing once for every month in the window, which no real drift ever does.
@@ -172,7 +173,7 @@ payments. Each has:
 - **a measure**: which way the subject is heading, or, for a dimension judged by swing, how much it swings against the
   same months a year earlier. Only direction and comparison signals vote on which way, and only `Steadiness` votes on
   swing, where swinging less or as much is good news.
-- **the signals that vote**, which must suit the measure and carry a weight
+- **the signals that vote**, the same for a subject whatever the question
 - **the signals read alongside as caveats**, such as steadiness and unusual months, which never vote but which a reading
   may use as a condition
 - optionally, **required**: the question does not apply where the user has none of the subject, as a question about
@@ -180,6 +181,35 @@ payments. Each has:
 
 **A subject the user has no open accounts of is absent, which is not the same as not enough to say.** Someone with no
 credit card owes nothing on one, rather than an unknown amount.
+
+### One direction per subject
+
+**Every question votes the same signals for a subject**, so a subject comes to one direction, one confidence and one
+headline figure wherever it is stated: on every card, in every detailed report, and in the trend tiles above them.
+
+| Subject | Votes | Measured by swing instead |
+|---|---|---|
+| Savings, current accounts, cards | `PeriodComparison`, `SameMonthsLastYear`, `Direction`, `SmoothedDirection`, `MonthlyMovement` | `Steadiness` |
+| Recurring payments | `CommitmentCost` | |
+
+**`ProjectedDirection` never votes.** It is a forecast of the same months rather than a reading of them, and the questions
+that use it set where things are projected to go against where they have been. It is read alongside where a question
+declares it, as questions 10 and 14 do.
+
+**Why.** Each question used to choose its own votes. Measured against real data, one page described the same savings as
+falling by £253.03 a month, falling by £233.62 a month, steady over the year, with no clear direction, much as the six
+months before, and flat in the tile above them all. Every one followed from the signals that question happened to vote.
+A reader cannot tell a question asking something different from the data being read differently, so questions now differ
+only in their readings and framings.
+
+**A question about the longer run reads its own findings for that**, rather than the subject being judged differently
+for it:
+
+- **3. More reliant on credit** treats a rise reached only by leaning on the recent months as a recent rise, which may be
+  the time of year, rather than as reliance, which runs through the longer stretch.
+- **7. Better off than this time last year** reads the year-on-year comparison itself, as it always has.
+- **9. Momentum** never lets a direction reached by leaning on the recent months stand in for the longer run it sets them
+  against.
 
 ### Subjects, recent and normal
 
@@ -217,7 +247,8 @@ the same number of months before them and the same months a year earlier, which 
 |---|---|
 | **Rising**, **flat** or **falling** | The settled run's findings carry one direction |
 | **Recent change** | As above, and the recent findings carry a different direction |
-| **Mixed** | Enough was recorded, but no direction is carried, as when the findings are close to call |
+| **Rising**, **flat** or **falling**, going by the recent months | The settled run carries no direction, but leaning on the recent months does. Never confident |
+| **Mixed** | Enough was recorded, but no direction is carried, even leaning on the recent months |
 | | A mixed result still carries the recent months' direction where they have one, and says so |
 | **Not enough to say** | Too little was recorded |
 | **Absent** | The user has none of the subject |
@@ -234,6 +265,32 @@ much each finding's vote counts, so plenty recorded but close to call reads as m
    probability.
 
 Every threshold is a constant in `VerdictAnalysis`, and a starting point to tune against real data.
+
+### Leaning on the recent months
+
+**Where the settled run carries no direction, the recent and settled findings vote again together, leaning on the recent
+months**, before the result is called mixed:
+
+- **Shorter horizons take more of their signal's weight**, in proportion to how few months they reach back: 3 months
+  counts four times what 12 do, and 6 months twice.
+- **A year-on-year comparison keeps half its weight.** It reaches back a year however short its horizon, so on its own it
+  should not hold a clear recent turn at mixed. It is also what takes the season out, which is why it is halved rather
+  than left out, and a strong one can still keep a result mixed.
+- **The long run still never decides.**
+- **The same 0.6 carries it.** A direction carried this way is **never confident**. It is said in the detailed report as
+  "going by the recent months", and in the short answer by what the year-ago comparison says where that points another
+  way, such as "though they are still higher than this time last year", or otherwise that the longer run is less clear.
+- **Direction only.** How much something swings is judged against a year earlier by nature, so there is nothing more
+  recent to lean on.
+
+**Why.** Measured against real data, savings that rose from nothing to £2,654 and fell back to £240 were mixed on every
+general question. Every direction reading over 3 and 6 months said falling, and what held them at mixed was the
+year-on-year comparison saying higher at every horizon, because savings were close to nothing a year earlier. Weighting
+the horizons alone changed nothing, since all three of that comparison's horizons agreed.
+
+**Every question leans the same way.** Letting questions about the longer run decline to lean left them saying "no clear
+direction" beside cards saying falling, about the same savings. They now take the shared direction and read the longer
+run from their own findings; see [One direction per subject](#one-direction-per-subject).
 
 ### From dimensions to an answer
 
@@ -274,9 +331,9 @@ dimension reached no direction.
 | Direction | the direction signals | "Your savings have grown by about £200.00 a month over the last 12 months" |
 | Against previous | `PeriodComparison` | "Your savings are higher than in the 6 months before" |
 | Against last year | `SameMonthsLastYear` | "Your savings are much as they were this time last year" |
-| Pace | `Direction` at 3 and 12 months | "Your savings moved £320.00 a month over the last 3 months, against £19.97 over the last 12" |
+| Pace | how the last 3 months compare with the last 12, by the rule the question uses | "Your savings have fallen by about £320.00 a month over the last 3 months, after holding steady over the last 12" |
 | Projection | `ProjectedDirection` | "Your savings are set to hold steady over the months ahead" |
-| Persistence | `Direction` against `SmoothedDirection` | "The recent change in your savings does not survive smoothing" |
+| Persistence | whether the recent change holds up over the months the question judges, by the rule the question uses | "The recent change in your savings was not steady from month to month" |
 
 A framing never changes what was concluded, and one that cannot read what it wants falls back to the direction rather
 than saying something the data does not support. A dimension judged by swing says how it swings against a year ago,
@@ -356,7 +413,7 @@ line says "Close to call, so it counted for little".
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead, required | Rising | `PeriodComparison`, `SameMonthsLastYear`, `Direction`, `SmoothedDirection` | `Steadiness`, `UnusualMonths` |
+| Savings | Lead, required | Rising | Shared | `Steadiness`, `UnusualMonths` |
 | Current accounts | Lead | Flat or rising | The same | The same |
 
 Cards are not a dimension: the questions about credit judge them.
@@ -384,7 +441,7 @@ would still read as healthy.
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead, required | Rising | `PeriodComparison`, `SameMonthsLastYear`, `Direction`, `SmoothedDirection`, `MonthlyMovement` | None |
+| Savings | Lead, required | Rising | Shared | None |
 
 **Sustained means most months rose as well as the total**, read from `MonthlyMovement` where it concluded clearly. A year
 carried by one good month rises overall while most of its months do not, and reads as uneven.
@@ -407,7 +464,7 @@ carried by one good month rises overall while most of its months do not, and rea
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Cards | Lead, required | Flat or falling | `PeriodComparison`, `SameMonthsLastYear`, `Direction`, `SmoothedDirection`, `MonthlyMovement`, `ProjectedDirection` | None |
+| Cards | Lead, required | Flat or falling | Shared | None |
 
 **Structural means rising over the longer run with most months rising.** A rise over the last 3 months that is no higher
 than the same 3 months a year earlier, read from `SameMonthsLastYear` where it concluded clearly, is the time of year
@@ -434,7 +491,7 @@ yet."
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Cards | Lead, required | Flat or falling | `SmoothedDirection`, `ProjectedDirection` | `Steadiness`, `UnusualMonths` |
+| Cards | Lead, required | Flat or falling | Shared | `Steadiness`, `UnusualMonths` |
 
 **Under control means not rising and not swinging more than a year ago**, the swing read from `Steadiness` where it
 concluded clearly. Months that stood out are said beside the answer rather than deciding it, since one unusual month is
@@ -490,7 +547,7 @@ years could be judged.
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `PeriodComparison`, `Direction`, `SmoothedDirection`, `MonthlyMovement` | None |
+| Savings | Lead | Rising | Shared | None |
 | Current accounts | Lead | Flat or rising | The same | None |
 | Cards | Lead | Flat or falling | The same | None |
 
@@ -514,7 +571,7 @@ comparison is bad news and the direction is not good news, and is **unchanged** 
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `SameMonthsLastYear`, `PeriodComparison`, `Direction` | None |
+| Savings | Lead | Rising | Shared | None |
 | Current accounts | Lead | Flat or rising | The same | None |
 | Cards | Lead | Flat or falling | The same | None |
 
@@ -536,7 +593,7 @@ months, or failing that 6, or 12.
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `Direction`, `SmoothedDirection`, `MonthlyMovement` | `Steadiness`, `UnusualMonths` |
+| Savings | Lead | Rising | Shared | `Steadiness`, `UnusualMonths` |
 | Current accounts | Lead | Flat or rising | The same | The same |
 | Cards | Lead | Flat or falling | The same | The same |
 
@@ -560,7 +617,7 @@ question, so good news plays no part.
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `PeriodComparison`, `MonthlyMovement`, `SmoothedDirection`, `Direction`, `ProjectedDirection` | None |
+| Savings | Lead | Rising | Shared | None |
 | Current accounts | Lead | Flat or rising | The same | None |
 | Cards | Lead | Flat or falling | The same | None |
 
@@ -572,6 +629,25 @@ type's recent change and direction otherwise.
 - **Heading the same way, the pace decides.** From `Direction`'s average monthly movement, the pace **picks up** where
   the last 3 months move more than half as much again as the last 12, and **eases off** where they move under two thirds
   as much. Picking up the good news way improves momentum, and the other way weakens it; easing off does the opposite.
+  A figure only counts where its finding points the way that stretch is read as going, and holding steady over both
+  has no pace to compare.
+
+**Each type's sentence is written from the same comparison**, `VerdictAnalysis.MomentumOf`, so it says which way each
+stretch went and whether the type turned, picked up, eased off or held its pace. A stretch that held steady gives no
+figure, since it moved no more than it usually swings.
+
+| Comparison | Sounds like |
+|---|---|
+| Turned | "Your savings have fallen by about £320.00 a month over the last 3 months, after holding steady over the last 12" |
+| Picked up | "What you owe on cards has been growing faster: by about £160.00 a month over the last 3 months, against £80.00 over the last 12" |
+| Eased off | "Your savings have been growing more slowly: by about £20.00 a month over the last 3 months, against £60.00 over the last 12" |
+| Holding, moving | "Your savings have kept growing at a similar pace: by about £45.00 a month over the last 3 months, against £40.00 over the last 12" |
+| Holding, steady | "Your current accounts have held steady both over the last 3 months and over the last 12" |
+
+**Why.** The sentence used to quote both figures without their direction or a judgement. Measured against real data, a
+card read "Losing momentum" above savings that "moved £320.00 a month over the last 3 months, against £19.97 over the last
+12", and cards that "moved £163.66 a month … against £78.94". The savings had fallen after a steady year, which is what
+weakened momentum. The cards were steady over both, so their doubling decided nothing, but read as the bigger change.
 
 | # | Types | Reading | Opens with |
 |---|---|---|---|
@@ -588,10 +664,10 @@ type's recent change and direction otherwise.
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `SmoothedDirection`, `ProjectedDirection` | `Steadiness`, `UnusualMonths` |
+| Savings | Lead | Rising | Shared | `ProjectedDirection`, `Steadiness`, `UnusualMonths` |
 | Current accounts | Lead | Flat or rising | The same | The same |
 | Cards | Lead | Flat or falling | The same | The same |
-| Recurring payments | Supporting | Flat or falling | `CommitmentCost` | None |
+| Recurring payments | Supporting | Flat or falling | Shared | None |
 
 **A type's trajectory is set to continue** where `ProjectedDirection` a year ahead, or failing that 6 months, clearly
 heads the same way as `SmoothedDirection` over its longest clear horizon, the type is not swinging more than a year ago,
@@ -614,8 +690,8 @@ falling and set to keep falling is set to continue.
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Recurring payments | Lead, required | Flat or falling | `CommitmentCost` | None |
-| Current accounts | Supporting | Flat or rising | `PeriodComparison`, `Direction`, `ProjectedDirection` | None |
+| Recurring payments | Lead, required | Flat or falling | Shared | None |
+| Current accounts | Supporting | Flat or rising | Shared | None |
 | Savings | Supporting | Rising | The same | None |
 
 **Every change in cost counts**, since prices are exact. Pressure on the accounts is current accounts or savings heading
@@ -643,8 +719,8 @@ answered yet."
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Recurring payments | Lead, required | Flat or falling | `CommitmentCost` | None |
-| Savings | Lead | Rising | `SmoothedDirection`, `PeriodComparison`, `ProjectedDirection` | None |
+| Recurring payments | Lead, required | Flat or falling | Shared | None |
+| Savings | Lead | Rising | Shared | None |
 | Current accounts | Lead | Flat or rising | The same | None |
 
 **Only happening together, never a cause.** A few years of monthly figures cannot show one causing the other. Unlike
@@ -667,7 +743,7 @@ With no recurring payments, the question does not apply, as for question 11.
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `MonthlyMovement`, `SmoothedDirection`, `PeriodComparison` | `UnusualMonths` |
+| Savings | Lead | Rising | Shared | `UnusualMonths` |
 | Current accounts | Lead | Flat or rising | The same | The same |
 | Cards | Lead | Flat or falling | The same | The same |
 
@@ -697,10 +773,10 @@ and a rise in what is owed on cards. For each type:
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `SmoothedDirection`, `Direction` | `ProjectedDirection`, `Steadiness` |
+| Savings | Lead | Rising | Shared | `ProjectedDirection`, `Steadiness` |
 | Current accounts | Lead | Flat or rising | The same | The same |
 | Cards | Lead | Flat or falling | The same | The same |
-| Recurring payments | Supporting | Flat or falling | `CommitmentCost` | None |
+| Recurring payments | Supporting | Flat or falling | Shared | None |
 
 **The projection is read alongside rather than voting**, so it can be set against the direction the recent past votes
 for. For each type, from `ProjectedDirection` a year ahead, or failing that 6 months:
@@ -728,7 +804,7 @@ for. For each type, from `ProjectedDirection` a year ahead, or failing that 6 mo
 
 | Dimension | Role | Good news | Votes | Caveats |
 |---|---|---|---|---|
-| Savings | Lead | Rising | `PeriodComparison`, `SameMonthsLastYear`, `Direction`, `SmoothedDirection`, `MonthlyMovement` | `Steadiness`, `UnusualMonths` |
+| Savings | Lead | Rising | Shared | `Steadiness`, `UnusualMonths` |
 | Current accounts | Lead | Flat or rising | The same | The same |
 | Cards | Lead | Flat or falling | The same | The same |
 
@@ -789,4 +865,5 @@ Recurring payments are not read: what they cost is its own question.
 8. **A level.** No signal reads where a figure stands, so a steadily overdrawn current account reads as healthy. Whether
    a signal for that is wanted.
 9. **Framework thresholds.** Setting aside data trusted below 0.4, a direction carried at 0.6 of the weight, enough
-   recorded at 0.4, and confident at 0.75 and 0.6, all to tune against real data.
+   recorded at 0.4, and confident at 0.75 and 0.6, all to tune against real data. So is leaning on the recent months:
+   horizons weighted by how few months they reach back, and a year-on-year comparison keeping half its weight.

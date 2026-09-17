@@ -1,3 +1,4 @@
+@using Finance_Horizon.Enums
 @using Finance_Horizon.Extensions
 @{
     Layout = "_Layout";
@@ -25,5 +26,11 @@
 <partial name="_SideNav" model="section"/>
 
 <main class="app-main">
+    @* Above every page's own content, as _Layout places it for the pages without a rail. *@
+    @if (section.ShowsSnapshotPrompt())
+    {
+        <partial name="_SnapshotCta"/>
+    }
+
     @RenderBody()
 </main>

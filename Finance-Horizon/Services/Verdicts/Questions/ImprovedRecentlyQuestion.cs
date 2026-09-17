@@ -1,4 +1,5 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -16,24 +17,16 @@ public class ImprovedRecentlyQuestion : VerdictQuestion
     // The stretch recent means for this question: the last six months, against the six before
     private const int RecentMonths = 6;
 
-    private static readonly IReadOnlyList<string> Votes =
-    [
-        SignalIdDictionary.PeriodComparison,
-        SignalIdDictionary.Direction,
-        SignalIdDictionary.SmoothedDirection,
-        SignalIdDictionary.MonthlyMovement
-    ];
-
     // Each subject is described by the comparison this question turns on, not by which way it is heading, so the answer
     // reads as one about the last six months rather than as the same three sentences every other question prints
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes)
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead)
         with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = RecentMonths };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes)
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead)
             with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = RecentMonths };
 
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes)
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead)
         with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = RecentMonths };
 
     private static readonly VerdictReading Improved = new("improved", "Improved",

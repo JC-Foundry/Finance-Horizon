@@ -1,0 +1,12 @@
+@page
+@using Finance_Horizon.Enums
+@using Finance_Horizon.Extensions
+@using Finance_Horizon.Pages.Shared
+@model TermsModel
+@{
+    ViewData.SetTitle("Terms of Service");
+    ViewData.SetDescription("The terms you agree to when you use Financial Horizon.");
+    ViewData.SetSection(ViewSection.Public);
+}
+
+<partial name="@PolicyPageModel.DocumentPartial" model="Model.Document"/>

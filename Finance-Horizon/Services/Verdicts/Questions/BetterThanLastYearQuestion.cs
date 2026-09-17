@@ -1,4 +1,5 @@
-﻿using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -12,18 +13,11 @@ namespace Finance_Horizon.Services.Verdicts.Questions;
 /// </remarks>
 public class BetterThanLastYearQuestion : VerdictQuestion
 {
-    private static readonly IReadOnlyList<string> Votes =
-    [
-        SignalIdDictionary.SameMonthsLastYear,
-        SignalIdDictionary.PeriodComparison,
-        SignalIdDictionary.Direction
-    ];
-
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes)
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead)
         with { Framing = DimensionFraming.AgainstLastYear };
-    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes)
+    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead)
         with { Framing = DimensionFraming.AgainstLastYear };
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes)
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead)
         with { Framing = DimensionFraming.AgainstLastYear };
 
     private static readonly VerdictReading BetterOff = new("better-off", "Better off",

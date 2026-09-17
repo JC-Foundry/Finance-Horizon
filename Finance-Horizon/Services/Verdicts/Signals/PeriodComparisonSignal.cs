@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Signals;
 using Finance_Horizon.Models.Reports;
 using Finance_Horizon.Models.Verdicts;
 using Finance_Horizon.Services.Reports;

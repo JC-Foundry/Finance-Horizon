@@ -1,0 +1,22 @@
+@using Finance_Horizon.Extensions
+@model Finance_Horizon.Models.PolicyDocument
+
+@* A public page of bare content, so it brings its own section padding. The heading is the page's title, declared
+   once by the page. *@
+<section class="section">
+    <div class="page-header">
+        <div>
+            <h1 class="page-header__title">@ViewData.GetTitle()</h1>
+
+            @if (Model.LastUpdated is not null)
+            {
+                <p class="page-header__subtitle">Last updated @Model.LastUpdated</p>
+            }
+        </div>
+    </div>
+
+    @* Converted from Markdown and sanitised before it reaches here. The design system's base layer styles bare
+       headings, paragraphs, lists and links, and the page's container already sets the width, so the document needs
+       no wrapper of its own. *@
+    @Html.Raw(Model.Html)
+</section>

@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Signals;
 using Finance_Horizon.Models.Reports;
 using Finance_Horizon.Models.Verdicts;
 using Finance_Horizon.Services.Reports;
@@ -28,7 +28,8 @@ public class SameMonthsLastYearSignal : PositionSignal
         SignalWeight.High,
         SignalHorizons.All)
     {
-        ReportId = ReportIdDictionary.YearOnYear
+        ReportId = ReportIdDictionary.YearOnYear,
+        IsYearOnYear = true
     };
 
     protected override SignalFinding MeasureFor(PositionSignalContext context)

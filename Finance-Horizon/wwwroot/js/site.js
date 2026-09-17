@@ -112,6 +112,18 @@
         });
     }
 
+    // The snapshot prompt is pinned beneath the top bar from desktop widths, and whatever a page pins itself has to
+    // sit below it. Its text wraps, so its height is measured rather than assumed, and handed to site.css, which adds
+    // it only at the widths where the prompt is pinned. Measured again whenever it changes, as the window resizes.
+    function initSnapshotPrompt() {
+        var prompt = document.querySelector("[data-snapshot-prompt]");
+        if (!prompt || !("ResizeObserver" in window)) return;
+
+        new ResizeObserver(function () {
+            document.documentElement.style.setProperty("--app-snapshot-prompt-height", prompt.offsetHeight + "px");
+        }).observe(prompt);
+    }
+
     function start() {
         // Modals, toasts, offcanvas, dropdowns, tabs, back-to-top.
         load("/js/ui.js", function (ui) { ui.initUI(); }, "Interactive layer");
@@ -121,6 +133,7 @@
         load("/js/reveal.js", function (reveal) { reveal.initReveal(); }, "Scroll reveal");
 
         initConfirm();
+        initSnapshotPrompt();
     }
 
     // Both initialisers read the DOM, so wait for it if this ever moves out of the end of <body>.

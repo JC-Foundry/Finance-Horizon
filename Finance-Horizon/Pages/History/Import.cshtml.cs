@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using FH.Data.Helpers;
 using FH.Data.Models;
 using Finance_Horizon.Models.Import;
@@ -85,11 +84,13 @@ public class ImportModel : PageModel
     }
 
     /// <summary>
-    /// Said when the file was read but held nothing new: every line blank, or already recorded.
+    /// Said when the file was read but held nothing new: every line blank, already recorded, or one that can never
+    /// be imported.
     /// </summary>
+    /// <remarks>Why each line was passed over is set out beside the upload, so this only says the outcome.</remarks>
     public string? InfoMessage
         => Result is { HasErrors: false, Imported: 0 }
-            ? "Nothing new to import. Every line was either left blank or already recorded."
+            ? "Nothing new to import. Every line in your file was passed over."
             : null;
 
     public async Task OnGetAsync()
@@ -123,15 +124,9 @@ public class ImportModel : PageModel
             return await ReloadAsync();
         }
 
-        // A byte order mark, so a spreadsheet reads it as UTF-8 rather than guessing and mangling any
-        // accented character in an account name
-        var bytes = Encoding.UTF8.GetPreamble()
-            .Concat(Encoding.UTF8.GetBytes(template.Csv))
-            .ToArray();
-
         var name = $"financial-horizon-history-{template.From:yyyy-MM}-to-{template.To:yyyy-MM}.csv";
 
-        return File(bytes, SnapshotImportCsv.ContentType, name);
+        return File(SnapshotImportCsv.ToDownload(template.Csv), SnapshotImportCsv.ContentType, name);
     }
 
     public async Task<IActionResult> OnPostImportAsync()

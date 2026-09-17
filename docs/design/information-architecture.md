@@ -17,9 +17,45 @@ The application has two distinct chromes and they share nothing.
 The **public shell** is the landing page as it stands: marketing voice, aimed at someone who has not
 signed up. Sign-in and registration leave for CAP.
 
+### The landing page
+
+The landing page is also the about page. There is no separate one. It says what Financial Horizon is and what it is
+not, and shows each area of the application through static mock-ups: the Dashboard's direction tiles, Record
+Snapshot, a verdict, a projection, a recurring payment's rates and History's month strip. Each mock-up is drawn from
+the application's own components with made-up figures, rather than screenshots or live charts, so the page loads no
+charting library and matches the application as its styles change. They are decorative and hidden from assistive
+technology, since the copy beside each says what it shows.
+
+It stays in the public shell when someone is signed in. A visitor is offered **Create your account** and **Sign in**;
+someone signed in is offered **Go to my dashboard** instead. Price is not discussed beyond "Sign up, it's free." in
+the closing call to action.
+
+The voice is plain and professional: short statements about what the application does, not a conversation with the
+reader.
+
 The **app shell** is everything behind authentication. A top bar carrying the sections, a contextual
 left rail, and the account avatar. A signed-in user never sees the marketing furniture, and a visitor
 never sees the app's.
+
+### The footer
+
+The one thing both shells carry: a slim footer on every page, signed in or not. On the left, "Powered by
+JC Foundry", linking to the publisher's site, with the JC Packages version beneath it. On the right, the
+**Privacy Policy** and **Terms of Service**.
+
+It is the only route to the policies. They are not entries in any rail, and nothing at sign-up points at
+them, since registration happens at CAP.
+
+### Policies
+
+`/privacy` and `/terms` are public pages in the public shell. Each is a Markdown document put in place at
+deploy time under the static file root, not something the application stores or edits. The page shows
+when the file last changed, and answers not found where the document is missing.
+
+The file read is the one named `-current`, so a previous or upcoming version can sit beside it without
+being served. Publishing a new version means renaming which file is current. Edits to the current file
+show within the static file cache's ten minutes; a newly added file is only found when the application
+starts.
 
 ---
 
@@ -75,14 +111,25 @@ The **top bar button** is the permanent door. It is always there whether or not 
 recording early is always possible. It always means the current month, and a month that was missed
 cannot be reached from it.
 
-The **call-to-action card** is the interruption. It appears at the top of a section's index page when
-a snapshot is due, and is absent entirely when one is not. The absence is the signal: a card that is
-always present becomes furniture and stops being read within a fortnight, whereas one that appears
-only when there is something to do reads as an alarm every time. Seeing it means act; not seeing it
-means you are square.
+The **call-to-action card** is the interruption. It appears at the top of every application page while
+the open window's month is still to record, and is absent entirely once it is not. The absence is the
+signal: a card that is always present becomes furniture and stops being read within a fortnight, whereas
+one that appears only when there is something to do reads as an alarm every time. Seeing it means act;
+not seeing it means you are square.
 
-The card was specified for the Dashboard, the Reports index and the Settings index; History follows
-the same rule.
+- **Where.** Every page in the app shell, placed by the layouts above the page's own content. Never on
+  the landing page or the policies, and never on Record Snapshot's own pages, which are where it leads.
+- **Pinned.** From desktop widths it stays beneath the top bar as the page scrolls, and anything a page
+  pins itself, such as the Dashboard editor's header or History's month strip, sits below it. On a phone
+  it would hold a third of the screen, so there it scrolls away with the page.
+- **What it says.** With nothing recorded for the month, "Time to record your August snapshot" and a
+  **Record snapshot** button. With some accounts recorded, "Continue recording your August snapshot", how
+  many of the accounts are recorded, and **Continue**. Either way, the last day the month can be recorded
+  before the window moves on.
+- **Where it leads.** The Record Snapshot overview, as the top bar button does.
+- **Not dismissible.** It is an instruction to record the month, not a suggestion, so it stays until the
+  month is recorded.
+- **Nothing to record, no card.** Someone with no accounts, or none open for the month, is not prompted.
 
 **A snapshot is due** on and after the day configured in preferences, when no snapshot exists for the
 month that day refers to. The configured day is clamped to the length of the month, so a preference
@@ -133,9 +180,9 @@ choosing a range, filtering accounts or modelling a change belongs in Reports.
 It carries no rail, no drill-down, and nothing configurable.
 
 Its first settled block is **the verdict**: whether savings, debit and credit are each rising, flat or
-falling, judged over a fixed window. It appears nowhere in Reports, and is repeated at the top of
-Financial Verdicts, where the same three trajectories are what every answer below is read against. See
-[Report Types](report-types.md).
+falling, judged exactly as every answer on Financial Verdicts judges them. It appears nowhere in Reports,
+and is repeated at the top of Financial Verdicts, where the same three trajectories are what every answer
+below states. See [Report Types](report-types.md).
 
 ---
 

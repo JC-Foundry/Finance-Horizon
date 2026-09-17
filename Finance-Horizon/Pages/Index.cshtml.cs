@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace Finance_Horizon.Pages;
 
 /// <summary>
-/// The public landing page, and the escape hatch from the application-wide fallback policy.
+/// The public landing page, which is also the about page, and the escape hatch from the
+/// application-wide fallback policy.
 /// </summary>
 /// <remarks>
 /// The account URLs come from <see cref="Services.AccountLinkService"/>, injected into the view

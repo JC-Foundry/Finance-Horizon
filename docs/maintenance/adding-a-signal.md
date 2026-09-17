@@ -121,7 +121,12 @@ lists a weightless signal among a dimension's votes. Use it for something that i
 
 **Horizons** come from `SignalHorizons`: `All` (3, 6, 12), `ThreeAndSix`, `SixAndTwelve`, `Year`, or `ShortAndLongRun`
 (3, 6, 24, 36). A finding is made for each, and the framework weighs them in three groups: the recent months, the
-settled run, and the long run behind it.
+settled run, and the long run behind it. Where a result leans on the recent months, a signal's shorter horizons take
+more of its weight.
+
+**`IsYearOnYear`** marks a signal that sets the recent months against the same months a year earlier at every horizon,
+as `SameMonthsLastYear` does. It keeps half its weight where a mixed result leans on the recent months, since it reaches
+back a year however short its horizon. Set it on anything else that compares with a year ago.
 
 ---
 
@@ -181,11 +186,13 @@ month later than the rest of the page, and why an answer now takes the earliest 
 
 ## After it exists
 
-A new signal changes nothing on its own. It is measured only when a question names it among a dimension's votes or
-caveats, and `SignalFindings` measures it at most once a request however many questions do.
+A new signal changes nothing on its own. It is measured only where it votes or a question reads it alongside, and
+`SignalFindings` measures it at most once a request however many questions do.
 
-So the work usually is not finished until a question uses it, and adding it to an existing question's votes **changes
-that question's answers**. Read the affected cards against real data rather than trusting that the signal is correct in
+**Votes are shared, not per question.** `QuestionDimensions.AccountVotes` and `CommitmentVotes` decide a subject's
+direction for every question and the trend tiles at once, so a subject reads the same on every card. Adding a signal
+there **changes every answer that reads the subject, and the tiles**. Reading it alongside in one question changes only
+the readings that use it. Read the affected cards against real data rather than trusting that the signal is correct in
 isolation.
 
 ---
@@ -196,10 +203,12 @@ isolation.
 - [ ] Derived from `PositionSignal` where it reads accounts; `ISignal` otherwise
 - [ ] Kind, weight and horizons chosen deliberately, and every conclusion legal for the kind
 - [ ] `ReportId` set, so a reader can go and look at what it measures
+- [ ] `IsYearOnYear` set where it compares with the same months a year earlier
 - [ ] All five parts of confidence considered, including the ones that are simply one
 - [ ] Clarity measured against the same line the conclusion used
 - [ ] The months that stood out passed in rather than found again
 - [ ] Detail lines free of any word from the workings
 - [ ] Registered as `ISignal`
-- [ ] The questions that now use it read against real data
+- [ ] Decided whether it joins the shared votes or is only read alongside
+- [ ] Every card and the trend tiles read against real data where it votes
 - [ ] `docs/design/question-catalogue.md` updated, since its signal table is the record

@@ -1,4 +1,5 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
@@ -30,21 +31,14 @@ public class RecoveringFromSetbackQuestion : VerdictQuestion
         TooSoon
     }
 
-    private static readonly IReadOnlyList<string> Votes =
-    [
-        SignalIdDictionary.MonthlyMovement,
-        SignalIdDictionary.SmoothedDirection,
-        SignalIdDictionary.PeriodComparison
-    ];
-
     private static readonly IReadOnlyList<string> Caveats = [SignalIdDictionary.UnusualMonths];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats);
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Caveats);
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats);
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Caveats);
 
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats);
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Caveats);
 
     private static readonly VerdictReading Recovering = new("recovering", "Recovering",
         "You appear to be recovering from a recent setback.") { Sentiment = VerdictSentiment.Good };

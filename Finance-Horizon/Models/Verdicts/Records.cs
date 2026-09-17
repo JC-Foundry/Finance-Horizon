@@ -1,5 +1,6 @@
 using FH.Data.Enums;
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Reports;
 
 namespace Finance_Horizon.Models.Verdicts;
@@ -23,6 +24,15 @@ public sealed record SignalDefinition(
     /// shows it.
     /// </summary>
     public string? ReportId { get; init; }
+
+    /// <summary>
+    /// Whether the signal sets the recent months against the same months a year earlier, at every horizon it reads.
+    /// </summary>
+    /// <remarks>
+    /// Such a comparison reaches back a year however short its horizon, so where a mixed result leans on the recent
+    /// months it counts for less. It is what takes the season out, so it is weakened there rather than left out.
+    /// </remarks>
+    public bool IsYearOnYear { get; init; }
 }
 
 /// <summary>

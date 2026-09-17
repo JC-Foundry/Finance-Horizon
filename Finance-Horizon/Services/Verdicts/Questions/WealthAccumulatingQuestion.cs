@@ -1,4 +1,5 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -13,15 +14,6 @@ namespace Finance_Horizon.Services.Verdicts.Questions;
 /// </remarks>
 public class WealthAccumulatingQuestion : VerdictQuestion
 {
-    // Which way each is heading, from the signals that measure direction or compare stretches of months
-    private static readonly IReadOnlyList<string> Votes =
-    [
-        SignalIdDictionary.PeriodComparison,
-        SignalIdDictionary.SameMonthsLastYear,
-        SignalIdDictionary.Direction,
-        SignalIdDictionary.SmoothedDirection
-    ];
-
     private static readonly IReadOnlyList<string> Caveats =
     [
         SignalIdDictionary.Steadiness,
@@ -30,10 +22,10 @@ public class WealthAccumulatingQuestion : VerdictQuestion
 
     // Without savings there is nothing that could be accumulating
     private static readonly VerdictDimension Savings =
-        QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats) with { IsRequired = true };
+        QuestionDimensions.Savings(DimensionRole.Lead, Caveats) with { IsRequired = true };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats);
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Caveats);
 
     private static readonly VerdictReading Accumulating = new("accumulating", "Accumulating",
         "Your wealth is accumulating.") { Sentiment = VerdictSentiment.Good };

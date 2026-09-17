@@ -74,10 +74,21 @@
         else
         {
             <main class="app-main app-main--centred">
+                @* Above every page's own content, so the page never has to ask for it. _SidebarLayout does the same
+                   for the pages with a rail. *@
+                @if (section.ShowsSnapshotPrompt())
+                {
+                    <partial name="_SnapshotCta"/>
+                }
+
                 @RenderBody()
             </main>
         }
     </div>
+
+    @* After the body, which fills whatever height is left, so a short page still carries the footer at the bottom
+       of the viewport. The same on every page, public or not. *@
+    <partial name="_Footer"/>
 </div>
 
 @* A direct child of body so its fixed positioning is viewport-relative and never clipped.

@@ -1,4 +1,6 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Helpers.Reports;
 using Finance_Horizon.Models.Verdicts;
 
@@ -115,19 +117,43 @@ public static class VerdictWording
         };
     }
 
-    // The two figures rather than a judgement about them, so this cannot drift from the question that judges momentum
+    // The recent months against the year, spoken from the comparison the momentum question judges, so its words say why
+    // momentum improved or weakened. Two bare figures once did not: a steady year quoted beside a falling quarter read as
+    // two amounts moving the same way, and a steady quarter quoted at twice a steady year read as picking up. A stretch
+    // that held steady therefore gives no figure, since it moved no more than it usually swings.
     private static string PaceClause(DimensionResult result, Subject subject)
     {
-        var recent = FindingFor(result, SignalIdDictionary.Direction, VerdictAnalysis.RecentHorizonMonths);
-        var longer = FindingFor(result, SignalIdDictionary.Direction, VerdictAnalysis.SettledHorizonMonths);
-
-        if (recent?.Change is not { } now || longer?.Change is not { } before)
+        // Unclear, where one of the stretches could not be read
+        if (VerdictAnalysis.MomentumOf(result) is not { Recent: { } recent, Longer: { } longer } momentum)
             return DirectionClause(result, subject);
 
-        return $"{subject.Phrase} moved {Math.Abs(now.Amount):C} a month over the last " +
-               $"{VerdictAnalysis.RecentHorizonMonths} months, against {Math.Abs(before.Amount):C} over the last " +
-               $"{VerdictAnalysis.SettledHorizonMonths}";
+        var recentStretch = $"over the last {VerdictAnalysis.RecentHorizonMonths} months";
+        var longerStretch = $"over the last {VerdictAnalysis.SettledHorizonMonths}";
+        var paces = momentum is { RecentPerMonth: { } now, LongerPerMonth: { } before }
+            ? $": by about {Math.Abs(now):C} a month {recentStretch}, against {Math.Abs(before):C} {longerStretch}"
+            : null;
+
+        return momentum.Change switch
+        {
+            MomentumChange.Turned =>
+                $"{subject.Phrase} {subject.Have} {PastTenseOf(recent)}{ByAbout(momentum.RecentPerMonth)} " +
+                $"{recentStretch}, after {ContinuousOf(longer)}{ByAbout(momentum.LongerPerMonth)} {longerStretch}",
+            MomentumChange.PickedUp =>
+                $"{subject.Phrase} {subject.Have} been {ContinuousOf(recent)} faster{paces}",
+            MomentumChange.EasedOff =>
+                $"{subject.Phrase} {subject.Have} been {ContinuousOf(recent)} more slowly{paces}",
+            // Holding: at a similar pace where both stretches moved and gave a figure, or otherwise the same way over both
+            _ when paces is not null =>
+                $"{subject.Phrase} {subject.Have} kept {ContinuousOf(recent)} at a similar pace{paces}",
+            _ when recent == TrendDirection.Flat =>
+                $"{subject.Phrase} {subject.Have} held steady both {recentStretch} and {longerStretch}",
+            _ => $"{subject.Phrase} {subject.Have} kept {ContinuousOf(recent)} both {recentStretch} and {longerStretch}"
+        };
     }
+
+    // How far a month a stretch moved, where it gives a figure. The verb beside it already says which way.
+    private static string ByAbout(decimal? perMonth)
+        => perMonth is { } amount ? $" by about {Math.Abs(amount):C} a month" : string.Empty;
 
     private static string ProjectionClause(DimensionResult result, Subject subject)
     {
@@ -142,22 +168,24 @@ public static class VerdictWording
         };
     }
 
-    // Whether what moved recently is still there once the month-to-month noise is smoothed away
+    // Whether what moved recently holds up over the months the question judges, and where it does not, the reason the
+    // question itself came to. Reading the smoothed direction at its longest instead once told a reader a change did not
+    // survive smoothing when it had, and the months going both ways were the real reason.
     private static string PersistenceClause(DimensionResult result, Subject subject)
     {
-        var raw = FindingFor(result, SignalIdDictionary.Direction, VerdictAnalysis.RecentHorizonMonths)
-                  ?? FindingFor(result, SignalIdDictionary.Direction, null);
-        var smoothed = FindingFor(result, SignalIdDictionary.SmoothedDirection, null);
-
-        if (raw is null || VerdictAnalysis.DirectionOf(raw.Conclusion) == TrendDirection.Flat)
-            return $"nothing in {subject.Phrase} has moved enough lately to call it either way";
-
-        if (smoothed is null)
+        if (result.Dimension.FramingMonths is not { } months)
             return DirectionClause(result, subject);
 
-        return VerdictAnalysis.DirectionOf(smoothed.Conclusion) == VerdictAnalysis.DirectionOf(raw.Conclusion)
-            ? $"the recent change in {subject.Phrase} is still there once the month-to-month noise is smoothed away"
-            : $"the recent change in {subject.Phrase} does not survive smoothing";
+        var change = $"the recent change in {subject.Phrase}";
+
+        return VerdictAnalysis.PersistenceOf(result, months) switch
+        {
+            RecentPersistence.NoChange => $"nothing in {subject.Phrase} has moved enough lately to call it either way",
+            RecentPersistence.FadesWhenSmoothed => $"{change} does not survive smoothing",
+            RecentPersistence.UnevenMonths => $"{change} was not steady from month to month",
+            RecentPersistence.RestsOnOneMonth => $"{change} rests on a month that stood out",
+            _ => $"{change} is still there once the month-to-month noise is smoothed away"
+        };
     }
 
     // A signal's finding about a dimension, at the horizon asked for or its longest, whether it voted or was read
@@ -210,13 +238,59 @@ public static class VerdictWording
             ? $"{subject.Phrase} {subject.Have} {verb}"
             : $"{subject.Phrase} {subject.Appear} to have {verb}";
 
-        var headline = HeadlineOf(result, direction);
-        var months = headline?.HorizonMonths ?? LongestHorizonOf(result);
-        var amount = direction != TrendDirection.Flat && headline?.Change is { } change
-            ? $" by about {Math.Abs(change.Amount):C} a month"
+        var headline = HeadlineOf(result);
+        var amount = headline.PerMonth is { } perMonth
+            ? $" by about {Math.Abs(perMonth):C} a month"
             : string.Empty;
 
-        return $"{opening}{amount} over the last {months} months{RecentClause(result, subject)}";
+        var recent = RecentClause(result, subject);
+        var leaning = LeaningClause(result, subject, direction) is { } clause
+            ? $"{(recent.Length == 0 ? ", though" : ", and")} {clause}"
+            : string.Empty;
+
+        return $"{opening}{amount} over the last {headline.Months} months{recent}{leaning}";
+    }
+
+    /// <summary>
+    /// The figure a dimension's direction is described by, and the stretch of months it is read over.
+    /// </summary>
+    /// <remarks>
+    /// One figure for a subject wherever it is described, so the short answer on every card and the trend tile above them
+    /// all quote the same amount over the same months. Every question votes the same signals, so the finding this settles
+    /// on is the same one each time.
+    /// </remarks>
+    public static DirectionHeadline HeadlineOf(DimensionResult result)
+    {
+        var direction = VerdictAnalysis.DirectionOf(result.Outcome) ?? TrendDirection.Flat;
+        var headline = HeadlineFindingOf(result, direction);
+        var months = headline?.HorizonMonths
+                     ?? (result.LeansOnRecent ? LeaningHorizonOf(result, direction) : LongestHorizonOf(result));
+
+        return new DirectionHeadline(
+            direction != TrendDirection.Flat && headline?.Change is { } change ? change.Amount : null,
+            months);
+    }
+
+    // Why a direction reached only by leaning on the recent months is not the whole story: what the year-ago comparison
+    // says where it points another way, or otherwise that the longer run did not settle. Null for any other result.
+    private static string? LeaningClause(DimensionResult result, Subject subject, TrendDirection direction)
+    {
+        if (!result.LeansOnRecent)
+            return null;
+
+        var yearAgo = result.Used
+            .Where(f => f.Signal.IsYearOnYear)
+            .MaxBy(f => f.HorizonMonths);
+
+        if (yearAgo is null || VerdictAnalysis.DirectionOf(yearAgo.Conclusion) == direction)
+            return "the longer run is less clear";
+
+        return VerdictAnalysis.DirectionOf(yearAgo.Conclusion) switch
+        {
+            TrendDirection.Rising => $"{subject.TheyAre} still higher than this time last year",
+            TrendDirection.Falling => $"{subject.TheyAre} still lower than this time last year",
+            _ => $"{subject.TheyAre} much as {subject.TheyWere} this time last year"
+        };
     }
 
     // What the last few months did, where they carry a direction of their own. Said whether or not the longer run
@@ -247,10 +321,12 @@ public static class VerdictWording
     }
 
     // The longer run's average monthly movement where one points the dimension's way, since a month's movement reads
-    // plainly. The longest horizon first, then the weightiest signal.
-    private static SignalFinding? HeadlineOf(DimensionResult result, TrendDirection direction)
+    // plainly. The longest horizon first, then the weightiest signal. A result that leaned on the recent months may take
+    // its figure from them, since that is where its direction came from.
+    private static SignalFinding? HeadlineFindingOf(DimensionResult result, TrendDirection direction)
         => result.Used
-            .Where(f => IsSettled(f.HorizonMonths)
+            .Where(f => (IsSettled(f.HorizonMonths)
+                         || (result.LeansOnRecent && f.HorizonMonths <= VerdictAnalysis.RecentHorizonMonths))
                         && f.Change is { Unit: SignalChangeUnit.PerMonth }
                         && VerdictAnalysis.DirectionOf(f.Conclusion) == direction)
             .OrderByDescending(f => f.HorizonMonths)
@@ -261,6 +337,16 @@ public static class VerdictWording
         => result.Used
             .Select(f => f.HorizonMonths)
             .Where(IsSettled)
+            .DefaultIfEmpty(VerdictAnalysis.RecentHorizonMonths)
+            .Max();
+
+    // The longest stretch that points the way a result leaning on the recent months went. The longest of all would name a
+    // year that did not settle on it.
+    private static int LeaningHorizonOf(DimensionResult result, TrendDirection direction)
+        => result.Used
+            .Where(f => f.HorizonMonths <= VerdictAnalysis.SettledHorizonMonths
+                        && VerdictAnalysis.DirectionOf(f.Conclusion) == direction)
+            .Select(f => f.HorizonMonths)
             .DefaultIfEmpty(VerdictAnalysis.RecentHorizonMonths)
             .Max();
 
@@ -326,6 +412,9 @@ public static class VerdictWording
         var measure = result.Dimension.Measure;
         var words = $"{WordFor(direction, measure)}, " +
                     (result.Confidence == ConfidenceLevel.Confident ? "confident" : "fairly confident");
+
+        if (result.LeansOnRecent)
+            words += ", going by the recent months";
 
         return result.RecentDirection is { } recent
             ? $"{words}, recently {WordFor(recent, measure).ToLowerInvariant()}"
@@ -414,6 +503,48 @@ public static class VerdictWording
 
     #endregion
 
+    #region Trend tiles
+
+    /// <summary>A tile's direction in a word or a few, such as "Falling" or "No clear direction".</summary>
+    public static string TileWord(DimensionResult result)
+        => VerdictAnalysis.DirectionOf(result.Outcome) is { } direction
+            ? WordFor(direction, result.Dimension.Measure)
+            : result.Outcome == DimensionOutcome.Mixed
+                ? "No clear direction"
+                : "Not enough history yet";
+
+    /// <summary>
+    /// A tile's figure: the same movement over the same months the short answer quotes, or only the months where it holds
+    /// steady. Null where no direction was reached.
+    /// </summary>
+    public static string? TileFigure(DimensionResult result)
+    {
+        if (!result.HasDirection)
+            return null;
+
+        var headline = HeadlineOf(result);
+
+        return headline.PerMonth is { } perMonth
+            ? $"{ReportTooltips.Signed(perMonth)} a month over the last {headline.Months} months"
+            : $"Over the last {headline.Months} months";
+    }
+
+    /// <summary>
+    /// What a tile says beneath its figure about how its direction was reached, or null where there is nothing to add.
+    /// </summary>
+    /// <remarks>
+    /// A direction reached by leaning on the recent months says so, as the short answer does. Otherwise a recent turn is
+    /// said, whether or not the longer run settled on a direction.
+    /// </remarks>
+    public static string? TileNote(DimensionResult result)
+        => result.LeansOnRecent
+            ? "Going by the recent months"
+            : result.RecentDirection is { } recent
+                ? $"Recently {WordFor(recent, result.Dimension.Measure).ToLowerInvariant()}"
+                : null;
+
+    #endregion
+
     #region Words
 
     // How a subject reads in a sentence, and the verbs that agree with it
@@ -425,6 +556,7 @@ public static class VerdictWording
         public string Appear => IsPlural ? "appear" : "appears";
         public string Swing => IsPlural ? "swing" : "swings";
         public string TheyAppear => IsPlural ? "they appear" : "it appears";
+        public string TheyAre => IsPlural ? "they are" : "it is";
         public string TheySwing => IsPlural ? "they swing" : "it swings";
         public string TheyWere => IsPlural ? "they were" : "it was";
     }
@@ -453,6 +585,13 @@ public static class VerdictWording
         TrendDirection.Rising => "grown",
         TrendDirection.Falling => "fallen",
         _ => "held steady"
+    };
+
+    private static string ContinuousOf(TrendDirection direction) => direction switch
+    {
+        TrendDirection.Rising => "growing",
+        TrendDirection.Falling => "falling",
+        _ => "holding steady"
     };
 
     private static string WordFor(TrendDirection direction, DimensionMeasure measure) => (measure, direction) switch

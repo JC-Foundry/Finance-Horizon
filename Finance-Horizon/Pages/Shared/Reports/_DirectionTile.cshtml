@@ -1,6 +1,6 @@
 @using System.Globalization
-@using Finance_Horizon.Enums
-@using Finance_Horizon.Helpers.Reports
+@using Finance_Horizon.Enums.Verdicts
+@using Finance_Horizon.Helpers.Verdicts
 @using Finance_Horizon.Models.Reports
 @model DirectionTile
 
@@ -11,15 +11,16 @@
     private const double SparklineHeight = 32;
     private const double SparklinePadding = 2;
 
-    // The direction as an icon, a word and a colour. The colours are whole class names: a utility named in C# would
-    // never reach the stylesheet, since the Tailwind build does not scan it.
-    private static (string Icon, string Word, string Colour) Describe(DirectionTile tile)
-        => tile.Judgement?.Direction switch
+    // The direction as an icon and a colour. The colours are whole class names: a utility named in C# would never reach
+    // the stylesheet, since the Tailwind build does not scan it.
+    private static (string Icon, string Colour) Describe(DirectionTile tile)
+        => tile.Result.Outcome switch
         {
-            TrendDirection.Rising => ("bi bi-arrow-up-right", "Rising", ColourOf(tile.IsGoodNews)),
-            TrendDirection.Falling => ("bi bi-arrow-down-right", "Falling", ColourOf(tile.IsGoodNews)),
-            TrendDirection.Flat => ("bi bi-arrow-right", "Flat", "text-fg-muted"),
-            _ => ("bi bi-hourglass", "Not enough history yet", "text-fg-muted")
+            DimensionOutcome.Rising => ("bi bi-arrow-up-right", ColourOf(tile.IsGoodNews)),
+            DimensionOutcome.Falling => ("bi bi-arrow-down-right", ColourOf(tile.IsGoodNews)),
+            DimensionOutcome.Flat => ("bi bi-arrow-right", "text-fg-muted"),
+            DimensionOutcome.Mixed => ("bi bi-arrow-left-right", "text-fg-muted"),
+            _ => ("bi bi-hourglass", "text-fg-muted")
         };
 
     private static string ColourOf(bool? isGoodNews) => isGoodNews switch
@@ -48,7 +49,11 @@
 }
 
 @{
-    var (icon, word, colour) = Describe(Model);
+    var (icon, colour) = Describe(Model);
+
+    // Worded by the verdicts themselves, so a tile quotes the same direction, figure and months as every answer below it
+    var figure = VerdictWording.TileFigure(Model.Result);
+    var note = VerdictWording.TileNote(Model.Result);
 }
 
 <div class="card">
@@ -56,18 +61,17 @@
 
     <p class="m-0 mt-1 flex items-center gap-2 text-xl font-semibold @colour">
         <i class="@icon" aria-hidden="true"></i>
-        @word
+        @VerdictWording.TileWord(Model.Result)
     </p>
 
-    @if (Model.Judgement is { } judgement)
+    @if (figure is not null)
     {
-        <p class="m-0 mt-1 text-sm text-fg-muted">
-            @ReportTooltips.Signed(judgement.Change) over @judgement.MonthsJudged @(judgement.MonthsJudged == 1 ? "month" : "months")
-        </p>
+        <p class="m-0 mt-1 text-sm text-fg-muted">@figure</p>
+    }
 
-        @* What this is, so it does not read as the verdict sitting beside it. A tile is one measurement of one series;
-           a verdict weighs many, and the two can differ without either being wrong. *@
-        <p class="m-0 mt-1 text-xs text-fg-subtle">Smoothed month to month</p>
+    @if (note is not null)
+    {
+        <p class="m-0 mt-1 text-xs text-fg-subtle">@note</p>
     }
 
     @* Drawn inline rather than by the charting library, so the Dashboard loads no charting bundle for three small lines.

@@ -1,4 +1,6 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -13,14 +15,8 @@ namespace Finance_Horizon.Services.Verdicts.Questions;
 public class SavingsGrowingQuestion : VerdictQuestion
 {
     // Without savings there is nothing that could be growing
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead,
-        [
-            SignalIdDictionary.PeriodComparison,
-            SignalIdDictionary.SameMonthsLastYear,
-            SignalIdDictionary.Direction,
-            SignalIdDictionary.SmoothedDirection,
-            SignalIdDictionary.MonthlyMovement
-        ]) with { IsRequired = true };
+    private static readonly VerdictDimension Savings =
+        QuestionDimensions.Savings(DimensionRole.Lead) with { IsRequired = true };
 
     private static readonly VerdictReading GrowthStalling = new("growth-stalling", "Growth stalling",
         "Your savings have been growing, but not over the last few months.");

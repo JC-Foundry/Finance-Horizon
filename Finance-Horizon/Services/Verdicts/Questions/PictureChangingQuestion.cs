@@ -1,4 +1,6 @@
-﻿using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
@@ -27,30 +29,23 @@ public class PictureChangingQuestion : VerdictQuestion
         Changing
     }
 
-    private static readonly IReadOnlyList<string> Votes =
-    [
-        SignalIdDictionary.PeriodComparison,
-        SignalIdDictionary.SameMonthsLastYear,
-        SignalIdDictionary.Direction,
-        SignalIdDictionary.SmoothedDirection,
-        SignalIdDictionary.MonthlyMovement
-    ];
-
     private static readonly IReadOnlyList<string> Caveats =
     [
         SignalIdDictionary.Steadiness,
         SignalIdDictionary.UnusualMonths
     ];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats)
-        with { Framing = DimensionFraming.AgainstPrevious };
+    // Framed by the most recent stretch the reading sets against the averages before. Left to its longest, the sentence
+    // quoted a comparison reaching back three years on a question about where things stand now.
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Caveats)
+        with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = VerdictAnalysis.RecentHorizonMonths };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats)
-        with { Framing = DimensionFraming.AgainstPrevious };
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Caveats)
+        with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = VerdictAnalysis.RecentHorizonMonths };
 
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats)
-        with { Framing = DimensionFraming.AgainstPrevious };
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Caveats)
+        with { Framing = DimensionFraming.AgainstPrevious, FramingMonths = VerdictAnalysis.RecentHorizonMonths };
 
     private static readonly VerdictReading ChangingForTheBetter = new("changing-for-the-better", "Changing for the better",
         "Your financial picture is genuinely changing, for the better.") { Sentiment = VerdictSentiment.Good };

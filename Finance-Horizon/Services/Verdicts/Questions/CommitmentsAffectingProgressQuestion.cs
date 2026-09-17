@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts.Questions;
@@ -13,21 +13,13 @@ namespace Finance_Horizon.Services.Verdicts.Questions;
 /// </remarks>
 public class CommitmentsAffectingProgressQuestion : VerdictQuestion
 {
-    private static readonly IReadOnlyList<string> AccountVotes =
-    [
-        SignalIdDictionary.SmoothedDirection,
-        SignalIdDictionary.PeriodComparison,
-        SignalIdDictionary.ProjectedDirection
-    ];
-
     // Without recurring payments there is nothing rising that could be affecting anything
-    private static readonly VerdictDimension Commitments = QuestionDimensions.RecurringPayments(DimensionRole.Lead,
-        [SignalIdDictionary.CommitmentCost]) with { IsRequired = true };
+    private static readonly VerdictDimension Commitments =
+        QuestionDimensions.RecurringPayments(DimensionRole.Lead) with { IsRequired = true };
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, AccountVotes);
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead);
 
-    private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, AccountVotes);
+    private static readonly VerdictDimension CurrentAccounts = QuestionDimensions.CurrentAccounts(DimensionRole.Lead);
 
     private static readonly VerdictReading MayBeAffecting = new("may-be-affecting-progress", "May be affecting progress",
         "Your recurring payments are rising while your savings or current accounts weaken, so they may be holding back " +

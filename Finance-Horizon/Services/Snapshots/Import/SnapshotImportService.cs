@@ -22,6 +22,12 @@ namespace Finance_Horizon.Services.Snapshots.Import;
 /// so the file can be put right in one pass. Partly importing would leave someone working out which lines
 /// went in and which did not.
 /// </para>
+/// <para>
+/// A line that is right but can never be recorded is a different thing from one that cannot be used. A closed
+/// account, the open window onwards, and a month before an account opened are facts about the account and the
+/// month rather than mistakes in the file, and a copy downloaded from Manage History holds all three. They are
+/// passed over and counted, so a copy can be imported as it is.
+/// </para>
 /// </remarks>
 public class SnapshotImportService
 {
@@ -65,7 +71,9 @@ public class SnapshotImportService
         if (!TryReadRows(file, modelState, out var rows))
             return null;
 
-        var accounts = (await _accounts.GetFinanceAccountEntities())
+        // Closed accounts included, so a line for one is known to be the user's and passed over, rather than
+        // refused as an account nobody has
+        var accounts = (await _accounts.GetFinanceAccountEntitiesIncludingClosed())
             .ToDictionary(a => a.Id, StringComparer.Ordinal);
 
         var snapshotSettings = await _settings.GetSnapshotSettings();
@@ -77,6 +85,9 @@ public class SnapshotImportService
         var creditSnapshots = new List<CreditSnapshot>();
         var notes = new List<SnapshotNote>();
         var skipped = 0;
+        var closedAccounts = 0;
+        var fromOpenWindow = 0;
+        var beforeOpened = 0;
 
         // Two lines for the same account and month would both pass every check on their own and then collide
         // on the key. Caught here rather than by the database.
@@ -94,15 +105,38 @@ public class SnapshotImportService
                 continue;
             }
 
-            if (!TryReadRow(row, rowNumber, accounts, openWindow, snapshotSettings, errors, out var account,
-                    out var period, out var value))
+            if (!TryReadRow(row, rowNumber, accounts, errors, out var account, out var period, out var value))
                 continue;
 
             var key = (period.Year, period.Month, account.Id);
 
+            // Before the lines that can never be recorded, so a copy imported back where it came from reads as
+            // already recorded throughout
             if (recorded.Contains(key))
             {
                 skipped++;
+                continue;
+            }
+
+            // Closing an account means forgetting it. Anything still wanted for one is recorded by hand.
+            if (account.IsDeleted)
+            {
+                closedAccounts++;
+                continue;
+            }
+
+            // The open window and anything after it belong to Record Snapshot, whose cache would not hear about a
+            // snapshot arriving through a file
+            if (new DateTime(period.Year, period.Month, 1) >= openWindow)
+            {
+                fromOpenWindow++;
+                continue;
+            }
+
+            // Every account left here is open, so only a date opened can rule a month out
+            if (!AccountsService.IsAskedAbout(account, period.Year, period.Month, snapshotSettings))
+            {
+                beforeOpened++;
                 continue;
             }
 
@@ -132,12 +166,14 @@ public class SnapshotImportService
                 notes.Add(new SnapshotNote(account.Id, period.Year, period.Month, note));
         }
 
+        var passedOver = new SnapshotImportPassedOver(closedAccounts, fromOpenWindow, beforeOpened);
+
         if (errors.Count > 0)
-            return new SnapshotImportResult(0, 0, skipped, errors);
+            return new SnapshotImportResult(0, 0, skipped, passedOver, errors);
 
         var imported = accountSnapshots.Count + creditSnapshots.Count;
         if (imported == 0)
-            return new SnapshotImportResult(0, 0, skipped, errors);
+            return new SnapshotImportResult(0, 0, skipped, passedOver, errors);
 
         if (!await TrySave(accountSnapshots, creditSnapshots, notes))
         {
@@ -145,7 +181,7 @@ public class SnapshotImportService
             return null;
         }
 
-        return new SnapshotImportResult(imported, notes.Count, skipped, errors);
+        return new SnapshotImportResult(imported, notes.Count, skipped, passedOver, errors);
     }
 
     #region Private Methods
@@ -191,11 +227,16 @@ public class SnapshotImportService
         return false;
     }
 
+    /// <summary>
+    /// Whether a line is one that can be used at all: a real month, one of the user's accounts, and an amount.
+    /// </summary>
+    /// <remarks>
+    /// Only what is wrong with the line itself. Whether its account and month can actually be recorded is settled
+    /// by the caller, since those lines are passed over rather than stopping the file.
+    /// </remarks>
     private static bool TryReadRow(SnapshotImport row,
         int rowNumber,
         IReadOnlyDictionary<string, FinanceAccount> accounts,
-        DateTime openWindow,
-        SnapshotSettings settings,
         List<SnapshotImportError> errors,
         out FinanceAccount account,
         out (ushort Year, ushort Month) period,
@@ -213,27 +254,10 @@ public class SnapshotImportService
             return false;
         }
 
-        if (new DateTime(year, month, 1) >= openWindow)
-        {
-            errors.Add(new SnapshotImportError(rowNumber,
-                $"{DateHelper.GetMonthDisplay(month)} {year} is recorded from Record Snapshot, not imported."));
-            return false;
-        }
-
-        // Closed accounts are left out of the file and stay out on the way back in
         if (!row.TryGetAccountId(out var accountId) || !accounts.TryGetValue(accountId, out account!))
         {
             errors.Add(new SnapshotImportError(rowNumber,
-                $"{row.AccountName ?? "That account"} is not one of your open accounts."));
-            return false;
-        }
-
-        // The template leaves these lines out, so one only arrives where a row was added by hand or the date
-        // opened was set after the file was generated
-        if (!AccountsService.IsAskedAbout(account, year, month, settings))
-        {
-            errors.Add(new SnapshotImportError(rowNumber,
-                $"{account.Name} was not open in {DateHelper.GetMonthDisplay(month)} {year}."));
+                $"{row.AccountName ?? "That account"} is not one of your accounts."));
             return false;
         }
 

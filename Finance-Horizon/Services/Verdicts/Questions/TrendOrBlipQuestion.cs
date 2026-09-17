@@ -1,4 +1,4 @@
-﻿using Finance_Horizon.Enums;
+﻿using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
@@ -25,28 +25,22 @@ public class TrendOrBlipQuestion : VerdictQuestion
         Blip
     }
 
-    private static readonly IReadOnlyList<string> Votes =
-    [
-        SignalIdDictionary.Direction,
-        SignalIdDictionary.SmoothedDirection,
-        SignalIdDictionary.MonthlyMovement
-    ];
-
     private static readonly IReadOnlyList<string> Caveats =
     [
         SignalIdDictionary.Steadiness,
         SignalIdDictionary.UnusualMonths
     ];
 
-    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Votes, Caveats)
-        with { Framing = DimensionFraming.Persistence };
+    // Framed over the same months the reading judges, so the sentence gives the reason the reading came to
+    private static readonly VerdictDimension Savings = QuestionDimensions.Savings(DimensionRole.Lead, Caveats)
+        with { Framing = DimensionFraming.Persistence, FramingMonths = RecentMonths };
 
     private static readonly VerdictDimension CurrentAccounts =
-        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Votes, Caveats)
-        with { Framing = DimensionFraming.Persistence };
+        QuestionDimensions.CurrentAccounts(DimensionRole.Lead, Caveats)
+        with { Framing = DimensionFraming.Persistence, FramingMonths = RecentMonths };
 
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Votes, Caveats)
-        with { Framing = DimensionFraming.Persistence };
+    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead, Caveats)
+        with { Framing = DimensionFraming.Persistence, FramingMonths = RecentMonths };
 
     private static readonly VerdictReading RealTrend = new("real-trend", "Real trend",
         "The recent change looks like a real trend.");
@@ -88,17 +82,11 @@ public class TrendOrBlipQuestion : VerdictQuestion
         };
     }
 
-    private static RecentChange ChangeOf(DimensionResult result)
+    // Settled by the same rule the sentence about each subject gives its reason from
+    private static RecentChange ChangeOf(DimensionResult result) => VerdictAnalysis.PersistenceOf(result, RecentMonths) switch
     {
-        var raw = ClearDirection(result, SignalIdDictionary.Direction, VerdictAnalysis.RecentHorizonMonths, RecentMonths);
-        if (raw is null or TrendDirection.Flat)
-            return RecentChange.None;
-
-        var survivesSmoothing = ClearDirection(result, SignalIdDictionary.SmoothedDirection, RecentMonths) == raw;
-        var monthsGoOtherWay = ClearDirection(result, SignalIdDictionary.MonthlyMovement, RecentMonths) is { } months
-                               && months != raw;
-        var carriedByOneMonth = StoodOutWithin(result, RecentMonths).Count > 0;
-
-        return survivesSmoothing && !monthsGoOtherWay && !carriedByOneMonth ? RecentChange.Trend : RecentChange.Blip;
-    }
+        RecentPersistence.NoChange => RecentChange.None,
+        RecentPersistence.Holds => RecentChange.Trend,
+        _ => RecentChange.Blip
+    };
 }

@@ -6,17 +6,26 @@
 @inject AccountLinkService AccountLinks
 @{
     ViewData.SetTitle("Know where you stand");
-    ViewData.SetDescription("Financial Horizon tracks your balances, debts and subscriptions month by month, then turns that history into summaries, charts and projections. No transaction tracking required.");
+    ViewData.SetDescription("Financial Horizon keeps a monthly record of your balances, credit cards and recurring " +
+                            "payments, and turns it into reports, projections and plain answers. No bank connection " +
+                            "required.");
 
-    // Marketing chrome rather than the app shell, signed in or not: this page is the front door,
-    // and it goes on being the front door for someone who already has an account.
+    // Marketing chrome rather than the app shell, signed in or not: this page is the front door and the about page,
+    // and it goes on being both for someone who already has an account.
     ViewData.SetSection(ViewSection.Public);
 
     var signedIn = User.Identity?.IsAuthenticated == true;
+
+    // The frame every mock-up sits in, so each reads as a screen from the application rather than as part of the page
+    const string mockFrame = "rounded-2xl border border-edge bg-canvas p-4 text-left elevation-3 sm:p-6";
 }
 
+@* Every mock-up below is drawn from the application's own components with made-up figures, rather than from live data
+   or screenshots. Each is decorative and hidden from assistive technology: the copy beside it says what it shows, and
+   nothing inside one is focusable. *@
+
 <section class="hero-section reveal reveal-rise">
-    <p class="hero-section__eyebrow">Personal finance, without the paperwork</p>
+    <p class="hero-section__eyebrow">Personal finance tracking</p>
 
     <h1 class="hero-section__title">
         Know where you stand,
@@ -24,9 +33,8 @@
     </h1>
 
     <p class="hero-section__lead">
-        Financial Horizon exists to answer one question: are you doing okay? It follows the shape of your
-        finances over time, what you hold, what you owe and what leaves your account each month, then
-        turns that into a picture clear enough to act on.
+        A monthly record of your balances, credit cards and recurring payments, turned into reports, projections and
+        plain answers about where your finances are heading.
     </p>
 
     <div class="hero-section__actions">
@@ -34,7 +42,7 @@
         {
             <a href="@AccountLinks.Dashboard" class="btn-hero">
                 <i class="bi bi-speedometer2" aria-hidden="true"></i>
-                Go to my account
+                Go to my dashboard
             </a>
         }
         else
@@ -49,54 +57,366 @@
             </a>
         }
     </div>
+
+    @* The Dashboard's direction tiles, as _DirectionTile draws them *@
+    <div class="@mockFrame mt-10 w-full" aria-hidden="true">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
+            <p class="m-0 text-xl font-semibold">Dashboard</p>
+            <span class="text-sm text-fg-muted">As at August 2026</span>
+        </div>
+
+        <div class="grid gap-4 md:grid-cols-3">
+            <div class="card">
+                <p class="m-0 text-sm text-fg-muted">Debit</p>
+                <p class="m-0 mt-1 flex items-center gap-2 text-xl font-semibold text-fg-muted">
+                    <i class="bi bi-arrow-right"></i>
+                    Steady
+                </p>
+                <p class="m-0 mt-1 text-sm text-fg-muted">Over the last 12 months</p>
+                <svg class="mt-3 h-8 w-full text-fg-muted" viewBox="0 0 100 32" preserveAspectRatio="none">
+                    <polyline points="0,16 9,14 18,18 27,15 36,17 45,13 55,17 64,15 73,18 82,14 91,16 100,15"
+                              fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                </svg>
+            </div>
+
+            <div class="card">
+                <p class="m-0 text-sm text-fg-muted">Savings</p>
+                <p class="m-0 mt-1 flex items-center gap-2 text-xl font-semibold text-success">
+                    <i class="bi bi-arrow-up-right"></i>
+                    Rising
+                </p>
+                <p class="m-0 mt-1 text-sm text-fg-muted">+£185.00 a month over the last 12 months</p>
+                <svg class="mt-3 h-8 w-full text-success" viewBox="0 0 100 32" preserveAspectRatio="none">
+                    <polyline points="0,28 9,26 18,27 27,23 36,21 45,22 55,17 64,14 73,15 82,10 91,7 100,4"
+                              fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                </svg>
+            </div>
+
+            <div class="card">
+                <p class="m-0 text-sm text-fg-muted">Credit</p>
+                <p class="m-0 mt-1 flex items-center gap-2 text-xl font-semibold text-success">
+                    <i class="bi bi-arrow-down-right"></i>
+                    Falling
+                </p>
+                <p class="m-0 mt-1 text-sm text-fg-muted">−£42.00 a month over the last 12 months</p>
+                <svg class="mt-3 h-8 w-full text-success" viewBox="0 0 100 32" preserveAspectRatio="none">
+                    <polyline points="0,6 9,8 18,7 27,11 36,13 45,12 55,17 64,19 73,18 82,23 91,25 100,27"
+                              fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div class="reveal">
+            <div class="section-heading">
+                <p class="section-heading__eyebrow">How it works</p>
+                <h2>One snapshot a month</h2>
+                <p class="section-heading__lead">
+                    No bank connections and no transaction imports. Once a month, record the balance of each account
+                    and the amount needed to clear each credit card. Over time, those figures show which way your
+                    finances are moving.
+                </p>
+            </div>
+
+            @* Divs with list roles: the design system's base styles indent every ul *@
+            <div class="flex flex-col gap-5" role="list">
+                <div class="flex gap-4" role="listitem">
+                    <span class="badge-hero tone-primary shrink-0 self-start">1</span>
+                    <div>
+                        <h3 class="m-0 text-lg">Add your accounts</h3>
+                        <p class="m-0 mt-1 text-fg-muted">
+                            Current accounts, savings accounts and credit cards, along with any recurring payments.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex gap-4" role="listitem">
+                    <span class="badge-hero tone-info shrink-0 self-start">2</span>
+                    <div>
+                        <h3 class="m-0 text-lg">Record each month</h3>
+                        <p class="m-0 mt-1 text-fg-muted">
+                            Enter the figures when your snapshot is due. A reminder email can be sent on the day.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex gap-4" role="listitem">
+                    <span class="badge-hero tone-tertiary shrink-0 self-start">3</span>
+                    <div>
+                        <h3 class="m-0 text-lg">Review the results</h3>
+                        <p class="m-0 mt-1 text-fg-muted">
+                            Reports, projections and verdicts update as each month is added.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Record Snapshot, one account at a time *@
+        <div class="@mockFrame reveal" aria-hidden="true">
+            <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-fg-muted">August 2026 · Account 2 of 4</p>
+            <p class="m-0 mt-1 text-2xl font-semibold">Record snapshot for Rainy day fund</p>
+            <p class="m-0 text-fg-muted">Savings</p>
+
+            <p class="mt-4 mb-4 flex items-start gap-2 text-sm text-fg-muted">
+                <i class="bi bi-info-circle"></i>
+                <span>You record your figures after payday.</span>
+            </p>
+
+            <div class="card">
+                <p class="form-label">Balance</p>
+                <div class="form-control">2,450.00</div>
+                <p class="form-text">What is in the account.</p>
+
+                <p class="form-label mt-4">Note</p>
+                <div class="form-control min-h-16 text-fg-muted">Birthday money added</div>
+
+                <div class="mt-6 flex flex-wrap items-center gap-2">
+                    <span class="btn btn-solid">
+                        Next
+                        <i class="bi bi-arrow-right"></i>
+                    </span>
+                    <span class="btn btn-soft">Skip for now</span>
+                </div>
+            </div>
+        </div>
+    </div>
 </section>
 
 <section class="section">
     <div class="section-heading center reveal">
-        <p class="section-heading__eyebrow">What it does</p>
-        <h2>Built around the things that actually move the needle</h2>
-        <p class="section-heading__lead">
-            Most money apps ask you to account for every purchase. This one does not. What matters over a
-            year is the balance you end each month on, the debt you are carrying, and the payments that
-            repeat whether you notice them or not.
-        </p>
+        <p class="section-heading__eyebrow">Inside Financial Horizon</p>
+        <h2>From monthly figures to the full picture</h2>
     </div>
 
+    <div class="flex flex-col gap-20 lg:gap-28">
+        <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div class="reveal">
+                <p class="section-heading__eyebrow m-0">Financial Verdicts</p>
+                <h3 class="mt-2 text-2xl">Plain answers, with the working shown</h3>
+                <p class="text-fg-muted">
+                    Questions such as whether savings are growing, whether credit use is under control, or whether you
+                    are better off than this time last year, each answered from your own figures. Every answer shows
+                    what it was based on, and where there is not yet enough to go on, it says so.
+                </p>
+            </div>
+
+            @* A question answered, as _Verdict draws it *@
+            <div class="@mockFrame reveal" aria-hidden="true">
+                <div class="card">
+                    <p class="m-0 text-sm text-fg-muted">As at August 2026</p>
+
+                    <div class="mt-1 flex flex-wrap items-center gap-3">
+                        <p class="m-0 text-xl font-semibold">Are my savings actually growing?</p>
+                        <span class="badge badge-soft tone-success">Growing steadily</span>
+                    </div>
+
+                    <p class="m-0 mt-3">
+                        Your savings are growing steadily, month after month. Your savings have grown by about £185.00
+                        a month over the last 12 months.
+                    </p>
+
+                    <span class="btn btn-soft mt-6">
+                        <i class="bi bi-list-check"></i>
+                        How this was reached
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div class="reveal lg:order-last">
+                <p class="section-heading__eyebrow m-0">Reports and projections</p>
+                <h3 class="mt-2 text-2xl">The detail behind the numbers</h3>
+                <p class="text-fg-muted">
+                    Account values over time, month-to-month movement, year-on-year comparisons and unusual months,
+                    with filters for date range and account. Projections estimate where each type of account is
+                    heading, and show what cancelling a recurring payment would change.
+                </p>
+            </div>
+
+            @* A projection report, drawn inline rather than by the charting library *@
+            <div class="@mockFrame reveal" aria-hidden="true">
+                <div class="card">
+                    <p class="m-0 text-lg font-semibold">Projected account value</p>
+                    <p class="m-0 text-sm text-fg-muted">
+                        Where is each kind of money heading if things carry on as they are?
+                    </p>
+
+                    <svg class="mt-4 h-44 w-full" viewBox="0 0 320 140" preserveAspectRatio="none">
+                        <g class="text-edge" stroke="currentColor" stroke-width="1">
+                            <line x1="0" y1="20" x2="320" y2="20" vector-effect="non-scaling-stroke"/>
+                            <line x1="0" y1="60" x2="320" y2="60" vector-effect="non-scaling-stroke"/>
+                            <line x1="0" y1="100" x2="320" y2="100" vector-effect="non-scaling-stroke"/>
+                            <line x1="0" y1="139" x2="320" y2="139" vector-effect="non-scaling-stroke"/>
+                        </g>
+
+                        <g class="text-tertiary-light">
+                            <polygon points="200,64 240,48 280,34 320,22 320,58 280,62 240,64" fill="currentColor"
+                                     fill-opacity="0.15"/>
+                            <polyline points="0,112 20,106 40,109 60,98 80,92 100,95 120,84 140,78 160,80 180,70 200,64"
+                                      fill="none" stroke="currentColor" stroke-width="2.5"
+                                      vector-effect="non-scaling-stroke"/>
+                            <polyline points="200,64 240,56 280,48 320,40" fill="none" stroke="currentColor"
+                                      stroke-width="2.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
+                        </g>
+
+                        <line class="text-fg-subtle" x1="200" y1="0" x2="200" y2="140" stroke="currentColor"
+                              stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+                    </svg>
+
+                    <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-fg-muted">
+                        <span class="flex items-center gap-2">
+                            <span class="inline-block h-0.5 w-5 bg-tertiary-light"></span>
+                            Savings
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="inline-block w-5 border-t-2 border-dashed border-tertiary-light"></span>
+                            Projected
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="inline-block h-3 w-5 rounded-sm bg-tertiary-light/15"></span>
+                            Likely range
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div class="reveal">
+                <p class="section-heading__eyebrow m-0">Recurring payments</p>
+                <h3 class="mt-2 text-2xl">Every commitment, and what it has cost</h3>
+                <p class="text-fg-muted">
+                    Subscriptions, memberships and other regular payments in one list. Every price change is kept, so
+                    increases are easy to spot and their cost over time shows in the reports.
+                </p>
+            </div>
+
+            @* A payment's rates, as the Recurring Payments page lists them *@
+            <div class="@mockFrame reveal" aria-hidden="true">
+                <div class="card">
+                    <p class="m-0 text-lg font-semibold">Streaming service</p>
+                    <p class="m-0 mb-4 text-sm text-fg-muted">Monthly · Everyday account</p>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                            <tr>
+                                <th>Amount</th>
+                                <th>From</th>
+                                <th>To</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <td>
+                                    £12.99
+                                    <span class="badge badge-soft ml-2">Current</span>
+                                </td>
+                                <td>01/03/2026</td>
+                                <td>Forever</td>
+                            </tr>
+                            <tr>
+                                <td>£10.99</td>
+                                <td>01/02/2025</td>
+                                <td>28/02/2026</td>
+                            </tr>
+                            <tr>
+                                <td>£8.99</td>
+                                <td>01/06/2023</td>
+                                <td>31/01/2025</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            <div class="reveal lg:order-last">
+                <p class="section-heading__eyebrow m-0">History</p>
+                <h3 class="mt-2 text-2xl">A complete record, month by month</h3>
+                <p class="text-fg-muted">
+                    Every recorded month in one ledger, with any gaps marked. A missed month can be filled in at any
+                    time, earlier history can be imported from a spreadsheet, and a copy of everything recorded can be
+                    downloaded whenever it is needed.
+                </p>
+            </div>
+
+            @* History's month strip, as the ledger draws it *@
+            <div class="@mockFrame reveal" aria-hidden="true">
+                <p class="m-0 mb-4 text-center text-2xl font-semibold tracking-tight tabular-nums">2026</p>
+
+                <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    @foreach (var (name, icon, colour, recorded) in new[]
+                    {
+                        ("Mar", "bi bi-check-circle-fill", "text-success", "4 of 4"),
+                        ("Apr", "bi bi-check-circle-fill", "text-success", "4 of 4"),
+                        ("May", "bi bi-x-circle-fill", "text-danger", "0 of 4"),
+                        ("Jun", "bi bi-check-circle-fill", "text-success", "4 of 4"),
+                        ("Jul", "bi bi-exclamation-circle-fill", "text-warning", "3 of 4"),
+                        ("Aug", "bi bi-check-circle-fill", "text-success", "4 of 4")
+                    })
+                    {
+                        <div class="flex flex-col items-center gap-1 rounded-lg border border-edge bg-surface px-2 py-3 text-center">
+                            <i class="@icon @colour text-lg"></i>
+                            <span class="text-sm font-medium">@name</span>
+                            <span class="text-xs text-fg-muted">@recorded</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="mt-5 flex flex-wrap items-center gap-3 border-b border-edge pb-3">
+                    <p class="m-0 text-xl font-semibold">May 2026</p>
+                    <span class="badge badge-soft tone-danger">
+                        <i class="bi bi-x-circle-fill"></i>
+                        Not recorded
+                    </span>
+                    <span class="btn btn-soft btn-sm ml-auto">
+                        <i class="bi bi-pencil-square"></i>
+                        Fill in May
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
     <div class="feature-grid reveal-stagger">
         <article class="feature reveal tone-primary" style="--i: 0">
             <span class="feature__icon">
-                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                <i class="bi bi-grid-1x2" aria-hidden="true"></i>
             </span>
-            <h3 class="feature__title">Subscriptions you can actually see</h3>
+            <h3 class="feature__title">A dashboard arranged your way</h3>
             <p class="feature__text">
-                Recurring payments are easy to sign up for and easy to forget, and they grow quietly.
-                Keep every one in a single list, with what it costs today and what it cost before, so
-                nothing renews at a price you never agreed to and nothing keeps billing you for something
-                you stopped using months ago.
+                Choose which reports and verdicts appear on the dashboard, and how they are laid out.
             </p>
         </article>
 
         <article class="feature reveal tone-info" style="--i: 1">
             <span class="feature__icon">
-                <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                <i class="bi bi-calendar-event" aria-hidden="true"></i>
             </span>
-            <h3 class="feature__title">One snapshot a month</h3>
+            <h3 class="feature__title">A snapshot day that fits your pay</h3>
             <p class="feature__text">
-                Once a month, record your account balances and what it would take to clear your credit
-                cards. That is the only routine the app asks of you. There is nothing to import, no
-                receipts to file, and no transactions to sort into categories.
+                Set the day of the month, which month it counts towards, and whether figures are recorded before or
+                after payday.
             </p>
         </article>
 
         <article class="feature reveal tone-tertiary" style="--i: 2">
             <span class="feature__icon">
-                <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+                <i class="bi bi-envelope" aria-hidden="true"></i>
             </span>
-            <h3 class="feature__title">A view of where it is heading</h3>
+            <h3 class="feature__title">Reminders when it is due</h3>
             <p class="feature__text">
-                Every snapshot adds to your history, and the history is where the value is. Summaries,
-                charts and projections show whether your position is improving, holding steady or
-                slipping, well before that becomes obvious from a single balance.
+                An optional email on your snapshot day, with a link straight to the month being recorded.
             </p>
         </article>
     </div>
@@ -104,37 +424,103 @@
 
 <section class="section">
     <div class="section-heading center reveal">
-        <p class="section-heading__eyebrow">How it works</p>
-        <h2>Set up once, then a few minutes a month</h2>
+        <p class="section-heading__eyebrow">In short</p>
+        <h2>What Financial Horizon is, and is not</h2>
     </div>
 
-    <div class="grid-auto reveal-stagger" style="--col-min: 17rem">
-        <div class="card reveal" style="--i: 0">
-            <span class="badge-hero tone-primary">Step one</span>
-            <h3>Add your accounts and subscriptions</h3>
-            <p>
-                List the accounts you want to follow and the payments that repeat. You do this once,
-                then adjust it whenever something changes.
-            </p>
+    <div class="grid gap-6 md:grid-cols-2 reveal-stagger">
+        <div class="card card-accent tone-success reveal" style="--i: 0">
+            <h3 class="mt-0 mb-4 text-lg">It is</h3>
+
+            <div class="flex flex-col gap-3" role="list">
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-check-circle-fill mt-0.5 text-success" aria-hidden="true"></i>
+                    A monthly record of your balances, credit cards and recurring payments
+                </p>
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-check-circle-fill mt-0.5 text-success" aria-hidden="true"></i>
+                    Reports, projections and verdicts worked out entirely from that record
+                </p>
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-check-circle-fill mt-0.5 text-success" aria-hidden="true"></i>
+                    A way to see whether your finances are improving, holding steady or slipping
+                </p>
+            </div>
         </div>
 
-        <div class="card reveal" style="--i: 1">
-            <span class="badge-hero tone-info">Step two</span>
-            <h3>Take a snapshot each month</h3>
-            <p>
-                Enter your balances and card payments. It takes a couple of minutes, and it is the
-                only thing you need to remember to do.
-            </p>
-        </div>
+        <div class="card card-accent tone-secondary reveal" style="--i: 1">
+            <h3 class="mt-0 mb-4 text-lg">It is not</h3>
 
-        <div class="card reveal" style="--i: 2">
-            <span class="badge-hero tone-tertiary">Step three</span>
-            <h3>Watch the picture build</h3>
-            <p>
-                After a few months the trends appear on their own, and the reports start answering the
-                question you actually care about.
-            </p>
+            <div class="flex flex-col gap-3" role="list">
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-x-circle mt-0.5 text-fg-muted" aria-hidden="true"></i>
+                    Connected to your bank. It never sees your transactions or your bank login
+                </p>
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-x-circle mt-0.5 text-fg-muted" aria-hidden="true"></i>
+                    A budgeting app or spending tracker
+                </p>
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-x-circle mt-0.5 text-fg-muted" aria-hidden="true"></i>
+                    Able to move money or make payments
+                </p>
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-x-circle mt-0.5 text-fg-muted" aria-hidden="true"></i>
+                    Financial advice
+                </p>
+                <p class="m-0 flex items-start gap-3" role="listitem">
+                    <i class="bi bi-x-circle mt-0.5 text-fg-muted" aria-hidden="true"></i>
+                    Paid for by advertising or by selling your data
+                </p>
+            </div>
         </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading center reveal">
+        <p class="section-heading__eyebrow">Questions</p>
+        <h2>Frequently asked</h2>
+    </div>
+
+    <div class="accordion reveal">
+        <details class="accordion-item">
+            <summary>Does it work with any bank?</summary>
+            <p class="m-0">
+                Yes. Nothing connects to a bank, so any current account, savings account or credit card can be tracked
+                by entering its figures.
+            </p>
+        </details>
+
+        <details class="accordion-item">
+            <summary>What happens if a month is missed?</summary>
+            <p class="m-0">Nothing is lost. The month is marked in History and can be filled in at any time.</p>
+        </details>
+
+        <details class="accordion-item">
+            <summary>Can earlier history be added?</summary>
+            <p class="m-0">
+                Yes. Import History builds a spreadsheet for the months chosen, with every account already listed. Fill
+                in the figures and upload it.
+            </p>
+        </details>
+
+        <details class="accordion-item">
+            <summary>How long before the reports are useful?</summary>
+            <p class="m-0">
+                Reports take shape after a few months. Verdicts and projections need more history, and each one says
+                when there is not yet enough to go on.
+            </p>
+        </details>
+
+        <details class="accordion-item">
+            <summary>How is my data used?</summary>
+            <p class="m-0">
+                Only to provide Financial Horizon. It is never sold or used for marketing. Monthly figures can be
+                downloaded or erased from Manage History, and the <a asp-page="/Privacy">Privacy Policy</a> covers the
+                rest.
+            </p>
+        </details>
     </div>
 </section>
 
@@ -145,7 +531,7 @@
         <div>
             <h2 class="cta__title">Start with this month</h2>
             <p class="cta__text">
-                Add what you have, take your first snapshot, and let the history do the rest.
+                @(signedIn ? "Record this month's snapshot to keep your history up to date." : "Sign up, it's free.")
             </p>
         </div>
 
@@ -153,7 +539,7 @@
         {
             <a href="@AccountLinks.Dashboard" class="btn btn-light">
                 <i class="bi bi-speedometer2" aria-hidden="true"></i>
-                Go to my account
+                Go to my dashboard
             </a>
         }
         else

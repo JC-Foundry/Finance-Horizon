@@ -127,6 +127,9 @@
 :root {
     --app-rail-width: 15rem;
     --app-topbar-height: 3.5rem;
+
+    /* Where anything a page pins sits: below the top bar and, from desktop widths, below the snapshot prompt too. */
+    --app-pinned-top: var(--app-topbar-height);
 }
 
 .app-shell {
@@ -282,6 +285,14 @@
 /* ---- Desktop ---------------------------------------------------------- */
 
 @media (min-width: 64rem) {
+    /* The snapshot prompt is pinned from here up, so a page's own pinned
+       content moves down beneath it. Its text wraps, so site.js measures it;
+       with no prompt on the page the measure is never set and counts as
+       nothing. */
+    :root {
+        --app-pinned-top: calc(var(--app-topbar-height) + var(--app-snapshot-prompt-height, 0px));
+    }
+
     /* Both levels of navigation are on screen, so the panel is unreachable
        and its trigger is meaningless. */
     .app-topbar__burger {

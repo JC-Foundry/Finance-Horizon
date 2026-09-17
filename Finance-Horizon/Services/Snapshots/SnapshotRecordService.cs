@@ -55,6 +55,26 @@ public class SnapshotRecordService
             : await GetHistoricalRun(sessionKey);
 
     /// <summary>
+    /// What the snapshot prompt asks for: the open window, while any of its accounts still needs a snapshot. Null where
+    /// there is nothing to ask for, because every account is recorded or there are no accounts to record.
+    /// </summary>
+    /// <remarks>
+    /// Read on every application page, so it goes no further than the open window's cached entries and the settings.
+    /// </remarks>
+    public async Task<SnapshotPrompt?> GetPrompt()
+    {
+        var settings = await _settings.GetSnapshotSettings();
+        var run = await GetCurrentRun(settings);
+
+        if (!run.HasAccounts || run.IsComplete)
+            return null;
+
+        // The window closes as the next snapshot day begins, so the day before is the last it can be recorded on
+        return new SnapshotPrompt(run.Period, run.RecordedCount, run.Entries.Count,
+            DateHelper.GetNextWindowOpening(settings).AddDays(-1));
+    }
+
+    /// <summary>
     /// Starts filling in an earlier month.
     /// </summary>
     /// <returns>The session key the snapshot pages carry, or null with the reason added to model state.</returns>
@@ -89,10 +109,10 @@ public class SnapshotRecordService
     #region Private Methods
 
     private async Task<SnapshotRun> GetCurrentRun()
-    {
-        var settings = await _settings.GetSnapshotSettings();
-        return new SnapshotRun(DateHelper.GetSnapshotPeriod(settings), await _recordCache.GetSnapshotRecords(), null);
-    }
+        => await GetCurrentRun(await _settings.GetSnapshotSettings());
+
+    private async Task<SnapshotRun> GetCurrentRun(SnapshotSettings settings)
+        => new(DateHelper.GetSnapshotPeriod(settings), await _recordCache.GetSnapshotRecords(), null);
 
     //Worked out afresh on every use rather than cached, so accounts added or closed and snapshots recorded
     //elsewhere all show straight away. Only used while filling in the past, so the everyday recorder never pays for it.

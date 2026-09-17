@@ -1,0 +1,58 @@
+@using Finance_Horizon.Helpers
+@using Finance_Horizon.Services.Snapshots
+@inject SnapshotRecordService Recorder
+@{
+    // Worked out here rather than passed in, so the layouts only decide where the prompt goes and never what it says
+    var prompt = await Recorder.GetPrompt();
+}
+
+@* The prompt for the open window, on every application page but the snapshot pages it leads to. Absent once every
+   account is recorded, and never dismissible: while it is here, the month is still to record. *@
+@if (prompt is not null)
+{
+    var month = prompt.Period.ToString("MMMM");
+    var monthAndYear = prompt.Period.ToString("MMMM yyyy");
+    var openUntil = $"Open until {prompt.LastDay:d MMMM}.";
+
+    @* Pinned beneath the top bar from desktop widths, where there is height to spare. On a phone it would hold a third
+       of the screen, so it scrolls away there. The page colour around the card covers what scrolls behind it, and the
+       negative margin cancels the padding above while it sits in place. data-snapshot-prompt is what site.js measures,
+       so anything a page pins itself sits below it. *@
+    <section class="-mt-3 mb-2 bg-canvas pt-3 pb-4 lg:sticky lg:top-[var(--app-topbar-height)] lg:z-25"
+             aria-label="Snapshot due" data-snapshot-prompt>
+        <div class="card card-accent tone-primary flex flex-wrap items-center gap-x-5 gap-y-4">
+            <i class="bi bi-calendar-plus text-3xl text-(--t-l)" aria-hidden="true"></i>
+
+            @* Not a heading: it sits above the page's own title, which has to stay the first heading on the page. *@
+            <div class="min-w-0 flex-1 basis-64">
+                @if (prompt.IsStarted)
+                {
+                    <p class="m-0 text-lg font-semibold">Continue recording your @month snapshot</p>
+                    <p class="m-0 mt-1 text-sm text-fg-muted">
+                        @prompt.RecordedCount of @prompt.AccountCount accounts recorded for @monthAndYear. @openUntil
+                    </p>
+                }
+                else
+                {
+                    <p class="m-0 text-lg font-semibold">Time to record your @month snapshot</p>
+                    <p class="m-0 mt-1 text-sm text-fg-muted">
+                        None of your accounts have a snapshot for @monthAndYear yet. @openUntil
+                    </p>
+                }
+            </div>
+
+            <a class="btn btn-solid" asp-page="@NavHelper.SnapshotsIndexPage">
+                @if (prompt.IsStarted)
+                {
+                    @:Continue
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                }
+                else
+                {
+                    <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                    @:Record snapshot
+                }
+            </a>
+        </div>
+    </section>
+}

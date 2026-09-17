@@ -385,35 +385,39 @@ Held back by needing a window's worth of history before its first point.
 **Status: agreed.**
 
 The design doc's verdict made visible: whether each kind of money is rising, flat or falling. More a statement than a
-chart, and the first report built mainly from blocks other than charts. **Shown on the Dashboard only**, not as a page
-in Reports.
+chart, and the first report built mainly from blocks other than charts. Shown on the Dashboard and at the top of
+Financial Verdicts, not as a page in Reports.
+
+**A tile states the direction every verdict states for its type**, judged by the same votes from the same findings; see
+[One direction per subject](question-catalogue.md#one-direction-per-subject). It used to be a measurement of its own, one
+smoothed series judged over a year, and was labelled as such so it would not be mistaken for the considered answer. That
+did not stop it contradicting the cards beneath it: measured against real data it read savings as flat above answers
+that all said they were falling.
 
 ### A) Presentation
 
-- **Three tiles**, one each for savings, debit and credit. Each shows a direction (rising, flat or falling), the change
-  over the window, and *(proposed)* a small sparkline of the type's rolling average from report 8a.
+- **Three tiles**, one each for savings, debit and credit. Each shows a direction (rising, steady, falling, or no clear
+  direction), the headline figure and months the short answers quote, a line where the direction leaned on the recent
+  months or turned recently, and a small sparkline of the type's rolling average from report 8a.
 - **Colour follows good or bad news**, reversed for credit, as in report 3.
-- **No verdict sentence yet.** The tiles speak for themselves. A reading beneath them, such as the design doc's
-  "Building", may follow once it is clear which combinations deserve a name.
+- **No verdict sentence.** The tiles speak for themselves, and the answers beneath them say the rest.
 
 ### B) Grouping and filters
 
-- **None.** The Dashboard has nothing to configure, so the verdict takes no filters at all.
-- **A fixed window** for judging direction: **12 months**. Six until the Dashboard began carrying verdicts as well as
-  tiles, when a tile judging six months sat beside a verdict weighing a year and the two appeared to contradict each
-  other. A year is the same stretch a verdict's settled run reads.
-- **A tile says what it is**, in a line beneath its figure. It is one measurement of one smoothed series, where a
-  verdict weighs a dozen findings across four horizons, so the two can differ without either being wrong. Saying so is
-  what keeps a quick read from being mistaken for the considered one.
+- **None.** A tile takes no filters at all.
 - **No account filter.** The verdict is about all of someone's money, and excluding an account would weaken it.
-- **"Not enough history yet"** until there are enough monthly movements to judge by, around six.
+- **"Not enough history yet"** until there is enough to judge by.
 
 ### How a direction is judged
 
+*This was how a tile judged direction on its own. Tiles now take a verdict's result, whose rule is in
+[Question Catalogue](question-catalogue.md#from-findings-to-a-dimensions-result); the direction signals behind it still
+judge a single series as set out here.*
+
 - **On the rolling average** from report 8a, not the raw totals, so debit's swings with the pay cycle are smoothed
   first.
-- **Rising or falling only when the type moved further across the window than its usual monthly swing, widened by the
-  square root of the months, allows for.** Otherwise it is flat. The square root is how monthly wobble builds up, as
+- **Rising or falling only when the type moved further across the window than half its usual monthly swing, widened by
+  the square root of the months, allows for.** Otherwise it is flat. The square root is how monthly wobble builds up, as
   it is when a projection's band is drawn: setting the average movement against a single month's swing instead asks
   the whole move to beat that swing once for every month, so the bar rises with the window and a real year-long drift
   reads as flat.
@@ -423,27 +427,27 @@ in Reports.
 - **The wobble is measured over the last 12 months**, never less, because a short window holds too few movements for a
   stable measure. The tile's window is now that same year, so the two coincide here; elsewhere, where a shorter window
   is judged, the baseline is still the full year behind it.
-- **One standard deviation is a starting point**, to be tuned against real data.
+- **Half a standard deviation**, a starting point to be tuned against real data. It was one, until cards owing £947 more
+  across a year and £491 more across three months both read as steady.
 
 Worked through:
 
 | Type | Monthly movements | Moved in all | Typical wobble | Has to beat | Direction |
 |---|---|---|---|---|---|
-| Savings | +£180, +£220, +£200 | +£600 | £40 | £69 | Rising: it moved far further than three months of wobble. |
-| Debit | +£300, −£250, +£100 | +£150 | £280 | £485 | Flat: the move is lost in the wobble. |
+| Savings | +£180, +£220, +£200 | +£600 | £40 | £35 | Rising: it moved far further than three months of wobble. |
+| Debit | +£300, −£250, +£100 | +£150 | £280 | £242 | Flat: the move is lost in the wobble. |
 
-Three months of wobble is the swing widened by the square root of three, so £40 becomes £69 and £280 becomes £485.
+The line is half the swing, widened by the square root of three: £40 becomes £35 and £280 becomes £242.
 
 A steady saver reads as rising and a current account swinging with the pay cycle reads as flat, with nothing tuned by
 hand for either.
 
 Decisions, all agreed:
 
-1. **Flat means within one standard deviation of the type's monthly movements.**
-2. **Judged on the rolling average.**
-3. **No verdict sentence yet.**
-4. **No account filter.**
-5. **Dashboard only**, and so a fixed window rather than a choice of one.
+1. **The direction is the verdict's**, so a tile and the answers beside it can never disagree.
+2. **No verdict sentence.**
+3. **No account filter.**
+4. **No choice of window.**
 
 ### C) The question it answers
 

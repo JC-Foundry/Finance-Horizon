@@ -19,12 +19,22 @@ public enum ViewSection
     History,
     Settings,
 
-    /// <summary>An app page belonging to no section, such as recording a snapshot.</summary>
-    Other
+    /// <summary>
+    /// Recording a snapshot: the action behind the top bar's Record Snapshot button rather than one of its sections, so
+    /// it carries no rail.
+    /// </summary>
+    Snapshots
 }
 
 public static class ViewSectionExtensions
 {
     public static bool HasLeftSidebar(this ViewSection section)
         => section is ViewSection.Reports or ViewSection.History or ViewSection.Settings;
+
+    /// <summary>
+    /// Whether a page carries the snapshot prompt: every application page, but never a public one, and never the snapshot
+    /// pages the prompt leads to.
+    /// </summary>
+    public static bool ShowsSnapshotPrompt(this ViewSection section)
+        => section is not (ViewSection.Public or ViewSection.Snapshots);
 }

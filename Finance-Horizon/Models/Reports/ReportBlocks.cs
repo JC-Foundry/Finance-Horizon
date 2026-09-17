@@ -1,4 +1,4 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
 using Finance_Horizon.Models.InputModels;
 
 namespace Finance_Horizon.Models.Reports;

@@ -7,6 +7,8 @@
     ViewData.SetTitle("Import History");
     ViewData.SetDescription("Fill in months you never recorded, a spreadsheet at a time.");
     ViewData.SetSection(ViewSection.History);
+
+    string LineCount(int count) => count == 1 ? "1 line" : $"{count} lines";
 }
 
 <div class="page-header">
@@ -88,6 +90,7 @@
                 <li>Leave a line blank if you do not have that figure. It will be passed over.</li>
                 <li>Leave the other columns alone. They are how we know which account and month a line is for.</li>
                 <li>Save it as a CSV file.</li>
+                <li>A copy downloaded from Manage History can be sent back just as it is.</li>
             </ul>
         </div>
 
@@ -105,12 +108,36 @@
             </div>
         </form>
 
-        @if (Model.Result is { Skipped: > 0 } result)
+        @* Every reason a line was passed over, each said once with how many. None of them stops a file, so they sit
+           here rather than with what needs fixing. *@
+        @if (Model.Result is { } result && (result.Skipped > 0 || result.PassedOver.Total > 0))
         {
-            <p class="mt-4 mb-0 text-sm text-fg-subtle">
-                @result.Skipped @(result.Skipped == 1 ? "line was" : "lines were") passed over, either left
-                blank or already recorded.
-            </p>
+            var passedOver = result.PassedOver;
+
+            <div class="mt-4 text-sm text-fg-subtle">
+                <p class="mt-0 mb-2">Some lines were passed over:</p>
+                <ul class="mt-0 mb-0">
+                    @if (result.Skipped > 0)
+                    {
+                        <li>@LineCount(result.Skipped) left blank or already recorded</li>
+                    }
+                    @if (passedOver.ClosedAccounts > 0)
+                    {
+                        <li>@LineCount(passedOver.ClosedAccounts) for accounts you have closed</li>
+                    }
+                    @if (passedOver.FromOpenWindow > 0)
+                    {
+                        <li>
+                            @LineCount(passedOver.FromOpenWindow) for @Model.OpenWindow.ToString("MMMM yyyy") or
+                            later, which you record from Record Snapshot
+                        </li>
+                    }
+                    @if (passedOver.BeforeOpened > 0)
+                    {
+                        <li>@LineCount(passedOver.BeforeOpened) for months before an account was opened</li>
+                    }
+                </ul>
+            </div>
         }
     </section>
 </div>

@@ -8,8 +8,8 @@
     ViewData.SetTitle("Record Snapshot");
     ViewData.SetDescription("Record where one of your accounts stands.");
 
-    // Part of the Record Snapshot action rather than any section, like the overview it belongs to.
-    ViewData.SetSection(ViewSection.Other);
+    // Part of the Record Snapshot action rather than a top bar section, like the overview it belongs to.
+    ViewData.SetSection(ViewSection.Snapshots);
 
     var month = Model.Run?.Period.ToString("MMMM yyyy");
     var historical = Model.Run?.IsHistorical == true;

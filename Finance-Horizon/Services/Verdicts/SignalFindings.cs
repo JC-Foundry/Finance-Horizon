@@ -1,5 +1,5 @@
 using Finance_Horizon.Abstractions;
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Signals;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Services.Verdicts;
@@ -38,5 +38,15 @@ public class SignalFindings
             .Where(f => f.Subject == subject)
             .ToList()
             .AsReadOnly();
+    }
+
+    /// <summary>Several signals' findings about one subject, in the order the signals are given.</summary>
+    public async Task<IReadOnlyList<SignalFinding>> For(IEnumerable<string> signalIds, SignalSubject subject)
+    {
+        var findings = new List<SignalFinding>();
+        foreach (var signalId in signalIds)
+            findings.AddRange(await For(signalId, subject));
+
+        return findings.AsReadOnly();
     }
 }

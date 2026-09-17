@@ -1,5 +1,7 @@
 using FH.Data.Helpers;
 using FH.Data.Models;
+using Finance_Horizon.Extensions;
+using Finance_Horizon.Helpers;
 using JC.CAP.Models;
 using JC.CAP.Services;
 using JC.Communication.Email.Helpers;
@@ -33,14 +35,20 @@ public class SnapshotDueNotifier
 
     private readonly IServiceProvider _services;
     private readonly CapUserCache _members;
+    private readonly IConfiguration _config;
+    private readonly LinkGenerator _links;
     private readonly ILogger<SnapshotDueNotifier> _logger;
 
     public SnapshotDueNotifier(IServiceProvider services,
         CapUserCache members,
+        IConfiguration config,
+        LinkGenerator links,
         ILogger<SnapshotDueNotifier> logger)
     {
         _services = services;
         _members = members;
+        _config = config;
+        _links = links;
         _logger = logger;
     }
 
@@ -70,6 +78,12 @@ public class SnapshotDueNotifier
             return 0;
         }
 
+        // The same for everyone, so worked out once. Missing, the reminders still go, without the button.
+        var recordUrl = RecordSnapshotUrl();
+        if (recordUrl is null)
+            _logger.LogWarning("Snapshot reminders will have no button: {Key} is not configured as an absolute address.",
+                AppConfigurationExtensions.ApplicationUrlKey);
+
         var sent = 0;
         foreach (var member in members)
         {
@@ -78,7 +92,7 @@ public class SnapshotDueNotifier
             // One failure must not cost everyone behind it their reminder
             try
             {
-                if (await TrySend(member, today, cancellationToken))
+                if (await TrySend(member, today, recordUrl, cancellationToken))
                     sent++;
             }
             catch (Exception ex)
@@ -94,7 +108,28 @@ public class SnapshotDueNotifier
 
     #region Private Methods
 
-    private async Task<bool> TrySend(CapUser member, DateTime today, CancellationToken cancellationToken)
+    /// <summary>
+    /// Where the email's button leads: Record Snapshot, at the application's configured address. Null where no absolute
+    /// address is configured.
+    /// </summary>
+    /// <remarks>
+    /// From configuration rather than a request, since the job runs with no request to take an address from. The path is
+    /// generated rather than written out, so it follows the page's own route and the lowercase addresses. Someone not
+    /// signed in is taken to sign in and brought straight back.
+    /// </remarks>
+    private string? RecordSnapshotUrl()
+    {
+        var root = _config.ApplicationUrl();
+        if (root is null || !Uri.TryCreate(root, UriKind.Absolute, out _))
+            return null;
+
+        return _links.GetPathByPage(NavHelper.SnapshotsIndexPage) is { } path
+            ? $"{root.TrimEnd('/')}{path}"
+            : null;
+    }
+
+    private async Task<bool> TrySend(CapUser member, DateTime today, string? recordUrl,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(member.Email))
         {
@@ -120,7 +155,7 @@ public class SnapshotDueNotifier
         var period = DateHelper.GetSnapshotPeriod(
             new SnapshotSettings(settings.SnapshotDay, settings.OffsetSnapshotMonth), today);
 
-        var (html, plain) = BuildBody(period, member.DisplayName, settings.RecordAfterPayDay).Build();
+        var (html, plain) = BuildBody(period, member.DisplayName, settings.RecordAfterPayDay, recordUrl).Build();
 
         await scope.ServiceProvider.GetRequiredService<IEmailService>()
             .SendAsync([new EmailRecipient(member.Email!, member.DisplayName)],
@@ -132,7 +167,8 @@ public class SnapshotDueNotifier
     }
 
     // Built here rather than from a template, so the wording and the branding travel together
-    private static EmailBodyBuilder BuildBody(DateTime period, string? displayName, bool recordAfterPayDay)
+    private static EmailBodyBuilder BuildBody(DateTime period, string? displayName, bool recordAfterPayDay,
+        string? recordUrl)
     {
         var builder = EmailBodyBuilder.Create(Branding, period.ToString("MMMM yyyy"));
 
@@ -146,6 +182,11 @@ public class SnapshotDueNotifier
             : "You record your figures before payday, so use the balances as they stand before you are paid.");
 
         builder.Paragraph("It takes a minute, and it is the one thing everything else depends on.");
+
+        // Last, so it is the thing to do once the reminder has been read. The builder writes the address beneath the
+        // button as well, and as the whole link in the plain text version.
+        if (recordUrl is not null)
+            builder.Button($"Record your {period:MMMM} snapshot", recordUrl);
 
         return builder;
     }

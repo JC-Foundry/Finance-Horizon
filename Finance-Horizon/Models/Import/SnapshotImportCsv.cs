@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using CsvHelper;
 using CsvHelper.Configuration;
 
 namespace Finance_Horizon.Models.Import;
@@ -26,4 +28,29 @@ internal static class SnapshotImportCsv
         HeaderValidated = null,
         TrimOptions = TrimOptions.Trim
     };
+
+    /// <summary>Writes lines out as a file's text, header first.</summary>
+    /// <remarks>
+    /// Shared by the file to fill in and the copy of what is recorded, so the two can never drift apart in layout.
+    /// </remarks>
+    public static async Task<string> Write(IEnumerable<SnapshotImport> rows)
+    {
+        var writer = new StringWriter();
+
+        // The writer is closed before the text is read, because that is what flushes it
+        await using (var csv = new CsvWriter(writer, Writing))
+            await csv.WriteRecordsAsync(rows);
+
+        return writer.ToString();
+    }
+
+    /// <summary>A file's text as the bytes a download sends.</summary>
+    /// <remarks>
+    /// With a byte order mark, so a spreadsheet reads it as UTF-8 rather than guessing and mangling any accented
+    /// character in an account name.
+    /// </remarks>
+    public static byte[] ToDownload(string csv)
+        => Encoding.UTF8.GetPreamble()
+            .Concat(Encoding.UTF8.GetBytes(csv))
+            .ToArray();
 }

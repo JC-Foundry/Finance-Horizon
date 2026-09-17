@@ -1,5 +1,7 @@
 using System.Globalization;
+using CsvHelper.Configuration.Attributes;
 using FH.Data.Models;
+using FH.Data.Models.Snapshots;
 
 namespace Finance_Horizon.Models.Import;
 
@@ -11,12 +13,19 @@ namespace Finance_Horizon.Models.Import;
 /// stopping the file being read at all. Turning each into a value is the caller's job, through the methods
 /// below.
 /// <para>
-/// The application fills in everything but <see cref="Value"/> and <see cref="Note"/>, which are the only
-/// two a user types into.
+/// A file to fill in comes with everything but <see cref="Value"/> and <see cref="Note"/> filled in, which
+/// are the only two a user types into. A copy of what is recorded comes with all of them, in the same layout,
+/// so it can be imported as it is.
 /// </para>
 /// </remarks>
 public class SnapshotImport
 {
+    /// <summary>
+    /// How a recorded figure is written: two places, with no grouping or currency symbol.
+    /// </summary>
+    /// <remarks>Plain enough for a spreadsheet to read as a number, and for <see cref="TryGetValue"/> to read back.</remarks>
+    private const string ValueFormat = "0.00";
+
     public string? Year { get; set; }
     public string? Month { get; set; }
     public string? AccountId { get; set; }
@@ -45,10 +54,35 @@ public class SnapshotImport
         AccountName = account.Name;
     }
 
+    /// <summary>A line holding what was recorded, for a copy of it.</summary>
+    /// <param name="snapshot">A snapshot loaded with its account and its notes.</param>
+    /// <remarks>
+    /// A snapshot is recorded once, with at most one note, but nothing stops it holding more. Any there are share the
+    /// one cell, a line apart, and come back in as a single note.
+    /// </remarks>
+    public SnapshotImport(SnapshotBase snapshot)
+    {
+        Year = snapshot.SnapshotYear.ToString();
+        Month = snapshot.SnapshotMonth.ToString();
+        AccountId = snapshot.AccountId;
+        AccountName = snapshot.Account.Name;
+        Value = snapshot.Value.ToString(ValueFormat, CultureInfo.CurrentCulture);
+        Note = snapshot.Notes is { Count: > 0 } notes
+            ? string.Join(Environment.NewLine, notes.Select(n => n.Note))
+            : null;
+    }
+
     /// <summary>
     /// Whether the line was left blank, which is how "I do not have this figure" is said.
     /// </summary>
-    /// <remarks>Passed over without complaint. It is not an error, it is an answer.</remarks>
+    /// <remarks>
+    /// Passed over without complaint. It is not an error, it is an answer.
+    /// <para>
+    /// Ignored by the file, since CsvHelper maps read-only properties when writing and would otherwise add a column
+    /// nobody fills in.
+    /// </para>
+    /// </remarks>
+    [Ignore]
     public bool IsBlank => string.IsNullOrWhiteSpace(Value);
 
     public bool TryGetYear(out ushort year)
@@ -99,12 +133,21 @@ public record SnapshotImportTemplate(string Csv, int Rows, DateTime From, DateTi
     public bool IsEmpty => Rows == 0;
 }
 
+/// <summary>A copy of what has been recorded, laid out as an import file.</summary>
+/// <param name="Csv">The file's contents.</param>
+/// <param name="Rows">How many snapshots it holds. None means there was nothing recorded to copy.</param>
+public record SnapshotExport(string Csv, int Rows)
+{
+    public bool IsEmpty => Rows == 0;
+}
+
 /// <summary>What an import did, or what stopped it.</summary>
 /// <param name="Imported">Snapshots created.</param>
 /// <param name="Notes">Notes created alongside them.</param>
 /// <param name="Skipped">
 /// Lines passed over: left blank, or already recorded. Neither is a problem worth reporting as one.
 /// </param>
+/// <param name="PassedOver">Lines read without a problem that an import can never record, counted by why.</param>
 /// <param name="Errors">
 /// Lines that could not be used. Any at all and nothing is imported, so the file can be corrected and
 /// offered again whole.
@@ -113,9 +156,29 @@ public record SnapshotImportResult(
     int Imported,
     int Notes,
     int Skipped,
+    SnapshotImportPassedOver PassedOver,
     IReadOnlyList<SnapshotImportError> Errors)
 {
     public bool HasErrors => Errors.Count > 0;
+}
+
+/// <summary>
+/// Lines an import can never record, counted by why.
+/// </summary>
+/// <remarks>
+/// Counted rather than refused. Each is a fact about the account or the month rather than a mistake in the file, and a
+/// copy of what is recorded holds all three kinds: stopping the whole file for them would mean a copy could never be
+/// imported.
+/// </remarks>
+/// <param name="ClosedAccounts">
+/// Lines for an account that has been closed. Closing an account means forgetting it, so anything still wanted for one
+/// is recorded by hand.
+/// </param>
+/// <param name="FromOpenWindow">Lines for the month Record Snapshot is asking for, or later.</param>
+/// <param name="BeforeOpened">Lines for a month before the account was opened.</param>
+public record SnapshotImportPassedOver(int ClosedAccounts, int FromOpenWindow, int BeforeOpened)
+{
+    public int Total => ClosedAccounts + FromOpenWindow + BeforeOpened;
 }
 
 /// <summary>A line that could not be used, numbered as the spreadsheet numbers it.</summary>

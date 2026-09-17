@@ -1,4 +1,3 @@
-using CsvHelper;
 using FH.Data.Helpers;
 using FH.Data.Models;
 using FH.Data.Models.Snapshots;
@@ -93,7 +92,7 @@ public class SnapshotImportGeneration
                 .Select(a => new SnapshotImport(year, month, a)));
         }
 
-        return new SnapshotImportTemplate(await WriteCsv(rows), rows.Count, from, to);
+        return new SnapshotImportTemplate(await SnapshotImportCsv.Write(rows), rows.Count, from, to);
     }
 
     // Whole years rather than month by month: the query service reads a year at a time, and a range of a few
@@ -113,16 +112,5 @@ public class SnapshotImportGeneration
         }
 
         return recorded;
-    }
-
-    // The writer is closed before the text is read, because that is what flushes it
-    private static async Task<string> WriteCsv(IReadOnlyList<SnapshotImport> rows)
-    {
-        var writer = new StringWriter();
-
-        await using (var csv = new CsvWriter(writer, SnapshotImportCsv.Writing))
-            await csv.WriteRecordsAsync(rows);
-
-        return writer.ToString();
     }
 }

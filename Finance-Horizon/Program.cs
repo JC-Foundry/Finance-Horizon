@@ -7,6 +7,8 @@ using JC.SqlServer.Hangfire;
 using Finance_Horizon.Extensions;
 using Finance_Horizon.Services;
 using JC.CAP.Extensions;
+using JC.Communication.Email.Services;
+using JC.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,6 +53,22 @@ builder.Services.AddHangfireJob<SnapshotDueJob>(options =>
 
     // Cron in the application's own time zone, since a snapshot day is a calendar day where the
     // person is. UTC would send an hour early through British Summer Time.
+    options.TimeZone = TimeZoneInfo.Local;
+});
+
+// Housekeeping, overnight and half an hour apart so the two never compete for the database. Each clears records older
+// than the retention period set in PackageRegistration.
+builder.Services.AddHangfireJob<AuditCleanupJob>(options =>
+{
+    options.Cron = "0 3 * * *";
+    options.JobId = nameof(AuditCleanupJob);
+    options.TimeZone = TimeZoneInfo.Local;
+});
+
+builder.Services.AddHangfireJob<EmailLogCleanupJob>(options =>
+{
+    options.Cron = "30 3 * * *";
+    options.JobId = nameof(EmailLogCleanupJob);
     options.TimeZone = TimeZoneInfo.Local;
 });
 

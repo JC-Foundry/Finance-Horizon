@@ -21,6 +21,9 @@ public static class ServiceRegistration
         
         services.AddScoped<AppSettingsService>();
 
+        // The privacy policy and terms of service, read from the static file root
+        services.AddScoped<PolicyDocumentService>();
+
         // Snapshot reminders: the notifier does the work, the job is what a runner schedules.
         services.AddScoped<SnapshotDueNotifier>();
         services.AddScoped<SnapshotDueJob>();
@@ -34,9 +37,10 @@ public static class ServiceRegistration
         services.AddScoped<SnapshotRecordService>();
         services.AddScoped<SnapshotLedgerService>();
 
-        // Building the file someone fills in, and reading it back
+        // Building the file someone fills in, reading it back, and copying out what is recorded in the same layout
         services.AddScoped<SnapshotImportGeneration>();
         services.AddScoped<SnapshotImportService>();
+        services.AddScoped<SnapshotExportService>();
 
         // What reports are built from. Scoped like the record cache, for the same reason.
         services.AddScoped<PositionsCache>();

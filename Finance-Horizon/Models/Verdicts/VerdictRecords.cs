@@ -1,4 +1,6 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 
 namespace Finance_Horizon.Models.Verdicts;
 
@@ -90,9 +92,42 @@ public sealed record DimensionResult(
     /// <summary>How many months the long run reached back over, or null where none was read.</summary>
     public int? LongRunMonths { get; init; }
 
+    /// <summary>
+    /// Whether the direction was only reached by leaning on the recent months, the year behind them pulling several ways.
+    /// </summary>
+    /// <remarks>
+    /// Never confident, and always said, so a result the evidence did not settle on its own cannot read as though it had.
+    /// </remarks>
+    public bool LeansOnRecent { get; init; }
+
     /// <summary>Whether the dimension reached a direction, a recent change included.</summary>
     public bool HasDirection => Outcome is DimensionOutcome.Rising or DimensionOutcome.Flat or DimensionOutcome.Falling;
 }
+
+/// <summary>The figure a dimension's direction is described by, wherever it is described.</summary>
+/// <param name="PerMonth">
+/// The average monthly movement pointing the dimension's way, signed. Null where the dimension holds steady, or no finding
+/// pointing its way carries a monthly figure.
+/// </param>
+/// <param name="Months">The stretch of months the direction is read over.</param>
+public sealed record DirectionHeadline(decimal? PerMonth, int Months);
+
+/// <summary>A dimension's last few months set against the year behind them.</summary>
+/// <param name="Change">How the two stretches compare.</param>
+/// <param name="Sentiment">Whether that is good news: momentum improving is good, and weakening is bad.</param>
+/// <param name="Recent">Which way the recent months went, or null where that could not be read.</param>
+/// <param name="Longer">Which way the year went, or null where that could not be read.</param>
+/// <param name="RecentPerMonth">
+/// The recent months' average monthly movement, signed. Null where they held steady, or no figure points their way.
+/// </param>
+/// <param name="LongerPerMonth">The year's average monthly movement, on the same terms.</param>
+public sealed record DimensionMomentum(
+    MomentumChange Change,
+    VerdictSentiment Sentiment,
+    TrendDirection? Recent,
+    TrendDirection? Longer,
+    decimal? RecentPerMonth,
+    decimal? LongerPerMonth);
 
 /// <summary>Every dimension's result, looked up by the dimension a question declared.</summary>
 public sealed record DimensionResults(IReadOnlyList<DimensionResult> All)

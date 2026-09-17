@@ -1,4 +1,6 @@
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
+using Finance_Horizon.Enums.Signals;
+using Finance_Horizon.Enums.Verdicts;
 using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 
@@ -15,15 +17,8 @@ namespace Finance_Horizon.Services.Verdicts.Questions;
 public class CreditRelianceQuestion : VerdictQuestion
 {
     // Without a card there is nothing to be relying on
-    private static readonly VerdictDimension Cards = QuestionDimensions.Cards(DimensionRole.Lead,
-        [
-            SignalIdDictionary.PeriodComparison,
-            SignalIdDictionary.SameMonthsLastYear,
-            SignalIdDictionary.Direction,
-            SignalIdDictionary.SmoothedDirection,
-            SignalIdDictionary.MonthlyMovement,
-            SignalIdDictionary.ProjectedDirection
-        ]) with { IsRequired = true };
+    private static readonly VerdictDimension Cards =
+        QuestionDimensions.Cards(DimensionRole.Lead) with { IsRequired = true };
 
     private static readonly VerdictReading MoreReliant = new("more-reliant", "More reliant",
         "You are becoming more reliant on credit: what you owe on cards has been rising month after month.")
@@ -74,13 +69,19 @@ public class CreditRelianceQuestion : VerdictQuestion
         var noHigherThanLastYear = ClearConclusion(cards, SignalIdDictionary.SameMonthsLastYear,
             VerdictAnalysis.RecentHorizonMonths) is SignalConclusion.AboutTheSame or SignalConclusion.Lower;
 
-        return (cards.Outcome, cards.RecentDirection) switch
+        // Reliance is a rise through the longer stretch. A rise the result only reached by leaning on the recent months is
+        // a recent rise, which may yet be the time of year.
+        var structural = !cards.LeansOnRecent;
+        var risingRecently = cards.RecentDirection == TrendDirection.Rising
+                             || (cards.LeansOnRecent && cards.Outcome == DimensionOutcome.Rising);
+
+        return (cards.Outcome, risingRecently) switch
         {
-            (DimensionOutcome.Rising, _) when mostMonthsRose == true => MoreReliant,
-            (DimensionOutcome.Rising, _) when mostMonthsRose == false => OwingMoreUnevenly,
-            (DimensionOutcome.Rising, _) => OwingMore,
-            (_, TrendDirection.Rising) when noHigherThanLastYear => UpForTheTimeOfYear,
-            (_, TrendDirection.Rising) => RecentlyRising,
+            (DimensionOutcome.Rising, _) when structural && mostMonthsRose == true => MoreReliant,
+            (DimensionOutcome.Rising, _) when structural && mostMonthsRose == false => OwingMoreUnevenly,
+            (DimensionOutcome.Rising, _) when structural => OwingMore,
+            (_, true) when noHigherThanLastYear => UpForTheTimeOfYear,
+            (_, true) => RecentlyRising,
             (DimensionOutcome.Falling, _) => LessReliant,
             (DimensionOutcome.Flat, _) => NotMoreReliant,
             _ => null

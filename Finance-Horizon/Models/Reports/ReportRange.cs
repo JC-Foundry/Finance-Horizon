@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using Finance_Horizon.Enums;
+using Finance_Horizon.Enums.Reports;
 
 namespace Finance_Horizon.Models.Reports;
 

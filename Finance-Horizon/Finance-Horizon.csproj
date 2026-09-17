@@ -17,6 +17,8 @@
       <PackageReference Include="JC.BackgroundJobs" Version="7.1.0" />
       <PackageReference Include="JC.CAP" Version="7.1.5" />
       <PackageReference Include="JC.Communication.Web" Version="7.1.0" />
+      <PackageReference Include="JC.Content" Version="7.1.0" />
+      <PackageReference Include="JC.FileStorage" Version="7.1.0" />
       <PackageReference Include="JC.MySql" Version="7.1.0" />
       <PackageReference Include="JC.SqlServer.Hangfire" Version="7.1.0" />
       <PackageReference Include="JC.Web" Version="7.1.0" />

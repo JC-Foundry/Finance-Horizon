@@ -1,6 +1,8 @@
 using FH.Data.Helpers;
 using Finance_Horizon.Models;
+using Finance_Horizon.Models.Import;
 using Finance_Horizon.Services.Snapshots;
+using Finance_Horizon.Services.Snapshots.Import;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -17,6 +19,10 @@ namespace Finance_Horizon.Pages.History;
 /// Correcting a single figure belongs in the ledger rather than here. This page is for a user who wants a
 /// month, a year or an account gone.
 /// </para>
+/// <para>
+/// A copy of what is recorded can be downloaded first, in the layout Import History takes, so erasing need not
+/// be the end of it.
+/// </para>
 /// </remarks>
 public class ManageModel : PageModel
 {
@@ -24,10 +30,13 @@ public class ManageModel : PageModel
     public const string ErasePhrase = "ERASE";
 
     private readonly SnapshotLedgerService _ledger;
+    private readonly SnapshotExportService _export;
 
-    public ManageModel(SnapshotLedgerService ledger)
+    public ManageModel(SnapshotLedgerService ledger,
+        SnapshotExportService export)
     {
         _ledger = ledger;
+        _export = export;
     }
 
     public SnapshotInventory Inventory { get; private set; } = SnapshotInventory.Empty;
@@ -70,6 +79,28 @@ public class ManageModel : PageModel
     {
         var forAccount = await DescribeAccountAsync(accountId);
         return Cleared(await _ledger.TryClearAllSnapshots(accountId), "everything", forAccount, accountId);
+    }
+
+    /// <summary>
+    /// Downloads a copy of everything recorded, for the account chosen or for every account.
+    /// </summary>
+    /// <remarks>
+    /// A download leaves the page where it was, so only an empty copy comes back to the page, to say there was
+    /// nothing to copy rather than handing over a file with nothing in it.
+    /// </remarks>
+    public async Task<IActionResult> OnPostExportAsync(string? accountId)
+    {
+        var export = await _export.GetExport(accountId);
+
+        if (export.IsEmpty)
+        {
+            StatusMessage = $"There is nothing recorded{await DescribeAccountAsync(accountId)} to download.";
+            return RedirectToPage(new { accountId });
+        }
+
+        var name = $"financial-horizon-history-copy-{DateTime.Now:yyyy-MM-dd}.csv";
+
+        return File(SnapshotImportCsv.ToDownload(export.Csv), SnapshotImportCsv.ContentType, name);
     }
 
     /// <summary>

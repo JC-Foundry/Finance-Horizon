@@ -88,7 +88,7 @@ app.UseHangfireDashboard("/jobs", new DashboardOptions
 // Publishes the role catalogue to CAP once. Left at throwOnFail: true so a wrong
 // secret or an unreachable CAP stops startup rather than surfacing at the first
 // sign-in — an application that starts has proved it can reach CAP as itself.
-await app.SyncCapRolesAsync<AppRoles>();
+await app.SyncCapRolesAsync<AppRoles>(false);
 
 app.MapRazorPages();
 

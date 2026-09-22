@@ -54,8 +54,18 @@ public class PanelCatalogue
         => All.FirstOrDefault(e => e.Kind == kind
                                    && string.Equals(e.TargetId, targetId, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>What a stored panel shows, or null where its target no longer resolves.</summary>
-    public PanelEntry? Find(DashboardPanel panel) => Find(panel.Kind, panel.TargetId);
+    /// <summary>
+    /// What a stored panel shows, or null where its target no longer resolves.
+    /// </summary>
+    /// <remarks>
+    /// A trend panel always resolves. It was stored with no id at all before the rows had one, and an id naming a row
+    /// that has since gone would resolve to nothing, so both read as the direction row rather than leaving the panel
+    /// out of the layout with nothing said about why.
+    /// </remarks>
+    public PanelEntry? Find(DashboardPanel panel)
+        => panel.Kind == PanelKind.Trend
+            ? Find(PanelKind.Trend, TrendRows.For(panel.TargetId).Id)
+            : Find(panel.Kind, panel.TargetId);
 
     /// <summary>
     /// What a posted <see cref="PanelEntry.Token"/> names, or null where it names nothing.
@@ -71,11 +81,11 @@ public class PanelCatalogue
 
     private IReadOnlyList<PanelEntry> Build()
     {
-        var entries = new List<PanelEntry>
-        {
-            new(PanelKind.Trend, null, "Which way things are heading",
-                "Is each kind of money rising, flat or falling?", "bi bi-speedometer2", PanelSpan.Auto, null)
-        };
+        // Each row is its own panel, so one can sit at the top of a dashboard and another further down, or be left off
+        var entries = TrendRows.All
+            .Select(row => new PanelEntry(PanelKind.Trend, row.Id, row.Title, row.Question, row.Icon, PanelSpan.Auto,
+                NavHelper.VerdictsPage))
+            .ToList();
 
         entries.AddRange(_reports.Catalogue.Select(definition =>
             new PanelEntry(PanelKind.Report, definition.Id, definition.Title, definition.Question, definition.Icon,

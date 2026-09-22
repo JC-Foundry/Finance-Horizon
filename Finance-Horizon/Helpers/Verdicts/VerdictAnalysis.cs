@@ -119,10 +119,19 @@ public static class VerdictAnalysis
             .AsReadOnly();
 
         var usedSet = new HashSet<SignalFinding>(used, ReferenceEqualityComparer.Instance);
+
+        // A dimension about the long run is decided by its long run findings. Holding a signal that reads five years
+        // back from deciding would leave the settled run empty, so such a dimension could only ever answer that there
+        // was not enough to say, however much was recorded. The rule stands everywhere else: a comparison reaching back
+        // three years still never settles a question about where things are heading now.
+        var readsLongRun = dimension.Measure is DimensionMeasure.Drift or DimensionMeasure.Settledness;
+
         var settled = Tally.Of(
-            votes.Where(f => f.HorizonMonths > RecentHorizonMonths && f.HorizonMonths <= SettledHorizonMonths), usedSet);
+            votes.Where(f => f.HorizonMonths > RecentHorizonMonths
+                             && (readsLongRun || f.HorizonMonths <= SettledHorizonMonths)), usedSet);
         var recent = Tally.Of(votes.Where(f => f.HorizonMonths <= RecentHorizonMonths), usedSet);
-        var longRun = Tally.Of(votes.Where(f => f.HorizonMonths > SettledHorizonMonths), usedSet);
+        var longRun = Tally.Of(
+            votes.Where(f => !readsLongRun && f.HorizonMonths > SettledHorizonMonths), usedSet);
 
         var voted = settled.Voting.Concat(recent.Voting).Concat(longRun.Voting).ToList().AsReadOnly();
 
@@ -180,11 +189,40 @@ public static class VerdictAnalysis
     /// </summary>
     public static TrendDirection DirectionOf(SignalConclusion conclusion) => conclusion switch
     {
-        SignalConclusion.Rising or SignalConclusion.Higher or SignalConclusion.SwingingMore => TrendDirection.Rising,
-        SignalConclusion.Flat or SignalConclusion.AboutTheSame or SignalConclusion.AsSteady => TrendDirection.Flat,
-        SignalConclusion.Falling or SignalConclusion.Lower or SignalConclusion.Steadier => TrendDirection.Falling,
+        SignalConclusion.Rising or SignalConclusion.Higher or SignalConclusion.SwingingMore
+            or SignalConclusion.DriftingUp or SignalConclusion.SteppedUp or SignalConclusion.AlwaysBelowZero
+            => TrendDirection.Rising,
+        SignalConclusion.Flat or SignalConclusion.AboutTheSame or SignalConclusion.AsSteady
+            or SignalConclusion.NoDrift or SignalConclusion.NoStep or SignalConclusion.SometimesBelowZero
+            => TrendDirection.Flat,
+        SignalConclusion.Falling or SignalConclusion.Lower or SignalConclusion.Steadier
+            or SignalConclusion.DriftingDown or SignalConclusion.SteppedDown or SignalConclusion.NeverBelowZero
+            => TrendDirection.Falling,
         _ => throw new ArgumentOutOfRangeException(nameof(conclusion), conclusion, "Not a conclusion that points a way.")
     };
+
+    /// <summary>
+    /// Whether what a dimension came to is good news for it, bad news, or neither.
+    /// </summary>
+    /// <remarks>
+    /// A dimension declares what counts as good news, and anything else is bad: savings falling is a loss whichever
+    /// question asked.
+    /// <para>
+    /// Holding one level is the exception, and only where that is what is being judged. A level that did not move is
+    /// neither welcome nor unwelcome, because the money did not go anywhere. A level that <i>did</i> move is judged the
+    /// way any movement is, so fifteen hundred pounds more in savings reads as good news whatever shape the move took.
+    /// </para>
+    /// </remarks>
+    public static bool? SentimentOf(DimensionResult result)
+    {
+        if (DirectionOf(result.Outcome) is not { } direction)
+            return null;
+
+        if (result.Dimension.Measure == DimensionMeasure.Settledness && direction == TrendDirection.Flat)
+            return null;
+
+        return result.Dimension.GoodNews.Contains(direction);
+    }
 
     /// <summary>The direction a dimension came to, or null where it came to none.</summary>
     public static TrendDirection? DirectionOf(DimensionOutcome outcome) => outcome switch
@@ -345,12 +383,17 @@ public static class VerdictAnalysis
     private static int RankOf(DimensionResult result, TrendDirection direction)
         => direction == TrendDirection.Flat ? 0 : result.Dimension.GoodNews.Contains(direction) ? 1 : -1;
 
-    // Direction and comparison signals vote on which way a subject is heading, and steadiness on how much it swings. A
-    // signal with no weight never votes.
+    // Direction and comparison signals vote on which way a subject is heading, steadiness on how much it swings, drift
+    // on whether it has crept one way across years, and level on where it stands. A signal with no weight never votes.
     private static bool CanVote(SignalDefinition signal, DimensionMeasure measure)
         => signal.Weight != SignalWeight.None && measure switch
         {
             DimensionMeasure.Steadiness => signal.Kind == SignalKind.Steadiness,
+            // A step is not a creep, which is the whole premise of measuring drift, so it never votes on one. A question
+            // wanting both reads the step alongside, where it can still turn one reading into another.
+            DimensionMeasure.Drift => signal.Kind == SignalKind.Drift,
+            DimensionMeasure.Settledness => signal.Kind == SignalKind.SharpChange,
+            DimensionMeasure.Level => signal.Kind == SignalKind.Level,
             _ => signal.Kind is SignalKind.Direction or SignalKind.Comparison
         };
 

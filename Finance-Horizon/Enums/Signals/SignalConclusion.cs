@@ -23,7 +23,19 @@ public enum SignalConclusion
     SwingingMore,
 
     NoUnusualMonths,
-    SomeUnusualMonths
+    SomeUnusualMonths,
+
+    DriftingUp,
+    NoDrift,
+    DriftingDown,
+
+    SteppedUp,
+    NoStep,
+    SteppedDown,
+
+    AlwaysBelowZero,
+    SometimesBelowZero,
+    NeverBelowZero
 }
 
 public static class SignalConclusionExtensions
@@ -42,6 +54,13 @@ public static class SignalConclusionExtensions
             => kind == SignalKind.Steadiness,
         SignalConclusion.NoUnusualMonths or SignalConclusion.SomeUnusualMonths
             => kind == SignalKind.UnusualMonths,
+        SignalConclusion.DriftingUp or SignalConclusion.NoDrift or SignalConclusion.DriftingDown
+            => kind == SignalKind.Drift,
+        SignalConclusion.SteppedUp or SignalConclusion.NoStep or SignalConclusion.SteppedDown
+            => kind == SignalKind.SharpChange,
+        SignalConclusion.AlwaysBelowZero or SignalConclusion.SometimesBelowZero
+            or SignalConclusion.NeverBelowZero
+            => kind == SignalKind.Level,
         _ => false
     };
 }

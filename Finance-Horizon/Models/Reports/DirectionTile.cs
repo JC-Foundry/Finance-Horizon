@@ -1,5 +1,5 @@
 using FH.Data.Enums;
-using Finance_Horizon.Enums.Verdicts;
+using Finance_Horizon.Helpers.Verdicts;
 using Finance_Horizon.Models.Verdicts;
 using JC.Core.Extensions;
 
@@ -15,13 +15,14 @@ public sealed record DirectionTile(AccountType Type, DimensionResult Result, IRe
     public string Title => Type.ToDisplayName();
 
     /// <summary>
-    /// Whether the direction is good news: a rise is, for every type but credit, where it is more owed. Null where
-    /// nothing is heading anywhere, or no direction was reached.
+    /// Whether what the tile states is good news, from what its dimension declares. Null where no direction was
+    /// reached.
     /// </summary>
-    public bool? IsGoodNews => Result.Outcome switch
-    {
-        DimensionOutcome.Rising => !Type.IsCredit(),
-        DimensionOutcome.Falling => Type.IsCredit(),
-        _ => null
-    };
+    /// <remarks>
+    /// Taken from the dimension rather than from the account type, because what counts as good news depends on what is
+    /// being measured as well as on whose money it is. A rise is good for savings where it means growing and bad where
+    /// it means below zero every month, and for a level that held, flat is the good news rather than the absence of
+    /// any.
+    /// </remarks>
+    public bool? IsGoodNews => VerdictAnalysis.SentimentOf(Result);
 }

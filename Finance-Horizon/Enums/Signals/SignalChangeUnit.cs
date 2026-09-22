@@ -10,5 +10,8 @@ public enum SignalChangeUnit
     BetweenAverages,
 
     /// <summary>The whole horizon, such as where a projection ends up against where it starts.</summary>
-    OverHorizon
+    OverHorizon,
+
+    /// <summary>A year, such as how fast a figure is creeping across several of them.</summary>
+    PerYear
 }

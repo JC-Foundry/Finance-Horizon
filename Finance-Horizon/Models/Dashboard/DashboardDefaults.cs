@@ -1,4 +1,5 @@
 using FH.Data.Models;
+using Finance_Horizon.Models.Reports;
 using Finance_Horizon.Models.Verdicts;
 
 namespace Finance_Horizon.Models.Dashboard;
@@ -19,7 +20,7 @@ public static class DashboardDefaults
 {
     public static IReadOnlyList<DashboardPanel> Panels(string ownerId) =>
     [
-        Panel(ownerId, row: 0, column: 0, PanelKind.Trend, null),
+        Panel(ownerId, row: 0, column: 0, PanelKind.Trend, ReportIdDictionary.TrendDirection),
         Panel(ownerId, row: 1, column: 0, PanelKind.Verdict, QuestionIdDictionary.WealthAccumulating),
         Panel(ownerId, row: 1, column: 1, PanelKind.Verdict, QuestionIdDictionary.SavingsGrowing)
     ];

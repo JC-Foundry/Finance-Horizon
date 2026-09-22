@@ -34,4 +34,13 @@ public static class SignalIdDictionary
 
     /// <summary>Months that moved out of the ordinary.</summary>
     public const string UnusualMonths = "unusual-months";
+
+    /// <summary>Whether the years consistently point one way, however small each month's move.</summary>
+    public const string LongTermDrift = "long-term-drift";
+
+    /// <summary>A move to a new level that the figure then keeps.</summary>
+    public const string SharpChange = "sharp-change";
+
+    /// <summary>How much of the time current accounts sat below zero.</summary>
+    public const string Overdrawn = "overdrawn";
 }

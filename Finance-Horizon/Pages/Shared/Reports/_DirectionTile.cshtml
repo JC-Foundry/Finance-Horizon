@@ -14,14 +14,22 @@
     // The direction as an icon and a colour. The colours are whole class names: a utility named in C# would never reach
     // the stylesheet, since the Tailwind build does not scan it.
     private static (string Icon, string Colour) Describe(DirectionTile tile)
-        => tile.Result.Outcome switch
+    {
+        // A level that held is what a settledness reading is for, so it is an answer rather than the absence of one,
+        // and it is coloured and marked as such. Steady means something quieter everywhere else.
+        var held = tile.Result.Dimension.Measure == DimensionMeasure.Settledness;
+
+        return tile.Result.Outcome switch
         {
             DimensionOutcome.Rising => ("bi bi-arrow-up-right", ColourOf(tile.IsGoodNews)),
             DimensionOutcome.Falling => ("bi bi-arrow-down-right", ColourOf(tile.IsGoodNews)),
-            DimensionOutcome.Flat => ("bi bi-arrow-right", "text-fg-muted"),
+            DimensionOutcome.Flat => held
+                ? ("bi bi-check2", ColourOf(tile.IsGoodNews))
+                : ("bi bi-arrow-right", "text-fg-muted"),
             DimensionOutcome.Mixed => ("bi bi-arrow-left-right", "text-fg-muted"),
             _ => ("bi bi-hourglass", "text-fg-muted")
         };
+    }
 
     private static string ColourOf(bool? isGoodNews) => isGoodNews switch
     {

@@ -28,17 +28,18 @@ public class VerdictsModel : PageModel
     public IReadOnlyList<VerdictAnswer> Answers { get; private set; } = [];
 
     /// <summary>
-    /// A direction for each type the user has open accounts of, as the Dashboard shows them.
+    /// Three readings of each type the user has open accounts of, as the Dashboard shows them.
     /// </summary>
     /// <remarks>
-    /// The same tiles as the Dashboard, so the page opens on where each kind of money is heading before it answers
-    /// anything about it. They are a trend rather than a verdict, which is why they come from the trend service.
+    /// The same rows the Dashboard draws, so the page opens on where each kind of money stands before it answers
+    /// anything about it: which way it is heading, what the years look like, and whether it has held one level. They
+    /// are a trend rather than a verdict, which is why they come from the trend service.
     /// </remarks>
-    public IReadOnlyList<DirectionTile> Tiles { get; private set; } = [];
+    public IReadOnlyList<TrendRow> Rows { get; private set; } = [];
 
     public async Task OnGetAsync()
     {
-        Tiles = await _trend.GetTiles();
+        Rows = await _trend.GetRows();
         Answers = await _verdicts.AnswerAll();
     }
 }

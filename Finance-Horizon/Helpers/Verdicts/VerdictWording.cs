@@ -38,21 +38,50 @@ public static class VerdictWording
     public static string? DimensionSentence(DimensionResult result)
     {
         var subject = SubjectOf(result.Dimension.Subject);
-        var bySwing = result.Dimension.Measure == DimensionMeasure.Steadiness;
+        var measure = result.Dimension.Measure;
 
         return result.Outcome switch
         {
             DimensionOutcome.Absent => null,
+            // A long run reading says why in its own words. What stops it is almost never how much was recorded but
+            // where the level moved, and telling someone with six years of records that there is not enough recorded is
+            // both wrong and the opposite of what they need to hear.
+            DimensionOutcome.NotEnoughToSay when measure is DimensionMeasure.Drift or DimensionMeasure.Settledness =>
+                $"{Capitalise(NotEnoughReason(result)).TrimEnd('.')}.",
             DimensionOutcome.NotEnoughToSay =>
-                $"There is not enough recorded yet to say {WhatCouldNotBeSaid(subject, bySwing)}: " +
+                $"There is not enough recorded yet to say {WhatCouldNotBeSaid(subject, measure)}: " +
                 $"{Uncapitalise(NotEnoughReason(result))}.",
-            DimensionOutcome.Mixed => bySwing
-                ? $"{Capitalise(subject.Phrase)} {subject.Show} no clear change in how much {subject.TheySwing}."
-                : $"{Capitalise(subject.Phrase)} {subject.Show} no clear direction" +
-                  $"{MixedQualifier(result, subject)}.",
-            _ => $"{Capitalise(bySwing ? SwingClause(result, subject) : FramedClause(result, subject))}."
+            DimensionOutcome.Mixed => $"{Capitalise(MixedClause(result, subject, measure))}.",
+            _ => $"{Capitalise(ClauseFor(result, subject, measure))}."
         };
     }
+
+    // How a dimension that reached a result reads, which the measure decides. Only a dimension judged on which way its
+    // subject is heading has a framing, since the others each read one signal and have only one thing to say about it.
+    private static string ClauseFor(DimensionResult result, Subject subject, DimensionMeasure measure)
+        => measure switch
+        {
+            DimensionMeasure.Steadiness => SwingClause(result, subject),
+            DimensionMeasure.Drift => DriftClause(result, subject),
+            DimensionMeasure.Settledness => SettledClause(result, subject),
+            DimensionMeasure.Level => LevelClause(result, subject),
+            _ => FramedClause(result, subject)
+        };
+
+    // What can still be said where the findings carried nothing between them
+    private static string MixedClause(DimensionResult result, Subject subject, DimensionMeasure measure)
+        => measure switch
+        {
+            DimensionMeasure.Steadiness =>
+                $"{subject.Phrase} {subject.Show} no clear change in how much {subject.TheySwing}",
+            DimensionMeasure.Drift =>
+                $"{subject.Phrase} {subject.Show} no clear direction across the years",
+            DimensionMeasure.Settledness =>
+                $"it is not clear whether {subject.Phrase} {subject.Have} held one level",
+            DimensionMeasure.Level =>
+                $"it is not clear how often {subject.Phrase} {subject.Have} been below zero",
+            _ => $"{subject.Phrase} {subject.Show} no clear direction{MixedQualifier(result, subject)}"
+        };
 
     /// <summary>
     /// What can still be said about a subject whose findings carried no direction between them.
@@ -223,9 +252,77 @@ public static class VerdictWording
         return $"Months that stood out: {ListOf(months)}";
     }
 
-    private static string WhatCouldNotBeSaid(Subject subject, bool bySwing) => bySwing
-        ? $"whether {subject.Phrase} {subject.Are} steadier than {subject.TheyWere}"
-        : $"which way {subject.Phrase} {subject.Are} heading";
+    private static string WhatCouldNotBeSaid(Subject subject, DimensionMeasure measure) => measure switch
+    {
+        DimensionMeasure.Steadiness => $"whether {subject.Phrase} {subject.Are} steadier than {subject.TheyWere}",
+        DimensionMeasure.Drift => $"which way {subject.Phrase} {subject.Have} gone across the years",
+        DimensionMeasure.Settledness => $"whether {subject.Phrase} {subject.Have} held one level",
+        DimensionMeasure.Level => $"how often {subject.Phrase} {subject.Have} been below zero",
+        _ => $"which way {subject.Phrase} {subject.Are} heading"
+    };
+
+    // How a dimension judged on the long run reads: a creep too small for any single month to show
+    private static string DriftClause(DimensionResult result, Subject subject)
+    {
+        var confident = result.Confidence == ConfidenceLevel.Confident;
+        var perYear = YearlyFigureOf(result);
+        var amount = perYear is { } figure ? $", by about {Math.Abs(figure):C} a year" : string.Empty;
+
+        return VerdictAnalysis.DirectionOf(result.Outcome) switch
+        {
+            TrendDirection.Rising => confident
+                ? $"{subject.Phrase} {subject.Have} crept up across the years{amount}"
+                : $"{subject.Phrase} {subject.Appear} to have crept up across the years{amount}",
+            TrendDirection.Falling => confident
+                ? $"{subject.Phrase} {subject.Have} crept down across the years{amount}"
+                : $"{subject.Phrase} {subject.Appear} to have crept down across the years{amount}",
+            _ => $"{subject.Phrase} {subject.Have} not crept either way across the years"
+        };
+    }
+
+    // How a dimension judged on whether the ground moved reads, naming the month it moved
+    private static string SettledClause(DimensionResult result, Subject subject)
+    {
+        var step = result.Used
+            .Where(f => f.Signal.Id == SignalIdDictionary.SharpChange && f.IsConclusive)
+            .SelectMany(f => f.FlaggedMonths)
+            .MaxBy(f => Math.Abs(f.Change));
+
+        var when = step is null
+            ? string.Empty
+            : $" around {step.Month.ToString(ReportTooltips.MonthFormat)}, by about {Math.Abs(step.Change):C},";
+
+        return VerdictAnalysis.DirectionOf(result.Outcome) switch
+        {
+            TrendDirection.Rising => $"{subject.Phrase} moved up to a new level{when} and stayed there",
+            TrendDirection.Falling => $"{subject.Phrase} moved down to a new level{when} and stayed there",
+            _ => $"{subject.Phrase} {subject.Have} held one level across the years"
+        };
+    }
+
+    // How a dimension judged on where its subject stands reads, as how often rather than how far
+    private static string LevelClause(DimensionResult result, Subject subject)
+    {
+        var below = result.Used
+            .Where(f => f.Signal.Id == SignalIdDictionary.Overdrawn && f.IsConclusive)
+            .MaxBy(f => f.HorizonMonths);
+
+        var months = below is null ? string.Empty : $" of the last {below.HorizonMonths} months";
+
+        return VerdictAnalysis.DirectionOf(result.Outcome) switch
+        {
+            TrendDirection.Rising => $"{subject.Phrase} {subject.Have} been below zero in every one{months}",
+            TrendDirection.Flat => $"{subject.Phrase} dip below zero in some{months}",
+            _ => $"{subject.Phrase} {subject.Have} stayed above zero throughout"
+        };
+    }
+
+    // The figure behind a long run result, which is measured across a year rather than across a month
+    private static decimal? YearlyFigureOf(DimensionResult result)
+        => result.Used
+            .Where(f => f.Change is { Unit: SignalChangeUnit.PerYear })
+            .OrderByDescending(f => f.HorizonMonths)
+            .FirstOrDefault()?.Change?.Amount;
 
     // How a dimension that reached a direction reads, confident or not, with a figure where one plainly fits
     private static string DirectionClause(DimensionResult result, Subject subject)
@@ -440,10 +537,12 @@ public static class VerdictWording
     /// The design system tone a result is shown in: success where its direction is good news for the question, danger
     /// where it is not, and secondary where it has no direction.
     /// </summary>
-    public static string ToneOf(DimensionResult result)
-        => VerdictAnalysis.DirectionOf(result.Outcome) is { } direction
-            ? result.Dimension.GoodNews.Contains(direction) ? "success" : "danger"
-            : "secondary";
+    public static string ToneOf(DimensionResult result) => VerdictAnalysis.SentimentOf(result) switch
+    {
+        true => "success",
+        false => "danger",
+        _ => "secondary"
+    };
 
     /// <summary>What a finding concluded, in a word or two.</summary>
     public static string ConclusionOf(SignalConclusion conclusion) => conclusion switch
@@ -459,11 +558,31 @@ public static class VerdictWording
         SignalConclusion.SwingingMore => "Swinging more",
         SignalConclusion.NoUnusualMonths => "Nothing unusual",
         SignalConclusion.SomeUnusualMonths => "Some months stood out",
+        SignalConclusion.DriftingUp => "Creeping up",
+        SignalConclusion.NoDrift => "Not creeping",
+        SignalConclusion.DriftingDown => "Creeping down",
+        SignalConclusion.SteppedUp => "Stepped up",
+        SignalConclusion.NoStep => "No step",
+        SignalConclusion.SteppedDown => "Stepped down",
+        SignalConclusion.AlwaysBelowZero => "Below zero throughout",
+        SignalConclusion.SometimesBelowZero => "Below zero at times",
+        SignalConclusion.NeverBelowZero => "Never below zero",
         _ => "Not enough to say"
     };
 
-    /// <summary>How far back a finding looked.</summary>
-    public static string HorizonOf(SignalFinding finding) => $"Over {StretchOf(finding.HorizonMonths)}";
+    /// <summary>
+    /// How far back a finding looked, or, for a signal that reads the long run through an average, what it read it
+    /// through.
+    /// </summary>
+    /// <remarks>
+    /// A drift signal's horizon carries the size of the window it averages over rather than how far back it looks, since
+    /// that is what the framework shares its weight across. Saying "over the last 6 months" for a reading of five years
+    /// would be plainly wrong, so it says what it actually did.
+    /// </remarks>
+    public static string HorizonOf(SignalFinding finding)
+        => finding.Signal.Kind == SignalKind.Drift
+            ? $"Through a {finding.HorizonMonths} month average"
+            : $"Over {StretchOf(finding.HorizonMonths)}";
 
     /// <summary>A stretch of months as a reader would say it, such as "the last 12 months" or "the last 3 years".</summary>
     public static string StretchOf(int months)
@@ -522,12 +641,42 @@ public static class VerdictWording
         if (!result.HasDirection)
             return null;
 
+        // A tile takes its figure from what its measure actually read. Drift is measured across years and settledness
+        // at the month the level moved, so neither can borrow the monthly movement a direction tile quotes.
+        switch (result.Dimension.Measure)
+        {
+            case DimensionMeasure.Drift:
+                return YearlyFigureOf(result) is { } perYear
+                    ? $"{ReportTooltips.Signed(perYear)} a year over the last {DriftYears} years"
+                    : $"Over the last {DriftYears} years";
+
+            case DimensionMeasure.Settledness:
+                var step = result.Used
+                    .Where(f => f.Signal.Id == SignalIdDictionary.SharpChange && f.IsConclusive)
+                    .SelectMany(f => f.FlaggedMonths)
+                    .MaxBy(f => Math.Abs(f.Change));
+
+                return step is null
+                    ? $"Over the last {DriftYears} years"
+                    : $"{ReportTooltips.Signed(step.Change)} around {step.Month.ToString(ReportTooltips.MonthFormat)}";
+
+            case DimensionMeasure.Level:
+                var below = result.Used
+                    .Where(f => f.Signal.Id == SignalIdDictionary.Overdrawn && f.IsConclusive)
+                    .MaxBy(f => f.HorizonMonths);
+
+                return below is null ? null : $"Over the last {below.HorizonMonths} months";
+        }
+
         var headline = HeadlineOf(result);
 
         return headline.PerMonth is { } perMonth
             ? $"{ReportTooltips.Signed(perMonth)} a month over the last {headline.Months} months"
             : $"Over the last {headline.Months} months";
     }
+
+    /// <summary>How many years the long run readings look back over, which their tiles name.</summary>
+    private const int DriftYears = 5;
 
     /// <summary>
     /// What a tile says beneath its figure about how its direction was reached, or null where there is nothing to add.
@@ -599,6 +748,15 @@ public static class VerdictWording
         (DimensionMeasure.Steadiness, TrendDirection.Rising) => "Swinging more",
         (DimensionMeasure.Steadiness, TrendDirection.Falling) => "Steadier",
         (DimensionMeasure.Steadiness, _) => "As steady",
+        (DimensionMeasure.Drift, TrendDirection.Rising) => "Creeping up",
+        (DimensionMeasure.Drift, TrendDirection.Falling) => "Creeping down",
+        (DimensionMeasure.Drift, _) => "Not creeping",
+        (DimensionMeasure.Settledness, TrendDirection.Rising) => "Stepped up",
+        (DimensionMeasure.Settledness, TrendDirection.Falling) => "Stepped down",
+        (DimensionMeasure.Settledness, _) => "Settled",
+        (DimensionMeasure.Level, TrendDirection.Rising) => "Below zero throughout",
+        (DimensionMeasure.Level, TrendDirection.Falling) => "Never below zero",
+        (DimensionMeasure.Level, _) => "Below zero at times",
         (_, TrendDirection.Rising) => "Rising",
         (_, TrendDirection.Falling) => "Falling",
         _ => "Steady"

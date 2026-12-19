@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 env:
   PROJECT: Finance-Horizon/Finance-Horizon.csproj
@@ -41,7 +42,7 @@ jobs:
 
       - name: Restore NuGet packages
         env:
-          NuGetPackageSourceCredentials_foundry: Username=${{ vars.JC_PACKAGES_USERNAME }};Password=${{ secrets.JC_PACKAGES_READ }};ValidAuthenticationTypes=Basic
+          NuGetPackageSourceCredentials_foundry: Username=${{ github.actor }};Password=${{ github.token }};ValidAuthenticationTypes=Basic
         run: |
           dotnet restore "$PROJECT" \
             --configfile .github/nuget-ci.config
@@ -167,6 +168,7 @@ jobs:
 
     permissions:
       contents: read
+      packages: write
 
     outputs:
       image: ${{ steps.registry.outputs.image }}
@@ -181,8 +183,8 @@ jobs:
         id: registry
 
         env:
-          TOKEN: ${{ secrets.JC_PACKAGES_WRITE }}
-          USERNAME: ${{ vars.JC_PACKAGES_USERNAME }}
+          TOKEN: ${{ github.token }}
+          USERNAME: ${{ github.actor }}
 
         run: |
           set -euo pipefail

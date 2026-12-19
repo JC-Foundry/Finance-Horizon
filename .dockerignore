@@ -1,0 +1,12 @@
+**
+
+!publish/
+!publish/**
+
+publish/appsettings.Development.json
+publish/appsettings.Local.json
+publish/**/*.pfx
+publish/**/*.pem
+publish/**/*.key
+publish/**/secrets.json
+publish/**/.env

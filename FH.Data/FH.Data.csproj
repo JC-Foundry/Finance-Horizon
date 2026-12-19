@@ -1,16 +1,19 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net9.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="JC.Communication" Version="7.1.0" />
-      <!-- Migrations live alongside the context, and their model snapshot emits Pomelo's
+      <PackageReference Include="JC.Communication" Version="8.0.1" />
+      <!-- Migrations live alongside the context, and their model snapshot emits the MySQL provider's
            provider-specific annotations as typed values, so this project needs the provider. -->
-      <PackageReference Include="JC.MySql" Version="7.1.0" />
+      <PackageReference Include="JC.MySql" Version="8.0.1" />
+      <!-- Lifts MimeKit's transitive 10.0.0 (via JC.Communication) past known advisories. Drop once
+           JC.Communication ships a MailKit that brings a patched version itself. -->
+      <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
     </ItemGroup>
 
 </Project>

@@ -42,3 +42,32 @@ public sealed record CarriedFigure(string AccountName, DateTime Month, decimal V
 
 /// <summary>One month of a projection: where the figure is heading, and how far either way it could run.</summary>
 public sealed record ProjectedMonth(DateTime Month, decimal Value, decimal Low, decimal High);
+
+/// <summary>A move to a new level that the figure then kept.</summary>
+/// <param name="Month">The first month of the new level, which is where the figure stepped.</param>
+/// <param name="Change">How far it stepped, signed.</param>
+/// <param name="Before">What it averaged over the months before.</param>
+/// <param name="After">What it averaged from the step onwards.</param>
+public sealed record LevelStep(DateTime Month, decimal Change, decimal Before, decimal After);
+
+/// <summary>
+/// How consistently a series points one way: every month set against every earlier one.
+/// </summary>
+/// <param name="Up">Pairs where the later month sat above the earlier by more than the margin.</param>
+/// <param name="Down">Pairs where it sat below by more than the margin.</param>
+/// <param name="Pairs">Every pair read, those too close to call included.</param>
+public sealed record DriftAgreement(int Up, int Down, int Pairs)
+{
+    /// <summary>
+    /// How far one way the pairs point, from minus one to one, where nothing means they cancel out or hardly any were
+    /// decisive.
+    /// </summary>
+    /// <remarks>
+    /// Over every pair rather than the decisive ones alone. A figure going nowhere with forty-three pairs too close to
+    /// call and two that went up by chance would otherwise score a perfect creep upward.
+    /// </remarks>
+    public decimal Score => Pairs == 0 ? 0 : (decimal)(Up - Down) / Pairs;
+
+    /// <summary>The share of pairs that were decisive either way.</summary>
+    public decimal Decisive => Pairs == 0 ? 0 : (decimal)(Up + Down) / Pairs;
+}

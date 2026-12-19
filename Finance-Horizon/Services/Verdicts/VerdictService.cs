@@ -28,8 +28,8 @@ public class VerdictService
 
     /// <summary>One question answered, or null where no question has that id.</summary>
     /// <remarks>
-    /// For the dashboard, where a panel shows a single question. Answering all fifteen to show two would measure every
-    /// signal the other thirteen draw on.
+    /// For the dashboard, where a panel shows a single question. Answering the whole catalogue to show two would
+    /// measure every signal the rest of it draws on.
     /// </remarks>
     public async Task<VerdictAnswer?> Answer(string questionId)
     {

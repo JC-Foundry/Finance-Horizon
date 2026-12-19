@@ -35,4 +35,17 @@ public static class ReportIdDictionary
 
     /// <summary>Report 8e: where each type's total is heading over the coming months.</summary>
     public const string Projection = "projection";
+
+    /// <summary>Report 8b: which way each type is heading over the last few months, as tiles.</summary>
+    /// <remarks>
+    /// The three tile rows have ids like any other report, so a dashboard panel can name one, even though no builder
+    /// makes them and they appear on no report page.
+    /// </remarks>
+    public const string TrendDirection = "trend-direction";
+
+    /// <summary>Report 8f: whether each type has crept one way across the years, as tiles.</summary>
+    public const string TrendTrajectory = "trend-trajectory";
+
+    /// <summary>Report 8g: whether each type has held one level across the years, as tiles.</summary>
+    public const string TrendSettled = "trend-settled";
 }

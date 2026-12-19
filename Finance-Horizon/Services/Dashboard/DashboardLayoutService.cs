@@ -30,9 +30,6 @@ public class DashboardLayoutService
     private readonly TrendService _trend;
     private readonly IUserInfo _userInfo;
 
-    // The tiles are the same wherever they appear, so a layout holding two of them measures once
-    private IReadOnlyList<DirectionTile>? _tiles;
-
     public DashboardLayoutService(DashboardService dashboard,
         PanelCatalogue catalogue,
         ReportService reports,
@@ -111,7 +108,8 @@ public class DashboardLayoutService
             PanelKind.Verdict => await _verdicts.Answer(panel.TargetId!) is { } answer
                 ? view with { Verdict = answer }
                 : null,
-            PanelKind.Trend => view with { Tiles = _tiles ??= await _trend.GetTiles() },
+            // The service holds each row once measured, so a layout carrying two of them judges each only once
+            PanelKind.Trend => view with { Tiles = (await _trend.GetRow(entry.TargetId)).Tiles },
             _ => null
         };
     }

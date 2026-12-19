@@ -79,6 +79,14 @@ public static class ServiceRegistration
         services.AddScoped<ISignal, SteadinessSignal>();
         services.AddScoped<ISignal, UnusualMonthsSignal>();
 
+        // The long run: whether the years creep one way, and where the figure stepped to a level it then kept. Neither
+        // is measured until a question names it.
+        services.AddScoped<ISignal, LongTermDriftSignal>();
+        services.AddScoped<ISignal, SharpChangeSignal>();
+
+        // The first signal reading where a figure stands rather than which way it is heading
+        services.AddScoped<ISignal, OverdrawnSignal>();
+
         // Every question answers from the request's findings, each signal measured at most once, and the registered
         // questions are the question catalogue
         services.AddScoped<SignalFindings>();
@@ -97,6 +105,20 @@ public static class ServiceRegistration
         services.AddScoped<IVerdictQuestion, RecoveringFromSetbackQuestion>();
         services.AddScoped<IVerdictQuestion, OnCourseToImproveQuestion>();
         services.AddScoped<IVerdictQuestion, PictureChangingQuestion>();
+
+        // One reading of each type, which is what the trend tiles state: the direction over the last few months, the
+        // long run across five years, and whether the level held. Types are never mixed, so each is its own question.
+        services.AddScoped<IVerdictQuestion, CurrentAccountsDirectionQuestion>();
+        services.AddScoped<IVerdictQuestion, SavingsTrajectoryQuestion>();
+        services.AddScoped<IVerdictQuestion, CurrentAccountsTrajectoryQuestion>();
+        services.AddScoped<IVerdictQuestion, CardsTrajectoryQuestion>();
+        services.AddScoped<IVerdictQuestion, SavingsSettledQuestion>();
+        services.AddScoped<IVerdictQuestion, CurrentAccountsSettledQuestion>();
+        services.AddScoped<IVerdictQuestion, CardsSettledQuestion>();
+
+        // Where current accounts stand, rather than which way they are heading
+        services.AddScoped<IVerdictQuestion, ConsistentlyOverdrawnQuestion>();
+
         services.AddScoped<VerdictService>();
 
         // Sessions for filling in an earlier month have to outlive the request that starts them.

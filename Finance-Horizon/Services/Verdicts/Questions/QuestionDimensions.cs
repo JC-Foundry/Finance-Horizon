@@ -43,6 +43,15 @@ public static class QuestionDimensions
     /// <summary>The signals that decide which way what recurring payments cost is heading.</summary>
     public static IReadOnlyList<string> CommitmentVotes { get; } = [SignalIdDictionary.CommitmentCost];
 
+    /// <summary>The signal that decides whether a subject has crept one way across the years.</summary>
+    public static IReadOnlyList<string> DriftVotes { get; } = [SignalIdDictionary.LongTermDrift];
+
+    /// <summary>The signal that decides whether a subject held one level or moved to another.</summary>
+    public static IReadOnlyList<string> SettledVotes { get; } = [SignalIdDictionary.SharpChange];
+
+    /// <summary>The signal that decides how often a subject sat below zero.</summary>
+    public static IReadOnlyList<string> LevelVotes { get; } = [SignalIdDictionary.Overdrawn];
+
     public static VerdictDimension Savings(DimensionRole role, IReadOnlyList<string>? caveats = null)
         => new(NameOf(SignalSubject.Savings), SignalSubject.Savings, role, [TrendDirection.Rising], AccountVotes,
             caveats ?? []);
@@ -68,6 +77,69 @@ public static class QuestionDimensions
             AccountType.Credit => Cards(role, caveats),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not an account type a question can judge.")
         };
+
+    /// <summary>
+    /// A subject judged on whether it has crept one way across the years rather than on where it is heading now.
+    /// </summary>
+    /// <remarks>
+    /// Good news is the same as it is for a direction, since a creep upward in savings is welcome for exactly the
+    /// reasons a rise is. Only the stretch and the method differ.
+    /// </remarks>
+    public static VerdictDimension Drift(SignalSubject subject, DimensionRole role,
+        IReadOnlyList<string>? caveats = null)
+        => new(NameOf(subject), subject, role, GoodNewsFor(subject), DriftVotes, caveats ?? [])
+        {
+            Measure = DimensionMeasure.Drift
+        };
+
+    /// <summary>A subject judged on whether it held one level or moved to another.</summary>
+    /// <remarks>
+    /// A level that moved is judged the way any movement is: fifteen hundred pounds more in savings is good news
+    /// whatever shape the move took, and the same on a card is not. Holding one level is neither, and says so by being
+    /// in neither list: the money did not go anywhere, so there is nothing to welcome or regret.
+    /// </remarks>
+    public static VerdictDimension Settled(SignalSubject subject, DimensionRole role,
+        IReadOnlyList<string>? caveats = null)
+        => new(NameOf(subject), subject, role, MovementGoodNewsFor(subject), SettledVotes, caveats ?? [])
+        {
+            Measure = DimensionMeasure.Settledness
+        };
+
+    /// <summary>Current accounts judged on how often they sat below zero.</summary>
+    /// <remarks>
+    /// Current accounts only, since savings and what is owed on a card cannot be below zero. Never below zero reads as
+    /// falling, which is the good news.
+    /// </remarks>
+    public static VerdictDimension BelowZero(DimensionRole role, IReadOnlyList<string>? caveats = null)
+        => new(NameOf(SignalSubject.Debit), SignalSubject.Debit, role, [TrendDirection.Falling], LevelVotes,
+            caveats ?? [])
+        {
+            Measure = DimensionMeasure.Level
+        };
+
+    /// <summary>
+    /// Which way is good news for a subject where it has actually moved, holding still being neither.
+    /// </summary>
+    /// <remarks>
+    /// The same directions as <see cref="GoodNewsFor"/> without flat, for a measure where holding still is not an
+    /// outcome to be welcomed but the absence of one.
+    /// </remarks>
+    private static IReadOnlyList<TrendDirection> MovementGoodNewsFor(SignalSubject subject) => subject switch
+    {
+        SignalSubject.Credit or SignalSubject.RecurringPayments => [TrendDirection.Falling],
+        SignalSubject.Savings or SignalSubject.Debit => [TrendDirection.Rising],
+        _ => throw new ArgumentOutOfRangeException(nameof(subject), subject, "Not a subject a question can judge.")
+    };
+
+    /// <summary>What counts as good news for a subject, wherever it is judged on which way it has gone.</summary>
+    private static IReadOnlyList<TrendDirection> GoodNewsFor(SignalSubject subject) => subject switch
+    {
+        SignalSubject.Savings => [TrendDirection.Rising],
+        SignalSubject.Debit => [TrendDirection.Flat, TrendDirection.Rising],
+        SignalSubject.Credit => [TrendDirection.Flat, TrendDirection.Falling],
+        SignalSubject.RecurringPayments => [TrendDirection.Flat, TrendDirection.Falling],
+        _ => throw new ArgumentOutOfRangeException(nameof(subject), subject, "Not a subject a question can judge.")
+    };
 
     /// <summary>A subject judged on how much it swings rather than which way it is heading.</summary>
     public static VerdictDimension Steadiness(SignalSubject subject, DimensionRole role,

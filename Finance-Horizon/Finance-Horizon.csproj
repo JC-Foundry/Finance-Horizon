@@ -14,15 +14,14 @@
 
     <ItemGroup>
       <PackageReference Include="CsvHelper" Version="33.1.0" />
-      <PackageReference Include="JC.BackgroundJobs" Version="8.0.0" />
-      <PackageReference Include="JC.CAP" Version="8.0.0" />
-      <PackageReference Include="JC.Communication.Web" Version="8.0.0" />
-      <PackageReference Include="JC.Content" Version="8.0.0" />
-      <PackageReference Include="JC.FileStorage" Version="8.0.0" />
-      <PackageReference Include="JC.MySql" Version="8.0.0" />
-      <PackageReference Include="JC.SqlServer.Hangfire" Version="8.0.0" />
-      <PackageReference Include="JC.Web" Version="8.0.0" />
-      <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.3" />
+      <PackageReference Include="JC.BackgroundJobs" Version="8.0.1" />
+      <PackageReference Include="JC.CAP" Version="8.0.1" />
+      <PackageReference Include="JC.Communication.Web" Version="8.0.1" />
+      <PackageReference Include="JC.Content" Version="8.0.1" />
+      <PackageReference Include="JC.FileStorage" Version="8.0.1" />
+      <PackageReference Include="JC.MySql" Version="8.0.1" />
+      <PackageReference Include="JC.SqlServer.Hangfire" Version="8.0.1" />
+      <PackageReference Include="JC.Web" Version="8.0.1" />
       <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0">
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

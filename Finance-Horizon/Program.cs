@@ -1,3 +1,4 @@
+using System.Globalization;
 using Finance_Horizon.Authentication;
 using Finance_Horizon.Services.DueNotifier;
 using Hangfire;
@@ -10,6 +11,12 @@ using JC.CAP.Extensions;
 using JC.Communication.Email.Services;
 using JC.Core.Services;
 using Microsoft.AspNetCore.Authorization;
+
+// Default application culture
+var culture = CultureInfo.GetCultureInfo("en-GB");
+
+CultureInfo.DefaultThreadCurrentCulture = culture;
+CultureInfo.DefaultThreadCurrentUICulture = culture;
 
 var builder = WebApplication.CreateBuilder(args);
 

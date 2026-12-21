@@ -13,7 +13,7 @@
   </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="CsvHelper" Version="33.1.0" />
+      <PackageReference Include="CsvHelper" Version="34.1.0" />
       <PackageReference Include="JC.BackgroundJobs" Version="8.0.1" />
       <PackageReference Include="JC.CAP" Version="8.0.1" />
       <PackageReference Include="JC.Communication.Web" Version="8.0.1" />

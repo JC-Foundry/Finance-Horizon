@@ -251,7 +251,7 @@ jobs:
 
           [[ "$REF" =~ ^ghcr\.io/jc-foundry/finance-horizon@sha256:[0-9a-f]{64}$ ]]
 
-          file=applications/finance-horizon/compose.yaml
+          file=applications/jc-foundry/finance-horizon/compose.yaml
 
           test -f "$file"
           test "$(grep -c '^    image: ' "$file")" = 1

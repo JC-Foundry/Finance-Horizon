@@ -13,7 +13,7 @@
       <PackageReference Include="JC.MySql" Version="8.0.1" />
       <!-- Lifts MimeKit's transitive 10.0.0 (via JC.Communication) past known advisories. Drop once
            JC.Communication ships a MailKit that brings a patched version itself. -->
-      <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+      <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     </ItemGroup>
 
 </Project>

@@ -28,7 +28,7 @@
       </PackageReference>
       <!-- Pinned to the version Portfolio uses: a Syncfusion licence key is tied to a
            version, so the same key covers both projects only while they agree. -->
-      <PackageReference Include="Syncfusion.EJ2.AspNet.Core" Version="33.2.15" />
+      <PackageReference Include="Syncfusion.EJ2.AspNet.Core" Version="36.1.28" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,5 +1,5 @@
 using System.Globalization;
-using CsvHelper.Configuration.Attributes;
+using CsvHelper;
 using FH.Data.Models;
 using FH.Data.Models.Snapshots;
 
@@ -17,8 +17,12 @@ namespace Finance_Horizon.Models.Import;
 /// are the only two a user types into. A copy of what is recorded comes with all of them, in the same layout,
 /// so it can be imported as it is.
 /// </para>
+/// <para>
+/// Every column is optional, so one removed in a spreadsheet is reported line by line rather than refusing the file.
+/// </para>
 /// </remarks>
-public class SnapshotImport
+[CsvRecord]
+public partial class SnapshotImport
 {
     /// <summary>
     /// How a recorded figure is written: two places, with no grouping or currency symbol.
@@ -26,8 +30,11 @@ public class SnapshotImport
     /// <remarks>Plain enough for a spreadsheet to read as a number, and for <see cref="TryGetValue"/> to read back.</remarks>
     private const string ValueFormat = "0.00";
 
+    [CsvColumn(Optional = true)]
     public string? Year { get; set; }
+    [CsvColumn(Optional = true)]
     public string? Month { get; set; }
+    [CsvColumn(Optional = true)]
     public string? AccountId { get; set; }
 
     /// <summary>
@@ -37,9 +44,12 @@ public class SnapshotImport
     /// Written for the reader and ignored on the way back in, since nobody sees an account id. Renaming it
     /// in a spreadsheet changes nothing: <see cref="AccountId"/> is what a line is matched on.
     /// </remarks>
+    [CsvColumn(Optional = true)]
     public string? AccountName { get; set; }
 
+    [CsvColumn(Optional = true)]
     public string? Value { get; set; }
+    [CsvColumn(Optional = true)]
     public string? Note { get; set; }
 
     public SnapshotImport()
@@ -78,11 +88,9 @@ public class SnapshotImport
     /// <remarks>
     /// Passed over without complaint. It is not an error, it is an answer.
     /// <para>
-    /// Ignored by the file, since CsvHelper maps read-only properties when writing and would otherwise add a column
-    /// nobody fills in.
+    /// Never a column in the file, since CsvHelper only maps properties that can be set.
     /// </para>
     /// </remarks>
-    [Ignore]
     public bool IsBlank => string.IsNullOrWhiteSpace(Value);
 
     public bool TryGetYear(out ushort year)

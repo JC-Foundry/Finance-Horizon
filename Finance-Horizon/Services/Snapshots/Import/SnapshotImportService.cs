@@ -207,7 +207,7 @@ public class SnapshotImportService
         try
         {
             using var reader = new StreamReader(file.OpenReadStream());
-            using var csv = new CsvReader(reader, SnapshotImportCsv.Reading);
+            using var csv = CsvReader.Create(reader, SnapshotImportCsv.Reading);
 
             rows = csv.GetRecords<SnapshotImport>().ToList();
         }

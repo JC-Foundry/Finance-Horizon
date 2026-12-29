@@ -184,7 +184,7 @@ jobs:
 
       - name: Upload Docker image
         if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: finance-horizon-image
           path: ${{ runner.temp }}/finance-horizon.tar.gz

@@ -14,21 +14,21 @@
 
     <ItemGroup>
       <PackageReference Include="CsvHelper" Version="34.1.0" />
-      <PackageReference Include="JC.BackgroundJobs" Version="8.0.1" />
-      <PackageReference Include="JC.CAP" Version="8.0.1" />
-      <PackageReference Include="JC.Communication.Web" Version="8.0.1" />
-      <PackageReference Include="JC.Content" Version="8.0.1" />
-      <PackageReference Include="JC.FileStorage" Version="8.0.1" />
-      <PackageReference Include="JC.MySql" Version="8.0.1" />
-      <PackageReference Include="JC.SqlServer.Hangfire" Version="8.0.1" />
-      <PackageReference Include="JC.Web" Version="8.0.1" />
+      <PackageReference Include="JC.BackgroundJobs" Version="8.2.0" />
+      <PackageReference Include="JC.CAP" Version="8.2.0" />
+      <PackageReference Include="JC.Communication.Web" Version="8.2.0" />
+      <PackageReference Include="JC.Content" Version="8.2.0" />
+      <PackageReference Include="JC.FileStorage" Version="8.2.0" />
+      <PackageReference Include="JC.MySql" Version="8.2.0" />
+      <PackageReference Include="JC.SqlServer.Hangfire" Version="8.2.0" />
+      <PackageReference Include="JC.Web" Version="8.2.0" />
       <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       </PackageReference>
       <!-- Pinned to the version Portfolio uses: a Syncfusion licence key is tied to a
            version, so the same key covers both projects only while they agree. -->
-      <PackageReference Include="Syncfusion.EJ2.AspNet.Core" Version="36.1.28" />
+      <PackageReference Include="Syncfusion.EJ2.AspNet.Core" Version="36.1.30" />
     </ItemGroup>
 
     <ItemGroup>

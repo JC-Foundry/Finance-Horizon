@@ -136,44 +136,81 @@ jobs:
           repository: JC-Foundry/Admin-Portal
           ref: master
           token: ${{ steps.app.outputs.token }}
-          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
 
-      - name: Replace only an existing CAP integration
+      - name: Propose managed DLL update
         shell: bash
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           DLL: ${{ steps.data.outputs.dll }}
+          HASH: ${{ steps.data.outputs.hash }}
         run: |
           set -euo pipefail
+          repo=JC-Foundry/Admin-Portal
+          app=${GITHUB_REPOSITORY#*/}
+          prefix="automation/cap-data/$app/"
           target="Integrated-Apps/$DLL"
+          source="$RUNNER_TEMP/delivery/$DLL"
+          base=$(git rev-parse HEAD)
           git ls-files --error-unmatch -- "$target" >/dev/null || {
             echo "::error::Register $DLL in Admin-Portal before enabling sync."
             exit 1
           }
           [[ -f "$target" && ! -L "$target" ]]
-          cp "$RUNNER_TEMP/delivery/$DLL" "$target"
 
-      # Also reconcile a pending PR if the new DLL matches master again.
-      - name: Create or refresh the CAP pull request
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
-        id: pr
-        with:
-          token: ${{ steps.app.outputs.token }}
-          base: master
-          branch: automation/cap-data/${{ github.event.repository.name }}
-          add-paths: Integrated-Apps/${{ steps.data.outputs.dll }}
-          commit-message: Update ${{ steps.data.outputs.dll }} from ${{ github.repository }}@${{ github.sha }}
-          title: Update ${{ steps.data.outputs.dll }} from ${{ github.event.repository.name }}
-          body: |
-            Built from [${{ github.repository }}@${{ github.sha }}](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}).
-            [Source build](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
-            SHA-256 `${{ steps.data.outputs.hash }}`
+          # A fresh branch per proposal avoids reusing a previously squashed branch.
+          open=$(gh pr list -R "$repo" --base master --state open --limit 1000 \
+            --json number,headRefName,headRefOid,isCrossRepository \
+            --jq ".[] | select(.isCrossRepository == false and (.headRefName | startswith(\"$prefix\"))) | [.number,.headRefName,.headRefOid] | @tsv")
+          [[ "$open" != *$'\n'* ]] || { echo "::error::Multiple CAP proposals for $app"; exit 1; }
+          if [[ -n "$open" ]]; then
+            read -r number branch oid <<< "$open"
+            git fetch origin "refs/heads/$branch"
+            [[ "$(git rev-parse FETCH_HEAD)" == "$oid" ]]
+            [[ "$(git diff --name-only "$base...$oid")" == "$target" ]] || {
+              echo "::error::Unexpected changes in CAP proposal #$number"
+              exit 1
+            }
+          else
+            branch="$prefix$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          fi
 
-            Review the source changes and CAP checks before merging.
-            Coordinate any database migrations with the managed app deployment.
-          delete-branch: true
+          if cmp -s "$source" "$target"; then
+            if [[ -n "$open" ]]; then
+              gh pr close "$number" -R "$repo" --comment "The latest $DLL already matches master."
+            fi
+            echo "$DLL already matches CAP master." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
-      - name: Report result
-        env:
-          OPERATION: ${{ steps.pr.outputs.pull-request-operation }}
-          URL: ${{ steps.pr.outputs.pull-request-url }}
-        run: echo "CAP sync — ${OPERATION:-unchanged} $URL" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$open" ]]; then
+            git switch -c "$branch" "$oid"
+          else
+            git switch -c "$branch"
+          fi
+          [[ -f "$target" && ! -L "$target" ]]
+          if cmp -s "$source" "$target"; then
+            echo "CAP proposal #$number already contains this build." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          cp "$source" "$target"
+          git config user.name 'JC Foundry Releases'
+          git config user.email 'releases@users.noreply.github.com'
+          git add -- "$target"
+          git commit -m "Update $DLL from $app ${GITHUB_SHA:0:12}"
+          git push origin "HEAD:refs/heads/$branch"
+
+          body="Source: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA
+          Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          SHA-256: $HASH
+
+          Check migration compatibility before merging."
+          if [[ -n "$open" ]]; then
+            gh api --method PATCH "repos/$repo/pulls/$number" -f body="$body" --jq .html_url >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh pr create -R "$repo" --base master --head "$branch" \
+              --title "Update $DLL from $app" --body "$body" >> "$GITHUB_STEP_SUMMARY"
+          fi
+

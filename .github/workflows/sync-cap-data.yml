@@ -1,0 +1,179 @@
+# Copy to .github/workflows/sync-cap-data.yml in each managed app.
+# Requires one root Name.Data/Name.Data.csproj and .github/nuget-ci.config.
+# CAP_SYNC_CLIENT_ID = Actions variable, CAP_SYNC_PRIVATE_KEY = Actions secret.
+# Install a dedicated GitHub App on Admin-Portal with Contents and Pull requests write.
+# Reserve automation/cap-data/* for this workflow. Never edit those branches by hand.
+name: Sync managed data DLL to CAP
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '*.Data/**'
+      - '**/Directory.Build.*'
+      - '**/Directory.Packages.props'
+      - 'global.json'
+      - '.github/nuget-ci.config'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and upload only, without writing to Admin-Portal
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: cap-data-${{ github.ref }}-${{ inputs.dry_run || false }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository_owner == 'JC-Foundry' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build the managed data project
+        shell: bash
+        env:
+          NuGetPackageSourceCredentials_foundry: Username=${{ github.actor }};Password=${{ github.token }};ValidAuthenticationTypes=Basic
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          projects=( *.Data/*.Data.csproj )
+          if (( ${#projects[@]} != 1 )); then
+            echo "::error::Expected one root .Data project, found ${#projects[@]}"
+            exit 1
+          fi
+          project=${projects[0]}
+          name=$(basename "$project" .csproj)
+          [[ "$name" =~ ^[A-Za-z0-9_.-]+\.Data$ && "$project" == "$name/$name.csproj" ]]
+          dotnet restore "$project" --configfile .github/nuget-ci.config
+          dotnet build "$project" -c Release --no-restore -o "$RUNNER_TEMP/build" \
+            -p:ContinuousIntegrationBuild=true -p:Deterministic=true \
+            -p:IncludeSourceRevisionInInformationalVersion=false -p:DebugType=None
+          mkdir -p "$RUNNER_TEMP/delivery"
+          test -s "$RUNNER_TEMP/build/$name.dll"
+          cp "$RUNNER_TEMP/build/$name.dll" "$RUNNER_TEMP/delivery/"
+          sha256sum "$RUNNER_TEMP/delivery/$name.dll"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cap-data
+          path: ${{ runner.temp }}/delivery/*.Data.dll
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  propose:
+    needs: build
+    if: github.event_name == 'push' || !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: cap-data
+          path: ${{ runner.temp }}/delivery
+
+      - name: Check source and assembly
+        id: data
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Reject old reruns if a newer commit touched any build input.
+          git_url="https://github.com/$GITHUB_REPOSITORY.git"
+          git init -q "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source"
+          git config credential.helper "!gh auth git-credential"
+          git fetch --quiet --filter=blob:none "$git_url" refs/heads/master
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD || {
+            echo "::error::Source commit is no longer on master"
+            exit 1
+          }
+          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- '*.Data/**' 'Directory.Build.*' \
+            '*/Directory.Build.*' 'Directory.Packages.props' '*/Directory.Packages.props' \
+            global.json .github/nuget-ci.config; then
+            echo "::error::Newer build inputs on master. Run again from current master."
+            exit 1
+          fi
+          cd "$RUNNER_TEMP/delivery"
+          shopt -s nullglob
+          files=( *.Data.dll )
+          [[ ${#files[@]} == 1 ]]
+          dll=${files[0]}
+          [[ "$dll" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*\.Data\.dll$ && -s "$dll" && ! -L "$dll" ]]
+          echo "dll=$dll" >> "$GITHUB_OUTPUT"
+          echo "hash=$(sha256sum "$dll" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Get Admin Portal installation token
+        uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.CAP_SYNC_CLIENT_ID }}
+          private-key: ${{ secrets.CAP_SYNC_PRIVATE_KEY }}
+          owner: JC-Foundry
+          repositories: Admin-Portal
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v7
+        with:
+          repository: JC-Foundry/Admin-Portal
+          ref: master
+          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
+
+      - name: Replace only an existing CAP integration
+        shell: bash
+        env:
+          DLL: ${{ steps.data.outputs.dll }}
+        run: |
+          set -euo pipefail
+          target="Integrated-Apps/$DLL"
+          git ls-files --error-unmatch -- "$target" >/dev/null || {
+            echo "::error::Register $DLL in Admin-Portal before enabling sync."
+            exit 1
+          }
+          [[ -f "$target" && ! -L "$target" ]]
+          cp "$RUNNER_TEMP/delivery/$DLL" "$target"
+
+      # Also reconcile a pending PR if the new DLL matches master again.
+      - name: Create or refresh the CAP pull request
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        id: pr
+        with:
+          token: ${{ steps.app.outputs.token }}
+          base: master
+          branch: automation/cap-data/${{ github.event.repository.name }}
+          add-paths: Integrated-Apps/${{ steps.data.outputs.dll }}
+          commit-message: Update ${{ steps.data.outputs.dll }} from ${{ github.repository }}@${{ github.sha }}
+          title: Update ${{ steps.data.outputs.dll }} from ${{ github.event.repository.name }}
+          body: |
+            Built from [${{ github.repository }}@${{ github.sha }}](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}).
+            [Source build](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            SHA-256 `${{ steps.data.outputs.hash }}`
+
+            Review the source changes and CAP checks before merging.
+            Coordinate any database migrations with the managed app deployment.
+          delete-branch: true
+
+      - name: Report result
+        env:
+          OPERATION: ${{ steps.pr.outputs.pull-request-operation }}
+          URL: ${{ steps.pr.outputs.pull-request-url }}
+        run: echo "CAP sync — ${OPERATION:-unchanged} $URL" >> "$GITHUB_STEP_SUMMARY"
